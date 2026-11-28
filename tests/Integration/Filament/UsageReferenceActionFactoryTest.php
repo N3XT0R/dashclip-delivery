@@ -83,6 +83,23 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
         $this->assertNull($assignment->fresh()->usage_reference);
     }
 
+    public function testUsageActionReportsWhenDownloadDisappearsAfterOpening(): void
+    {
+        [$channel] = $this->actingOperator();
+        $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value]);
+        Download::factory()->forAssignment($assignment)->create();
+        $page = Livewire::test(MyOffers::class)->set('activeTab', 'downloaded')
+            ->mountTableAction('edit_usage_reference', $assignment)
+            ->setTableActionData(['usage_reference' => 'not saved', 'usage_video_url' => null]);
+        $assignment->downloads()->delete();
+
+        $page->callMountedTableAction()
+            ->assertHasTableActionErrors(['usage_reference'])
+            ->assertHasErrors(['mountedActions.0.data.usage_reference' => __('my_offers.usage.not_editable')]);
+
+        $this->assertNull($assignment->fresh()->usage_reference);
+    }
+
     /**
      * @return array{0: Channel, 1: User}
      */
@@ -100,5 +117,4 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
 
         return [$channel, $user];
     }
-
 }
