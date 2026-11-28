@@ -33,3 +33,6 @@ coverage/
 # superpowers subagent-driven-development scratch workspace
 /.superpowers/
 
+
+# Python bytecode cache from the video censoring script
+__pycache__/
