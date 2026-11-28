@@ -267,9 +267,14 @@ final class VideoResourceTest extends DatabaseTestCase
     public function testTheSubmitterCanHandOutTheOtherVersion(): void
     {
         $video = $this->videoWithBothVersions();
-        $preview = \Mockery::mock(\App\Services\PreviewService::class);
-        $preview->shouldReceive('generatePreviewForClip')->andReturn('previews/new.mp4');
-        $this->app->instance(\App\Services\PreviewService::class, $preview);
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('public');
+        config()->set('preview.default_disk', 'public');
+        $video->update(['disk' => 'local']);
+        $video->clips()->update(['start_sec' => 0, 'end_sec' => 1]);
+        $fixture = file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4'));
+        \Illuminate\Support\Facades\Storage::disk('local')->put($video->path, $fixture);
+        \Illuminate\Support\Facades\Storage::disk('local')->put($video->source_path, $fixture);
 
         Livewire::test(ListVideos::class)
             ->assertTableActionVisible('switch-version', $video)

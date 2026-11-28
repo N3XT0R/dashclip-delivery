@@ -15,6 +15,7 @@ use App\Repository\VideoRepository;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\LazyCollection;
 use Throwable;
 
@@ -76,10 +77,14 @@ readonly class VideoService
             $user = $firstClip->user;
             $team = $user->ownTeams->first();
             if ($team !== null) {
-                $result = $this->videoRepository->update($video, [
-                    'team_id' => $team->getKey(),
-                    'censor_requested' => $video->censor_requested ?? app(CensorRequestService::class)->forTeam($team),
-                ]);
+                $result = DB::transaction(function () use ($video, $team): bool {
+                    $current = Video::query()->whereKey($video->getKey())->lockForUpdate()->firstOrFail();
+
+                    return $this->videoRepository->update($video, [
+                        'team_id' => $team->getKey(),
+                        'censor_requested' => $current->censor_requested ?? app(CensorRequestService::class)->forTeam($team),
+                    ]);
+                });
             }
         }
 

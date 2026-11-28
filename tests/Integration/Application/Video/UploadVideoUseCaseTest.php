@@ -22,6 +22,24 @@ final class UploadVideoUseCaseTest extends DatabaseTestCase
 {
     #[TestWith([true])]
     #[TestWith([false])]
+    public function testAStaleWorkerCannotReplaceAnAlreadyPersistedWish(bool $requested): void
+    {
+        $user = User::factory()->withOwnTeam()->create();
+        $team = $this->app->make(TeamRepository::class)->getDefaultTeamForUser($user);
+        $settings = $this->app->make(TeamSettingRepository::class);
+        $settings->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, $requested);
+        $video = Video::factory()->for($team, 'team')->create();
+        $stale = $video->fresh();
+        $requests = $this->app->make(\App\Services\Censor\CensorRequestService::class);
+        self::assertSame($requested, $requests->forVideo($video));
+        $settings->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, !$requested);
+
+        self::assertSame($requested, $requests->forVideo($stale));
+        self::assertSame($requested, $video->refresh()->censor_requested);
+    }
+
+    #[TestWith([true])]
+    #[TestWith([false])]
     public function testUploadPersistsTheWishBeforeQueueingAndLaterTeamChangesCannotReplaceIt(bool $requested): void
     {
         Storage::fake('videos');
@@ -52,9 +70,10 @@ final class UploadVideoUseCaseTest extends DatabaseTestCase
         $video->clips()->create(['user_id' => $user->id, 'start_sec' => 0, 'end_sec' => 1]);
 
         $service = $this->app->make(VideoService::class);
+        $stale = $video->fresh();
         $service->assignVideoToOwnTeam($video);
         $settings->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, !$requested);
-        $service->assignVideoToOwnTeam($video->refresh());
+        $service->assignVideoToOwnTeam($stale);
 
         self::assertSame($requested, $video->refresh()->censor_requested);
     }

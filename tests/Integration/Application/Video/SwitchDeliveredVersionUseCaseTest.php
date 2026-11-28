@@ -16,9 +16,9 @@ use App\Models\Download;
 use App\Models\User;
 use App\Models\Video;
 use App\Notifications\VideoVersionSwitchedNotification;
-use App\Services\PreviewService;
 use Illuminate\Support\Facades\Notification;
-use Mockery;
+use Illuminate\Support\Facades\Storage;
+use App\Facades\PathBuilder;
 use Tests\DatabaseTestCase;
 
 /**
@@ -30,9 +30,9 @@ final class SwitchDeliveredVersionUseCaseTest extends DatabaseTestCase
     {
         parent::setUp();
         Notification::fake();
-        $preview = Mockery::mock(PreviewService::class);
-        $preview->shouldReceive('generatePreviewForClip')->andReturn('previews/new.mp4');
-        $this->app->instance(PreviewService::class, $preview);
+        Storage::fake('local');
+        Storage::fake('public');
+        config()->set('preview.default_disk', 'public');
     }
 
     public function testTheOtherFileIsHandedOutFromNowOn(): void
@@ -65,11 +65,13 @@ final class SwitchDeliveredVersionUseCaseTest extends DatabaseTestCase
     public function testThePreviewsAreMadeAgainFromTheFileThatIsHandedOut(): void
     {
         $video = $this->blurredVideo();
-        $clip = Clip::factory()->forVideo($video)->create(['preview_path' => 'previews/old.mp4']);
+        $clip = Clip::factory()->forVideo($video)->create(['preview_path' => 'previews/old.mp4', 'start_sec' => 0, 'end_sec' => 1]);
 
         app(SwitchDeliveredVersionUseCase::class)->handle($video);
 
-        self::assertSame('previews/new.mp4', $clip->refresh()->preview_path);
+        self::assertSame(PathBuilder::forPreviewByClip($clip), $clip->refresh()->preview_path);
+        Storage::disk('public')->assertExists($clip->preview_path);
+        self::assertGreaterThan(0, Storage::disk('public')->size($clip->preview_path));
     }
 
     public function testAChannelThatDownloadedItIsTold(): void
@@ -135,7 +137,12 @@ final class SwitchDeliveredVersionUseCaseTest extends DatabaseTestCase
 
     private function blurredVideo(): Video
     {
+        $fixture = file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4'));
+        Storage::disk('local')->put('videos/blurred.mp4', $fixture);
+        Storage::disk('local')->put('videos/original.mp4', $fixture);
+
         return Video::factory()->create([
+            'disk' => 'local',
             'path' => 'videos/blurred.mp4',
             'source_path' => 'videos/original.mp4',
             'delivered_version' => DeliveredVersionEnum::BLURRED->value,

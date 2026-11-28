@@ -6,11 +6,10 @@ namespace App\Pipelines\Ingest\Step;
 
 use App\Enum\Ingest\IngestStepEnum;
 use App\Enum\Video\DeliveredVersionEnum;
-use App\Enum\Team\TeamSettingEnum;
 use App\Exceptions\Censor\VideoCensorException;
 use App\Models\Video;
 use App\Pipelines\Ingest\Context\IngestContext;
-use App\Repository\TeamSettingRepository;
+use App\Services\Censor\CensorRequestService;
 use App\Repository\VideoRepository;
 use App\Services\Censor\VideoCensorInterface;
 use Illuminate\Support\Facades\Log;
@@ -28,7 +27,7 @@ readonly class CensorVideoStep implements IngestStepInterface
 {
     public function __construct(
         private VideoCensorInterface $censor,
-        private TeamSettingRepository $teamSettings,
+        private CensorRequestService $requests,
         private VideoRepository $videoRepository,
     ) {
     }
@@ -95,20 +94,7 @@ readonly class CensorVideoStep implements IngestStepInterface
      */
     private function isWanted(Video $video): bool
     {
-        if ($video->censor_requested !== null) {
-            return (bool)$video->censor_requested;
-        }
-
-        $team = $video->team()->first();
-        $wanted = $team !== null
-            && (bool)$this->teamSettings->get($team, TeamSettingEnum::CENSOR_LICENSE_PLATES);
-
-        // only decide once the team is known, otherwise a video keeps asking on every run
-        if ($team !== null) {
-            $this->videoRepository->update($video, ['censor_requested' => $wanted]);
-        }
-
-        return $wanted;
+        return (bool) $this->requests->forVideo($video);
     }
 
     private function blurredPathFor(string $path): string

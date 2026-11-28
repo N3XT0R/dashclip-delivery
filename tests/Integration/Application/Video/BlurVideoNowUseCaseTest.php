@@ -17,11 +17,9 @@ use App\Models\User;
 use App\Models\Video;
 use App\Notifications\VideoVersionSwitchedNotification;
 use App\Services\Censor\VideoCensorInterface;
-use App\Services\PreviewService;
 use App\ValueObjects\CensorResult;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Mockery;
 use Tests\DatabaseTestCase;
 
 /**
@@ -36,9 +34,8 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
         Notification::fake();
         Storage::fake('local');
 
-        $previews = Mockery::mock(PreviewService::class);
-        $previews->shouldReceive('generatePreviewForClip')->andReturn('previews/new.mp4');
-        $this->app->instance(PreviewService::class, $previews);
+        Storage::fake('public');
+        config()->set('preview.default_disk', 'public');
     }
 
     public function testTheBlurredCopyBecomesTheFileThatIsHandedOut(): void
@@ -124,8 +121,8 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
             'path' => 'videos/clip.mp4',
             'processing_status' => ProcessingStatusEnum::Completed,
         ]);
-        Clip::factory()->forVideo($video)->create();
-        Storage::disk('local')->put($video->path, 'video-bytes');
+        Clip::factory()->forVideo($video)->create(['start_sec' => 0, 'end_sec' => 1]);
+        Storage::disk('local')->put($video->path, file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4')));
 
         return $video;
     }
@@ -140,7 +137,7 @@ final class WorkingCensor implements VideoCensorInterface
 
     public function censor(string $sourcePath, string $targetPath): CensorResult
     {
-        file_put_contents($targetPath, 'blurred-bytes');
+        copy($sourcePath, $targetPath);
 
         return new CensorResult($targetPath, framesLookedAt: 10, regionsBlurred: 4);
     }
