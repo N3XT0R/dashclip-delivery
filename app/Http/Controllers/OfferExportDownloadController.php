@@ -9,6 +9,7 @@ use App\Filament\Standard\Exports\OfferExportZipDownloader;
 use App\Repository\AssignmentRepository;
 use App\Services\AssignmentService;
 use App\Services\OfferExportFileService;
+use App\Services\OfferExportVersionService;
 use Filament\Actions\Exports\Models\Export;
 use Filament\Facades\Filament;
 use Filament\Panel;
@@ -27,6 +28,7 @@ final class OfferExportDownloadController extends Controller
         private readonly AssignmentRepository $assignmentRepository,
         private readonly AssignmentService $assignments,
         private readonly OfferExportZipDownloader $downloader,
+        private readonly OfferExportVersionService $versions,
     ) {
     }
 
@@ -56,11 +58,15 @@ final class OfferExportDownloadController extends Controller
             return $this->expired();
         }
 
-        foreach ($this->assignmentRepository->findByIds($this->files->packedIds($export)) as $assignment) {
-            $this->assignments->markDownloaded($assignment, (string) $request->ip(), $request->userAgent());
-        }
+        $response = $this->versions->whileCurrent($export, function () use ($export, $request): BinaryFileResponse {
+            foreach ($this->assignmentRepository->findByIds($this->files->packedIds($export)) as $assignment) {
+                $this->assignments->markDownloaded($assignment, (string) $request->ip(), $request->userAgent());
+            }
 
-        return ($this->downloader)($export);
+            return ($this->downloader)($export);
+        });
+
+        return $response === false ? $this->expired() : $response;
     }
 
     private function panelFor(string $guard): ?Panel

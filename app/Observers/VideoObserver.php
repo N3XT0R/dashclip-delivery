@@ -14,16 +14,18 @@ class VideoObserver extends BaseObserver
 
     public function forceDeleting(Video|Model $model): bool
     {
-        $path = $model->getAttribute('path');
-        if (!$path) {
+        $paths = $model->storedFilePaths();
+        if ($paths === []) {
             return true;
         }
 
         try {
             $storageDisk = $model->getDisk();
+            foreach ($paths as $path) {
             if ($storageDisk->exists($path) && !$storageDisk->delete($path)) {
                 Log::warning('video delete failed', ['video_id' => $model->getKey(), 'path' => $path]);
                 return false;
+            }
             }
         } catch (Throwable $e) {
             Log::error(

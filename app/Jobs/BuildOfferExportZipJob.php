@@ -6,9 +6,13 @@ namespace App\Jobs;
 
 use AnourValar\EloquentSerialize\Facades\EloquentSerializeFacade;
 use App\Exceptions\Zip\ZipEmptyException;
+use App\Exceptions\Zip\ZipBuildException;
 use App\Repository\AssignmentRepository;
 use App\Repository\ChannelRepository;
 use App\Services\OfferExportFileService;
+use App\Services\OfferExportVersionService;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use App\Services\Zip\ZipService;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Bus\Batchable;
@@ -60,6 +64,7 @@ class BuildOfferExportZipJob implements ShouldQueue
         AssignmentRepository $assignments,
         ChannelRepository $channels,
         OfferExportFileService $files,
+        OfferExportVersionService $versions,
     ): void {
         $requested = $this->requestedIds();
         $channel = $channels->findById((int) ($this->options['channel_id'] ?? 0));
@@ -67,6 +72,8 @@ class BuildOfferExportZipJob implements ShouldQueue
             ? $assignments->fetchDownloadableForChannel($channel, $requested)
             : collect();
         $packed = collect();
+        $temporary = 'offer-export-builds/'.Str::uuid().'.zip';
+        $versions->capture($this->export, $items);
 
         foreach ($requested->diff($items->modelKeys()) as $unavailableId) {
             Log::warning('Offered video skipped in ZIP download', [
@@ -79,12 +86,31 @@ class BuildOfferExportZipJob implements ShouldQueue
 
         try {
             if ($channel !== null && $items->isNotEmpty()) {
-                $packed = $zips->buildArchive($files->absoluteZipPath($this->export), $channel, $items, $this->jobId());
-                $files->writePackedIds($this->export, $packed->modelKeys());
+                $packed = $zips->buildArchive(Storage::disk('local')->path($temporary), $channel, $items, $this->jobId());
+                $published = $versions->whileCurrent($this->export, function () use ($files, $packed, $temporary): bool {
+                    $stream = Storage::disk('local')->readStream($temporary);
+                    try {
+                        $written = $this->export->getFileDisk()->put($files->zipPath($this->export), $stream, ['visibility' => 'private']);
+                    } finally {
+                        if (is_resource($stream)) {
+                            fclose($stream);
+                        }
+                    }
+                    if (!$written) {
+                        throw new ZipBuildException('Cannot publish the prepared ZIP archive.');
+                    }
+                    $files->writePackedIds($this->export, $packed->modelKeys());
+
+                    return true;
+                });
+                if ($published === false) {
+                    $packed = collect();
+                }
             }
         } catch (ZipEmptyException) {
             // every skipped offer was already logged one by one
         } finally {
+            Storage::disk('local')->delete($temporary);
             $this->export->forceFill([
                 'total_rows' => $requested->count(),
                 'processed_rows' => $requested->count(),

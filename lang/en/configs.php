@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Constants\Config\DefaultConfigEntry;
+use App\Constants\Config\CensorConfigEntry;
 use App\Constants\Config\EmailConfigEntry;
 use App\Constants\Config\FFMPEGConfigEntry;
 use App\Constants\Config\PrivacyConfigEntry;
@@ -11,7 +12,19 @@ return [
     'labels' => [
         'description' => 'Description',
     ],
+    'censor' => [
+        'switched_off' => 'Blurring is switched off at the moment. Set "Blur number plates" to on so new videos are worked on again.',
+        'not_installed' => 'Blurring is not set up on this server. These values are stored, but they only take effect once the tooling is installed and switched on.',
+    ],
     'keys' => [
+        CensorConfigEntry::ENABLED => 'Blur number plates (turns the whole processing on and off)',
+        CensorConfigEntry::COLUMNS => 'Detection tile columns (1 to 8)',
+        CensorConfigEntry::ROWS => 'Detection tile rows (1 to 8)',
+        CensorConfigEntry::FRAME_STEP => 'Check every nth frame (1 to 60)',
+        CensorConfigEntry::CONFIDENCE => 'Detection threshold (0.01 to 1; lower detects more)',
+        CensorConfigEntry::MARGIN => 'Additional margin per detection (0 to 1; 0.25 means 25%)',
+        CensorConfigEntry::TIMEOUT => 'Time limit per video in seconds (1 to 3600)',
+        CensorConfigEntry::THREADS => 'Detection threads (1 to 16; leave one core for writing the video)',
         PrivacyConfigEntry::STORAGE_PROVIDER_NAME => 'Privacy: name of the storage provider (processor), e.g. with server location',
         EmailConfigEntry::ADMIN_EMAIL => 'Admin email address',
         EmailConfigEntry::YOUR_NAME => 'Your display name',

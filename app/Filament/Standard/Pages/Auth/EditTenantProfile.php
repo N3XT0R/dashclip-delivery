@@ -12,5 +12,4 @@ class EditTenantProfile extends BaseProfile
     {
         return __('filament.standard.profile.label');
     }
-
 }

@@ -131,6 +131,8 @@ return [
                 'original_name_description' => 'Meine hochgeladenen Clips',
                 'bundle_key' => 'Bundle',
                 'preferred_channel' => 'Wunschkanal',
+                'blurred' => 'Kennzeichen',
+                'blurred_state' => 'Unkenntlich gemacht, das Original bleibt erhalten. Automatische Erkennung bietet keine Garantie.',
                 'created_at' => 'Upload am',
                 'available_assignments_count' => 'Verfügbare Angebote',
                 'expired_assignments_count' => 'Abgelaufene Angebote',
@@ -146,6 +148,8 @@ return [
             'messages' => [
                 'no_videos' => 'Es sind keine Videos verfügbar.',
                 'table_description' => 'Hier siehst du alle Videos, die du selbst für andere Kanäle hochgeladen hast.',
+                'version_switched' => 'Ab jetzt wird die :version ausgeliefert.',
+                'version_not_switchable' => 'Für dieses Video gibt es keine zweite Fassung mehr.',
                 'not_deletable' => 'Das Video kann nicht mehr gelöscht werden, weil es inzwischen einem Kanal angeboten wurde.',
             ],
         ],
@@ -170,6 +174,9 @@ return [
                 'role_helper_text' => 'Optional: Gibt die Kameraposition oder Perspektive des Videos an, z. B. Front (F) oder Rear (R)',
                 'preferred_channel' => 'Wunschkanal',
                 'preferred_channel_helper_text' => 'Optional: Wähle den Kanal, dem wir dein Video zuerst anbieten sollen. Klappt das nicht, weil der Kanal gerade keine Videos annimmt oder sein Wochenlimit erreicht hat, läuft die normale Verteilung.',
+                'censor_hint' => 'Erkannte Kennzeichen werden vor der Weitergabe automatisch unkenntlich gemacht. '
+                    . 'Das Original bleibt erhalten. Wer das Team besitzt, kann das im Profil unter '
+                    . '„Einstellungen“ abschalten.',
             ],
             'messages' => [
                 'success' => [
@@ -246,6 +253,9 @@ return [
             'pause_video_reception' => 'Videoempfang pausieren',
             'show_on_homepage' => 'Auf der Startseite anzeigen',
             'paused_video_reception' => 'Videoempfang pausiert',
+            'blurred' => 'Kennzeichen unkenntlich gemacht',
+            'blurred_no' => 'Nein, unbearbeitete Fassung',
+            'blurred_yes' => 'Ja, Original wird daneben aufbewahrt',
             'preferred_channel' => 'Wunschkanal',
             'preview' => 'Vorschau',
             'recipient' => 'Empfänger',

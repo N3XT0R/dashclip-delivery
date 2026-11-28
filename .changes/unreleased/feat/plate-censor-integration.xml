@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Number plates**: Teams can opt in to automatic CPU blurring before videos are offered, keeping the original and choosing the delivered version. Automatic detection offers no guarantee.</change>
+  <change type="fixed">**Video delivery**: Uploads preserve the team choice until processing. Requested processing failures never fall back to the original. Switching versions invalidates affected prepared downloads, including builds in progress.</change>
+</feature>
