@@ -30,6 +30,7 @@ final readonly class Actions
     {
         return [
             $this->viewDetails($page),
+            app(UsageReferenceActionConfigurator::class)->make(),
             $this->downloadAgain($page),
             $this->download($page),
             $this->returnOffer($page),
@@ -53,6 +54,7 @@ final readonly class Actions
             )
             ->modalFooterActions([
                 $this->submit($page),
+                app(UsageReferenceActionConfigurator::class)->make(),
                 $this->returnOffer($page),
             ])
             ->modalSubmitActionLabel(__('common.save'))

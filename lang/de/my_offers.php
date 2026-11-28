@@ -3,6 +3,16 @@
 declare(strict_types=1);
 
 return [
+    'usage' => [
+        'heading' => 'Verwendet in',
+        'reference' => 'Verwendungsbezug',
+        'video_url' => 'Video-URL',
+        'edit' => 'Verwendungsnachweis bearbeiten',
+        'reference_too_long' => 'Der Verwendungsbezug darf höchstens 255 Zeichen enthalten.',
+        'url_too_long' => 'Die Video-URL darf höchstens 2048 Zeichen enthalten.',
+        'invalid_url' => 'Bitte eine absolute HTTPS-URL mit Host, ohne Zugangsdaten oder Leerzeichen eingeben.',
+        'not_editable' => 'Nur heruntergeladene Angebote können bearbeitet werden.',
+    ],
     'title' => 'Meine Angebote',
     'navigation_label' => 'Meine Angebote',
     'navigation_group' => 'Media',

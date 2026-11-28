@@ -166,6 +166,12 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
                             ->default('—'),
                     ])
                     ->columns(3),
+                Section::make(__('my_offers.usage.heading'))
+                    ->schema([
+                        ViewField::make('usage_display')
+                            ->view('filament.components.assignment-usage-reference')
+                            ->viewData(['assignment' => $assignment]),
+                    ]),
                 Section::make(__('my_offers.modal.note.heading'))
                     ->schema([
                         Textarea::make('note')
