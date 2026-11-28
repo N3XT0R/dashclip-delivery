@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Developer workflow**: Bytecode caches created by the video censoring script are ignored by version control and no longer show up as untracked files.</change>
+</feature>
