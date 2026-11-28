@@ -8,7 +8,9 @@ use App\Enum\Guard\GuardEnum;
 use App\Enum\PanelEnum;
 use App\Enum\StatusEnum;
 use App\Enum\Users\RoleEnum;
+use App\Exceptions\Assignment\UsageReferenceNotEditableException;
 use App\Filament\Standard\Pages\MyOffers;
+use App\Models\Activity;
 use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Download;
@@ -83,7 +85,7 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
         $this->assertNull($assignment->fresh()->usage_reference);
     }
 
-    public function testUsageActionReportsWhenDownloadDisappearsAfterOpening(): void
+    public function testUsageActionDoesNotPersistWhenDownloadDisappearsAfterOpening(): void
     {
         [$channel] = $this->actingOperator();
         $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value]);
@@ -93,11 +95,32 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
             ->setTableActionData(['usage_reference' => 'not saved', 'usage_video_url' => null]);
         $assignment->downloads()->delete();
 
-        $page->callMountedTableAction()
+        $page->callMountedTableAction()->assertHasNoTableActionErrors();
+
+        $this->assertNull($assignment->fresh()->usage_reference);
+    }
+
+    public function testUsageActionReportsDomainFailureAndRollsBackBothFields(): void
+    {
+        [$channel] = $this->actingOperator();
+        $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value]);
+        Download::factory()->forAssignment($assignment)->create();
+        Activity::creating(static function (Activity $activity): void {
+            if ($activity->description === 'Assignment usage reference updated by channel') {
+                throw new UsageReferenceNotEditableException('Audit unavailable.');
+            }
+        });
+
+        Livewire::test(MyOffers::class)->set('activeTab', 'downloaded')
+            ->callTableAction('edit_usage_reference', $assignment, data: [
+                'usage_reference' => 'not saved', 'usage_video_url' => 'https://example.com/video',
+            ])
             ->assertHasTableActionErrors(['usage_reference'])
             ->assertHasErrors(['mountedActions.0.data.usage_reference' => __('my_offers.usage.not_editable')]);
 
         $this->assertNull($assignment->fresh()->usage_reference);
+        $this->assertNull($assignment->fresh()->usage_video_url);
+        $this->assertSame(0, Activity::query()->where('description', 'Assignment usage reference updated by channel')->count());
     }
 
     /**
