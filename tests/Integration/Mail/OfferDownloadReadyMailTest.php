@@ -11,6 +11,7 @@ use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\User;
 use App\Services\OfferExportFileService;
+use App\Services\OfferExportVersionService;
 use Filament\Actions\Exports\Models\Export;
 use Illuminate\Support\Facades\Storage;
 use Tests\DatabaseTestCase;
@@ -56,7 +57,9 @@ final class OfferDownloadReadyMailTest extends DatabaseTestCase
         $export = $this->export(total: 1, successful: 1);
         $files = $this->app->make(OfferExportFileService::class);
         Storage::disk('local')->put($files->zipPath($export), 'zip-bytes');
-        $files->writePackedIds($export, [Assignment::factory()->create(['status' => 'notified'])->id]);
+        $offer = Assignment::factory()->create(['status' => 'notified']);
+        $files->writePackedIds($export, [$offer->id]);
+        $this->app->make(OfferExportVersionService::class)->capture($export, collect([$offer]));
 
         $url = (new OfferDownloadReadyMail($export, GuardEnum::STANDARD->value, $this->channel))->downloadUrl();
 

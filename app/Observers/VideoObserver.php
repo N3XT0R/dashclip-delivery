@@ -19,6 +19,7 @@ class VideoObserver extends BaseObserver
             return true;
         }
 
+        $path = $paths[0];
         try {
             $storageDisk = $model->getDisk();
             foreach ($paths as $path) {
