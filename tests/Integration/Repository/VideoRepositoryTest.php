@@ -20,6 +20,35 @@ class VideoRepositoryTest extends DatabaseTestCase
         $this->videoRepository = $this->app->make(VideoRepository::class);
     }
 
+    public function testCleanupSelectionPreservesOffersThatCannotYetBeRemoved(): void
+    {
+        $free = Video::factory()->create();
+        $held = Video::factory()->create();
+        \App\Models\Assignment::factory()->forVideo($held)->create(['status' => 'notified']);
+
+        self::assertSame([], $this->videoRepository->filterDeletableVideoIds(collect(), now())->all());
+        self::assertSame([$free->id], $this->videoRepository->filterDeletableVideoIds(collect([$free->id, $held->id]), now())->all());
+        self::assertSame([], $this->videoRepository->fetchOriginalNames(collect())->all());
+        self::assertSame([$free->original_name], $this->videoRepository->fetchOriginalNames(collect([$free->id]))->values()->all());
+        self::assertSame(0, $this->videoRepository->deleteVideosByIds(collect()));
+        self::assertSame(1, $this->videoRepository->deleteVideosByIds(collect([$free->id])));
+        $this->assertSoftDeleted($free);
+        self::assertTrue($this->videoRepository->forceDelete($free));
+        $this->assertDatabaseMissing('videos', ['id' => $free->id]);
+    }
+
+    public function testHashRecoveryAndTeamQueriesReturnTheMatchingVideos(): void
+    {
+        $team = \App\Models\Team::factory()->forUser(User::factory()->create())->create();
+        $missing = Video::factory()->for($team, 'team')->create(['hash' => null]);
+        $empty = Video::factory()->create(['hash' => '']);
+        $complete = Video::factory()->create();
+
+        self::assertSame(1, $this->videoRepository->getVideosCountForTeam($team));
+        self::assertEqualsCanonicalizing([$missing->id, $empty->id], $this->videoRepository->getVideosWhereHashIsEmpty()->pluck('id')->all());
+        self::assertEqualsCanonicalizing([$missing->id, $empty->id, $complete->id], $this->videoRepository->getLazyAll()->pluck('id')->all());
+    }
+
     public function testGetVideosByIdsReturnsVideosForExistingIds(): void
     {
         $v1 = Video::factory()->create();

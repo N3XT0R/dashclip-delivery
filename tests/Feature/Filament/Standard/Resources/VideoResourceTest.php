@@ -51,6 +51,19 @@ final class VideoResourceTest extends DatabaseTestCase
         $this->grantVideoPermissions();
     }
 
+    public function testDistributionFiltersSeparateDownloadedAndExpiredVideos(): void
+    {
+        $downloaded = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        $expired = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        Assignment::factory()->forVideo($downloaded)->create(['status' => StatusEnum::PICKEDUP->value]);
+        Assignment::factory()->forVideo($expired)->create(['status' => StatusEnum::EXPIRED->value]);
+
+        Livewire::test(ListVideos::class)->filterTable('assignment_state', 'downloaded')
+            ->assertCanSeeTableRecords([$downloaded])->assertCanNotSeeTableRecords([$expired]);
+        Livewire::test(ListVideos::class)->filterTable('assignment_state', 'expired')
+            ->assertCanSeeTableRecords([$expired])->assertCanNotSeeTableRecords([$downloaded]);
+    }
+
     public function testTheListShowsTheWishedChannelOfAVideo(): void
     {
         $channel = Channel::factory()->create(['name' => 'Wunschkanal Einsender']);

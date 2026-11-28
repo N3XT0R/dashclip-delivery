@@ -98,6 +98,15 @@ final class TeamSettingRepositoryTest extends DatabaseTestCase
         $this->assertDatabaseMissing('team_settings', ['team_id' => $team->getKey()]);
     }
 
+    public function testSettingsBelongToTheirPersistedTeam(): void
+    {
+        $team = $this->team();
+        $setting = $this->repository->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, true);
+
+        self::assertTrue($setting->team->is($team));
+        self::assertSame([$setting->id], $team->settings()->pluck('id')->all());
+    }
+
     private function team(): Team
     {
         return Team::factory()->forUser(User::factory()->create())->create();

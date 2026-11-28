@@ -122,6 +122,31 @@ final class CensorVideoStepTest extends DatabaseTestCase
         $this->step(new UnavailableCensor())->handle(new IngestContext($video));
     }
 
+    public function testInvalidAndDuplicateVideosAreNeverProcessed(): void
+    {
+        $video = $this->video($this->team(wantsBlurring: true));
+        $step = $this->step(new NeverCalledCensor());
+        $invalid = new IngestContext($video, isInvalid: true);
+        $duplicate = new IngestContext($video, isDuplicate: true);
+
+        self::assertFalse($step->isApplicable($invalid));
+        self::assertFalse($step->isApplicable($duplicate));
+        self::assertSame($invalid, $step->handle($invalid));
+        self::assertSame($duplicate, $step->handle($duplicate));
+    }
+
+    public function testExtensionlessFilesKeepTheirOriginalAndReceiveABlurredCopy(): void
+    {
+        $video = $this->video($this->team(wantsBlurring: true));
+        $video->update(['path' => 'videos/clip']);
+        Storage::disk('local')->put('videos/clip', 'original');
+
+        $this->step(new FakeCensor())->handle(new IngestContext($video));
+
+        self::assertSame('videos/clip_blurred', $video->refresh()->path);
+        self::assertSame('original', Storage::disk('local')->get($video->source_path));
+    }
+
     private function step(VideoCensorInterface $censor): CensorVideoStep
     {
         $this->app->instance(VideoCensorInterface::class, $censor);

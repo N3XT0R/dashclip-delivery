@@ -42,10 +42,7 @@ readonly class SwitchDeliveredVersionUseCase
         $switched = DB::transaction(function () use ($video): DeliveredVersionEnum {
             $current = Video::withTrashed()->whereKey($video->getKey())->lockForUpdate()->firstOrFail();
             $this->guard($current);
-            $delivered = $current->getAttribute('delivered_version');
-            $switched = $delivered instanceof DeliveredVersionEnum
-                ? $delivered->other()
-                : DeliveredVersionEnum::ORIGINAL;
+            $switched = $current->delivered_version->other();
             $this->videoRepository->update($current, [
                 'path' => $current->getAttribute('source_path'),
                 'source_path' => $current->getAttribute('path'),

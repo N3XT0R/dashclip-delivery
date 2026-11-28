@@ -114,6 +114,19 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
         ]);
     }
 
+    public function testExtensionlessVideosCanBeBlurredOnRequest(): void
+    {
+        $video = $this->readyVideo();
+        Storage::disk('local')->move($video->path, 'videos/clip');
+        $video->update(['path' => 'videos/clip']);
+        $this->app->instance(VideoCensorInterface::class, new WorkingCensor());
+
+        app(BlurVideoNowUseCase::class)->handle($video);
+
+        self::assertSame('videos/clip_blurred', $video->refresh()->path);
+        self::assertSame('videos/clip', $video->source_path);
+    }
+
     private function readyVideo(): Video
     {
         $video = Video::factory()->create([

@@ -55,6 +55,14 @@ final class VideoObserverTest extends DatabaseTestCase
         $this->assertFalse($video->forceDelete());
     }
 
+    public function testVideoWithoutStoredPathsCanBePermanentlyRemoved(): void
+    {
+        $video = Video::factory()->create(['path' => '', 'source_path' => null]);
+
+        self::assertTrue($video->forceDelete());
+        $this->assertDatabaseMissing('videos', ['id' => $video->id]);
+    }
+
     protected function tearDown(): void
     {
         Mockery::close();

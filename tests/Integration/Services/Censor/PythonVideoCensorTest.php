@@ -22,6 +22,43 @@ final class PythonVideoCensorTest extends DatabaseTestCase
             ->set(CensorConfigEntry::ENABLED, true, 'censor', 'bool');
     }
 
+    public function testUnknownTeamsHaveNoUploadHint(): void
+    {
+        self::assertFalse($this->app->make(\App\Services\Censor\CensorHintService::class)->appliesTo(null));
+    }
+
+    public function testAnUnavailableProcessorCannotBeCalledDirectly(): void
+    {
+        config()->set('censor.enabled', false);
+        $this->app->forgetInstance(VideoCensorInterface::class);
+        $this->expectException(VideoCensorException::class);
+
+        $this->app->make(VideoCensorInterface::class)->censor('input', 'output');
+    }
+
+    #[\PHPUnit\Framework\Attributes\TestWith([true])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false])]
+    public function testUnusableOutputFailsButMalformedReportsDoNotDiscardAUsableFile(bool $empty): void
+    {
+        $root = storage_path('framework/testing/censor-report-'.Str::uuid());
+        $disk = Storage::build(['driver' => 'local', 'root' => $root]);
+        $disk->put('model', 'model');
+        $disk->put('process.php', $empty ? '<?php echo "{}";' : '<?php $args=getopt("", ["output:","input:","model:","columns:","rows:","frame-step:","confidence:","margin:","threads:"]); file_put_contents($args["output"], "processed"); echo "invalid-json";');
+        config()->set('censor', ['enabled' => true, 'python' => PHP_BINARY, 'script' => $root.'/process.php', 'model' => $root.'/model']);
+        $this->app->forgetInstance(VideoCensorInterface::class);
+
+        try {
+            if ($empty) {
+                $this->expectException(VideoCensorException::class);
+            }
+            $result = $this->app->make(VideoCensorInterface::class)->censor($root.'/input', $root.'/output');
+            self::assertSame(0, $result->regionsBlurred);
+            self::assertSame('processed', $disk->get('output'));
+        } finally {
+            $disk->deleteDirectory('');
+        }
+    }
+
     public function testNothingRunsWhileTheBlurringIsSwitchedOff(): void
     {
         $root = storage_path('framework/testing/censor-off-' . Str::uuid());
