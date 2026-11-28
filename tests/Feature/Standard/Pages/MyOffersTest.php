@@ -209,7 +209,7 @@ final class MyOffersTest extends DatabaseTestCase
                 'usage_reference' => 'new text', 'usage_video_url' => 'http://example.com',
             ])
             ->assertHasTableActionErrors(['usage_video_url'])
-            ->assertSee(__('my_offers.usage.invalid_url'));
+            ->assertHasErrors(['mountedActions.0.data.usage_video_url' => __('my_offers.usage.invalid_url')]);
 
         $this->assertNull($assignment->fresh()->usage_reference);
         $this->assertSame(0, \App\Models\Activity::query()->where('description', 'Assignment usage reference updated by channel')->count());

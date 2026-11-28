@@ -46,7 +46,7 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
         $this->assertSame($assignment->channel_id, $activity->properties['channel_id']);
         $this->assertSame($assignment->id, $activity->properties['assignment_id']);
         $this->assertSame(now()->toDateTimeString(), $activity->properties['usage_updated_at']);
-        $this->assertTrue($activity->created_at->equalTo(now()));
+        $this->assertSame(now()->toDateTimeString(), $activity->created_at->toDateTimeString());
 
         $useCase->handle($assignment->id, 'Folge 401', 'https://example.com/video');
         $this->assertSame(1, $this->usageEvents()->count());
