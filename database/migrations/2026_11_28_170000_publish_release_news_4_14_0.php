@@ -7,11 +7,11 @@ use Illuminate\Database\Migrations\Migration;
 
 return new class () extends Migration {
     /**
-     * Publish the 4.13.0 release news with the deployment, since deployments only run migrations.
+     * Publish the 4.14.0 release news with the deployment, since deployments only run migrations.
      */
     public function up(): void
     {
-        app(ReleaseNewsSeeder::class)->run('4.13.0');
+        app(ReleaseNewsSeeder::class)->run('4.14.0');
     }
 
     /**
