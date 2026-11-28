@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\ValueObjects;
 
+use App\Exceptions\ApplicationException;
 use App\Exceptions\Assignment\InvalidUsageReferenceException;
 use App\ValueObjects\UsageReferenceValueObject;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -41,6 +42,7 @@ final class UsageReferenceValueObjectTest extends TestCase
             new UsageReferenceValueObject($text, $url);
             $this->fail('Invalid usage was accepted.');
         } catch (InvalidUsageReferenceException $exception) {
+            $this->assertInstanceOf(ApplicationException::class, $exception);
             $this->assertSame($field, $exception->field);
         }
     }

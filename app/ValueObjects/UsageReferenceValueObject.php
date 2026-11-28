@@ -15,6 +15,13 @@ final readonly class UsageReferenceValueObject
     /**
      * Normalize and validate the two independent optional usage fields.
      *
+     * Whitespace is trimmed from both fields; empty values become null independently.
+     * Limits apply after normalization, and neither field is required when the other is present.
+     *
+     * @param ?string $reference Free-text usage evidence, at most 255 characters; URLs remain plain text.
+     * @param ?string $videoUrl Published video URL, at most 2048 characters; absolute HTTPS with a host,
+     *                         without credentials, whitespace or control characters.
+     *
      * @throws InvalidUsageReferenceException
      */
     public function __construct(?string $reference, ?string $videoUrl)

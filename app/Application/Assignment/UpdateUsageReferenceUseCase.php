@@ -25,7 +25,13 @@ final readonly class UpdateUsageReferenceUseCase
     /**
      * Resolve current authority and assignment from the server on every save.
      *
+     * Whitespace is trimmed from both fields; empty values become null independently.
+     * Limits apply after normalization, and neither field is required when the other is present.
+     *
      * @param int $assignmentId Untrusted assignment identity; no client channel or user is accepted.
+     * @param ?string $reference Free-text usage evidence, at most 255 characters; URLs remain plain text.
+     * @param ?string $videoUrl Published video URL, at most 2048 characters; absolute HTTPS with a host,
+     *                         without credentials, whitespace or control characters.
      * @throws AuthorizationException
      * @throws UsageReferenceNotEditableException
      * @throws InvalidUsageReferenceException

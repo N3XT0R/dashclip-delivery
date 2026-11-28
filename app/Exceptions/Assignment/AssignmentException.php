@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Assignment;
 
-use RuntimeException;
+use App\Exceptions\ApplicationException;
 
-abstract class AssignmentException extends RuntimeException
+abstract class AssignmentException extends ApplicationException
 {
 }

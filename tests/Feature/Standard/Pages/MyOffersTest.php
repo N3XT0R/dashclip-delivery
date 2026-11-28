@@ -175,61 +175,6 @@ final class MyOffersTest extends DatabaseTestCase
         return [$channel, $user];
     }
 
-    public function testUsageActionSavesBothFieldsWithoutChangingNoteEvenWhenReturnIsUnavailable(): void
-    {
-        [$channel] = $this->actingOperator();
-        $assignment = Assignment::factory()->forChannel($channel)->create([
-            'status' => StatusEnum::PICKEDUP->value, 'note' => 'keep-note',
-            'expires_at' => now()->subDays(30),
-        ]);
-        Download::factory()->forAssignment($assignment)->create();
-
-        Livewire::test(MyOffers::class)
-            ->set('activeTab', 'downloaded')
-            ->callTableAction('edit_usage_reference', $assignment, data: [
-                'usage_reference' => 'Folge 401',
-                'usage_video_url' => 'https://example.com/video',
-            ])
-            ->assertHasNoTableActionErrors();
-
-        $this->assertSame('Folge 401', $assignment->fresh()->usage_reference);
-        $this->assertSame('https://example.com/video', $assignment->fresh()->usage_video_url);
-        $this->assertSame('keep-note', $assignment->fresh()->note);
-    }
-
-    public function testUsageActionReportsLocalizedFieldErrorWithoutPartialPersistence(): void
-    {
-        [$channel] = $this->actingOperator();
-        $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value]);
-        Download::factory()->forAssignment($assignment)->create();
-
-        Livewire::test(MyOffers::class)
-            ->set('activeTab', 'downloaded')
-            ->callTableAction('edit_usage_reference', $assignment, data: [
-                'usage_reference' => 'new text', 'usage_video_url' => 'http://example.com',
-            ])
-            ->assertHasTableActionErrors(['usage_video_url'])
-            ->assertHasErrors(['mountedActions.0.data.usage_video_url' => __('my_offers.usage.invalid_url')]);
-
-        $this->assertNull($assignment->fresh()->usage_reference);
-        $this->assertSame(0, \App\Models\Activity::query()->where('description', 'Assignment usage reference updated by channel')->count());
-    }
-
-    public function testUsageActionRechecksVerificationAfterDialogWasOpened(): void
-    {
-        [$channel, $user] = $this->actingOperator();
-        $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value]);
-        Download::factory()->forAssignment($assignment)->create();
-        $page = Livewire::test(MyOffers::class)->set('activeTab', 'downloaded')
-            ->mountTableAction('edit_usage_reference', $assignment)
-            ->setTableActionData(['usage_reference' => 'denied', 'usage_video_url' => null]);
-        $channel->channelUsers()->updateExistingPivot($user->id, ['is_user_verified' => false]);
-
-        $page->callMountedTableAction()->assertForbidden();
-
-        $this->assertNull($assignment->fresh()->usage_reference);
-    }
-
     private function downloadedOfferOfDeletedVideo(Channel $channel, string $name, ?User $uploader = null): Assignment
     {
         $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value]);

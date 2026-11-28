@@ -12,7 +12,7 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Illuminate\Validation\ValidationException;
 
-final readonly class UsageReferenceActionConfigurator
+final readonly class UsageReferenceActionFactory
 {
     /** Build a focused action that never submits the existing note form. */
     public function make(): Action
