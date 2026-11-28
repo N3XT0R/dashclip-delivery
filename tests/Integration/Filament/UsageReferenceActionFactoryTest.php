@@ -102,6 +102,7 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
 
     public function testUsageActionReportsDomainFailureAndRollsBackBothFields(): void
     {
+        config(['activitylog.activity_model' => Activity::class]);
         [$channel] = $this->actingOperator();
         $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value]);
         Download::factory()->forAssignment($assignment)->create();
