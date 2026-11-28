@@ -102,7 +102,7 @@ class BuildOfferExportZipJob implements ShouldQueue
                     $files->writePackedIds($this->export, $packed->modelKeys());
 
                     return true;
-                });
+                }, $packed->pluck('video_id')->unique()->values()->all());
                 if ($published === false) {
                     $packed = collect();
                 }

@@ -53,6 +53,20 @@ final class OfferExportVersionServiceTest extends DatabaseTestCase
         self::assertTrue($versions->whileCurrent($fresh, fn () => true));
     }
 
+    public function testSkippedVideosDoNotInvalidateThePublishedArchive(): void
+    {
+        $packed = Assignment::factory()->create();
+        $skipped = Assignment::factory()->create();
+        $export = $this->export();
+        $versions = $this->app->make(OfferExportVersionService::class);
+        $versions->capture($export, collect([$packed, $skipped]));
+        $skipped->video->increment('delivery_revision');
+
+        self::assertTrue($versions->whileCurrent($export, fn () => true, [$packed->video_id]));
+        self::assertTrue($versions->whileCurrent($export->refresh(), fn () => true));
+        self::assertFalse($versions->whileCurrent($export, fn () => true, [$skipped->video_id]));
+    }
+
     public function testLegacyArchivesAndArchivesOfRemovedVideosAreRejected(): void
     {
         $versions = $this->app->make(OfferExportVersionService::class);

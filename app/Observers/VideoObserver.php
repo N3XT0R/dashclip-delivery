@@ -22,10 +22,10 @@ class VideoObserver extends BaseObserver
         try {
             $storageDisk = $model->getDisk();
             foreach ($paths as $path) {
-            if ($storageDisk->exists($path) && !$storageDisk->delete($path)) {
-                Log::warning('video delete failed', ['video_id' => $model->getKey(), 'path' => $path]);
-                return false;
-            }
+                if ($storageDisk->exists($path) && !$storageDisk->delete($path)) {
+                    Log::warning('video delete failed', ['video_id' => $model->getKey(), 'path' => $path]);
+                    return false;
+                }
             }
         } catch (Throwable $e) {
             Log::error(

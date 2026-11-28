@@ -51,6 +51,22 @@ final class CreateVideoTest extends DatabaseTestCase
             ->assertStatus(200);
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith([true])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false])]
+    public function testUploadStoresTheWishBeforeTheTeamSwitchChanges(bool $requested): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $settings = $this->app->make(\App\Repository\TeamSettingRepository::class);
+        $settings->set($this->tenant, \App\Enum\Team\TeamSettingEnum::CENSOR_LICENSE_PLATES, $requested);
+
+        $this->createVideoThroughForm();
+        $settings->set($this->tenant, \App\Enum\Team\TeamSettingEnum::CENSOR_LICENSE_PLATES, !$requested);
+
+        $video = \App\Models\Video::query()->latest('id')->firstOrFail();
+        self::assertSame($requested, $video->censor_requested);
+        Event::assertDispatched(VideoQueuedForIngest::class);
+    }
+
     public function testPreferredChannelSelectOffersChannelsThatAcceptVideos(): void
     {
         $active = Channel::factory()->create(['name' => 'Active Channel']);

@@ -35,6 +35,7 @@ final class UploadVideoUseCaseTest extends DatabaseTestCase
         $settings->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, !$requested);
 
         self::assertSame($requested, $video->refresh()->censor_requested);
+        self::assertSame($requested, $this->app->make(\App\Pipelines\Ingest\Step\CensorVideoStep::class)->isApplicable(new \App\Pipelines\Ingest\Context\IngestContext($video)));
         Event::assertDispatched(VideoQueuedForIngest::class);
     }
 

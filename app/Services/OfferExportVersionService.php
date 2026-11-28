@@ -40,9 +40,10 @@ final class OfferExportVersionService
      * Validate and publish, or authorize a download, under the same video locks used by switching.
      * Legacy archives without a manifest expire rather than being silently grandfathered in.
      * @param Closure(): mixed $action executed only while every captured revision is current
+     * @param list<int>|null $packedVideoIds restrict publication to the videos actually packed
      * @return mixed false for a stale archive, otherwise the action result
      */
-    public function whileCurrent(Export $export, Closure $action): mixed
+    public function whileCurrent(Export $export, Closure $action, ?array $packedVideoIds = null): mixed
     {
         $manifest = $export->getAttribute('video_versions');
         if ($manifest === null) {
@@ -51,7 +52,14 @@ final class OfferExportVersionService
         /** @var array<int|string, int> $versions */
         $versions = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
 
-        return DB::transaction(function () use ($versions, $action): mixed {
+        if ($packedVideoIds !== null) {
+            if (array_diff($packedVideoIds, array_keys($versions)) !== []) {
+                return false;
+            }
+            $versions = array_intersect_key($versions, array_fill_keys($packedVideoIds, true));
+        }
+
+        return DB::transaction(function () use ($export, $versions, $action, $packedVideoIds): mixed {
             $videos = Video::withTrashed()->whereIn('id', array_keys($versions))
                 ->orderBy('id')->lockForUpdate()->get();
             if ($videos->count() !== count($versions)) {
@@ -61,6 +69,10 @@ final class OfferExportVersionService
                 if ((int) $video->delivery_revision !== $versions[$video->getKey()]) {
                     return false;
                 }
+            }
+
+            if ($packedVideoIds !== null) {
+                $export->forceFill(['video_versions' => json_encode($versions, JSON_THROW_ON_ERROR)])->save();
             }
 
             return $action();

@@ -18,8 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Tests\DatabaseTestCase;
 
 /**
- * Videos are blurred unless their team switched it off, and a video that was to be blurred is
- * never handed on unblurred. A team that never chose is not held up where the tooling is missing.
+ * Videos are only blurred after an explicit request; a requested video never falls back to its original.
  */
 final class CensorVideoStepTest extends DatabaseTestCase
 {

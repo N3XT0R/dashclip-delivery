@@ -18,18 +18,12 @@ Die Erkennung läuft auf dem Prozessor und bietet keine Garantie.
 | `onnxruntime` und `numpy` | Rechnen das Modell auf dem Prozessor. |
 | Modelldatei | YOLOv8 für Kennzeichen, rund 12 MB, MIT-Lizenz. |
 
-## Mit dem mitgelieferten Abbild
+## Laufzeit bereitstellen
 
-Das Abbild aus `app.Dockerfile` bringt alles mit: Python, eine abgeschottete Laufzeitumgebung unter
-`/opt/censor/venv` und das Modell unter `/opt/censor/plate.onnx`. Nach einer Aktualisierung genügt
-ein Neubau:
-
-```bash
-docker compose build sharing
-docker compose up -d sharing
-```
-
-Das Abbild wächst dadurch um etwa 250 MB.
+Das aktuelle Anwendungsabbild installiert keine zusätzliche Python-/ONNX-Laufzeit. Diese wird
+separat auf dem Verarbeitungsserver bereitgestellt. Die folgenden vorhandenen Einrichtungsschritte
+beschreiben die benötigte Laufzeit; eine lokale Installation in der Paperclip-Umgebung ist kein
+zulässiger Prüfweg. Reale Medien- und Sichtprüfung stehen noch aus.
 
 ## Ohne das Abbild, direkt auf einem Server
 
