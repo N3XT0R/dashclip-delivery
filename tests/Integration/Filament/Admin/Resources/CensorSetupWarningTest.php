@@ -10,7 +10,7 @@ use App\Models\Config\Category;
 use App\Models\User;
 use App\Services\Censor\VideoCensorInterface;
 use App\Services\Contracts\ConfigServiceInterface;
-use App\ValueObjects\CensorResult;
+use App\ValueObjects\CensorResultValueObject;
 use Livewire\Livewire;
 use Tests\DatabaseTestCase;
 
@@ -83,9 +83,9 @@ final class NotInstalledCensor implements VideoCensorInterface
         return false;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
-        return new CensorResult($targetPath);
+        return new CensorResultValueObject($targetPath);
     }
 }
 
@@ -96,8 +96,8 @@ final class InstalledCensor implements VideoCensorInterface
         return true;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
-        return new CensorResult($targetPath);
+        return new CensorResultValueObject($targetPath);
     }
 }

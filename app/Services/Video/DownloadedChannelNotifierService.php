@@ -13,7 +13,7 @@ use App\Repository\VideoRepository;
  * Tells the channels that already downloaded a video that what they hold is no longer the file the
  * submitter passes on.
  */
-readonly class DownloadedChannelNotifier
+readonly class DownloadedChannelNotifierService
 {
     public function __construct(private VideoRepository $videoRepository)
     {

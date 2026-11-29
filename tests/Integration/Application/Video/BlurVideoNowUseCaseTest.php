@@ -17,7 +17,7 @@ use App\Models\User;
 use App\Models\Video;
 use App\Notifications\VideoVersionSwitchedNotification;
 use App\Services\Censor\VideoCensorInterface;
-use App\ValueObjects\CensorResult;
+use App\ValueObjects\CensorResultValueObject;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\DatabaseTestCase;
@@ -148,11 +148,11 @@ final class WorkingCensor implements VideoCensorInterface
         return true;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
         copy($sourcePath, $targetPath);
 
-        return new CensorResult($targetPath, framesLookedAt: 10, regionsBlurred: 4);
+        return new CensorResultValueObject($targetPath, framesLookedAt: 10, regionsBlurred: 4);
     }
 }
 
@@ -163,7 +163,7 @@ final class MissingCensor implements VideoCensorInterface
         return false;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
         throw new VideoCensorException('not set up');
     }

@@ -7,7 +7,7 @@ namespace App\ValueObjects;
 /**
  * Outcome of blurring one video.
  */
-final readonly class CensorResult
+final readonly class CensorResultValueObject
 {
     /**
      * @param string $path where the blurred copy was written

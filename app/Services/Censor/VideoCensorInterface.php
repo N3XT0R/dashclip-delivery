@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Censor;
 
 use App\Exceptions\Censor\VideoCensorException;
-use App\ValueObjects\CensorResult;
+use App\ValueObjects\CensorResultValueObject;
 
 interface VideoCensorInterface
 {
@@ -19,8 +19,8 @@ interface VideoCensorInterface
      *
      * @param string $sourcePath readable path of the video to work on
      * @param string $targetPath where the blurred copy is written
-     * @return CensorResult
+     * @return CensorResultValueObject
      * @throws VideoCensorException when the video could not be blurred
      */
-    public function censor(string $sourcePath, string $targetPath): CensorResult;
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject;
 }

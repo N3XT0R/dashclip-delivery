@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Repository\TeamRepository;
 use App\Repository\TeamSettingRepository;
 use App\Services\Censor\VideoCensorInterface;
-use App\ValueObjects\CensorResult;
+use App\ValueObjects\CensorResultValueObject;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Tests\DatabaseTestCase;
@@ -106,9 +106,9 @@ final class AvailableCensor implements VideoCensorInterface
         return true;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
-        return new CensorResult($targetPath);
+        return new CensorResultValueObject($targetPath);
     }
 }
 
@@ -119,8 +119,8 @@ final class UnavailableCensor implements VideoCensorInterface
         return false;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
-        return new CensorResult($targetPath);
+        return new CensorResultValueObject($targetPath);
     }
 }

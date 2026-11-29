@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  * Whenever that file changes, the previews have to follow: a preview made from the untouched
  * original would still show the plates that the blurred version hides.
  */
-readonly class PreviewRefresher
+readonly class PreviewRefresherService
 {
     public function __construct(
         private PreviewService $previewService,

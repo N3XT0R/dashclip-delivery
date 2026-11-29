@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Censor;
 
 use App\Exceptions\Censor\VideoCensorException;
-use App\ValueObjects\CensorResult;
+use App\ValueObjects\CensorResultValueObject;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
@@ -14,7 +14,7 @@ use Throwable;
 /**
  * Blurs number plates by handing the video to the detection script, which runs on the processor.
  */
-readonly class PythonVideoCensor implements VideoCensorInterface
+readonly class PythonVideoCensorService implements VideoCensorInterface
 {
     /**
      * @param array<string, mixed> $config the censor configuration
@@ -46,7 +46,7 @@ readonly class PythonVideoCensor implements VideoCensorInterface
      * Process a video using a fresh snapshot of the database settings.
      * @throws VideoCensorException when settings, processing or output are invalid
      */
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
         if (!$this->isAvailable()) {
             throw new VideoCensorException('Blurring is not set up on this installation.');
@@ -100,7 +100,7 @@ readonly class PythonVideoCensor implements VideoCensorInterface
     /**
      * The script reports what it did as one line of JSON.
      */
-    private function resultFrom(string $output, string $targetPath): CensorResult
+    private function resultFrom(string $output, string $targetPath): CensorResultValueObject
     {
         if (!is_file($targetPath) || filesize($targetPath) === 0) {
             throw new VideoCensorException('Blurring produced no usable file.');
@@ -113,7 +113,7 @@ readonly class PythonVideoCensor implements VideoCensorInterface
             $report = [];
         }
 
-        return new CensorResult(
+        return new CensorResultValueObject(
             path: $targetPath,
             framesLookedAt: (int)($report['frames'] ?? 0),
             regionsBlurred: (int)($report['regions'] ?? 0),

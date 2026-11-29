@@ -13,7 +13,7 @@ use App\Pipelines\Ingest\Context\IngestContext;
 use App\Pipelines\Ingest\Step\CensorVideoStep;
 use App\Repository\TeamSettingRepository;
 use App\Services\Censor\VideoCensorInterface;
-use App\ValueObjects\CensorResult;
+use App\ValueObjects\CensorResultValueObject;
 use Illuminate\Support\Facades\Storage;
 use Tests\DatabaseTestCase;
 
@@ -183,11 +183,11 @@ final class FakeCensor implements VideoCensorInterface
         return true;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
         file_put_contents($targetPath, 'blurred-bytes');
 
-        return new CensorResult($targetPath, framesLookedAt: 3, regionsBlurred: 5);
+        return new CensorResultValueObject($targetPath, framesLookedAt: 3, regionsBlurred: 5);
     }
 }
 
@@ -198,7 +198,7 @@ final class FailingCensor implements VideoCensorInterface
         return true;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
         throw new VideoCensorException('no luck');
     }
@@ -211,7 +211,7 @@ final class UnavailableCensor implements VideoCensorInterface
         return false;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
         throw new VideoCensorException('not set up');
     }
@@ -224,7 +224,7 @@ final class NeverCalledCensor implements VideoCensorInterface
         return true;
     }
 
-    public function censor(string $sourcePath, string $targetPath): CensorResult
+    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
     {
         throw new VideoCensorException('must not be called');
     }

@@ -11,8 +11,8 @@ use App\Models\User;
 use App\Models\Video;
 use App\Repository\VideoRepository;
 use App\Services\Censor\VideoCensorInterface;
-use App\Services\Video\DownloadedChannelNotifier;
-use App\Services\Video\PreviewRefresher;
+use App\Services\Video\DownloadedChannelNotifierService;
+use App\Services\Video\PreviewRefresherService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
 
@@ -28,8 +28,8 @@ readonly class BlurVideoNowUseCase
     public function __construct(
         private VideoCensorInterface $censor,
         private VideoRepository $videoRepository,
-        private PreviewRefresher $previews,
-        private DownloadedChannelNotifier $notifier,
+        private PreviewRefresherService $previews,
+        private DownloadedChannelNotifierService $notifier,
     ) {
     }
 

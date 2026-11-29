@@ -21,7 +21,7 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
 use App\Jobs\BlurVideoNowJob;
 use App\Services\Censor\VideoCensorInterface;
-use App\ValueObjects\CensorResult;
+use App\ValueObjects\CensorResultValueObject;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -265,9 +265,9 @@ final class VideoResourceTest extends DatabaseTestCase
                 return true;
             }
 
-            public function censor(string $sourcePath, string $targetPath): CensorResult
+            public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
             {
-                return new CensorResult($targetPath);
+                return new CensorResultValueObject($targetPath);
             }
         });
         $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)
