@@ -106,6 +106,27 @@ final class CreateVideoTest extends DatabaseTestCase
         Event::assertNotDispatched(VideoQueuedForIngest::class);
     }
 
+    public function testNumericClipBoundariesCannotEndBeforeTheyStart(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $file = UploadedFile::fake()->create('clip.mp4', 64, 'video/mp4');
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.file.'.str()->uuid()->toString(), $file)
+            ->fillForm(['clip.duration' => 30, 'clip.start_sec' => 10, 'clip.end_sec' => 5])
+            ->call('create')
+            ->assertHasFormErrors(['clip.start_sec', 'clip.end_sec']);
+
+        Event::assertNotDispatched(VideoQueuedForIngest::class);
+    }
+
+    public function testHydratingAnEmptyEndUsesTheKnownDuration(): void
+    {
+        Livewire::test(CreateVideo::class)
+            ->fillForm(['clip.duration' => 30, 'clip.end_sec' => null])
+            ->assertFormSet(['clip.end_sec' => '00:30']);
+    }
+
     public function testPreferredChannelSelectOffersChannelsThatAcceptVideos(): void
     {
         $active = Channel::factory()->create(['name' => 'Active Channel']);

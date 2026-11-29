@@ -64,6 +64,16 @@ final class VideoResourceTest extends DatabaseTestCase
             ->assertCanSeeTableRecords([$expired])->assertCanNotSeeTableRecords([$downloaded]);
     }
 
+    public function testUnknownProcessingStateAndBundleAreDisplayedConsistently(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create(['processing_status' => null]);
+        $video->clips()->update(['bundle_key' => 'Journey 42']);
+        $table = Livewire::test(ListVideos::class)->instance()->getTable();
+
+        self::assertSame(__('status.processing_status.unknown'), $table->getColumn('processing_status')->record($video)->formatState(null));
+        self::assertSame('Journey 42', $table->getColumn('bundle')->record($video)->getState());
+    }
+
     public function testTheListShowsTheWishedChannelOfAVideo(): void
     {
         $channel = Channel::factory()->create(['name' => 'Wunschkanal Einsender']);
