@@ -122,9 +122,10 @@ final class CreateVideoTest extends DatabaseTestCase
 
     public function testHydratingAnEmptyEndUsesTheKnownDuration(): void
     {
-        Livewire::test(CreateVideo::class)
-            ->fillForm(['clip.duration' => 30, 'clip.end_sec' => null])
-            ->assertFormSet(['clip.end_sec' => '00:30']);
+        $schema = Livewire::test(CreateVideo::class)->instance()->getSchema('form');
+        $schema->fill(['clip' => ['duration' => 30, 'end_sec' => null]]);
+
+        self::assertSame('00:30', $schema->getComponent('clip.end_sec')->getState());
     }
 
     public function testPreferredChannelSelectOffersChannelsThatAcceptVideos(): void

@@ -96,7 +96,7 @@ final class OfferExportDownloadControllerTest extends DatabaseTestCase
     {
         config()->set('auth.guards.extra-session', ['driver' => 'session', 'provider' => 'users']);
         $export = $this->export();
-        $url = URL::signedRoute('offers.exports.download', ['exportId' => $export->id, 'authGuard' => 'extra-session']);
+        $url = URL::signedRoute('offers.exports.download', ['exportId' => $export->id, 'authGuard' => 'extra-session'], absolute: false);
 
         $this->get($url)->assertUnauthorized();
     }

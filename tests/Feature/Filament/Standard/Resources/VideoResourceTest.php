@@ -66,7 +66,8 @@ final class VideoResourceTest extends DatabaseTestCase
 
     public function testUnknownProcessingStateAndBundleAreDisplayedConsistently(): void
     {
-        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create(['processing_status' => null]);
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        $video->setAttribute('processing_status', null);
         $video->clips()->update(['bundle_key' => 'Journey 42']);
         $table = Livewire::test(ListVideos::class)->instance()->getTable();
 
