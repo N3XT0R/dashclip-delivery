@@ -15,6 +15,7 @@ use App\Services\Contracts\ConfigServiceInterface;
 use App\Services\Storage\StorageDiskService;
 use App\Services\Upload\UploadService;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery;
@@ -164,21 +165,34 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
         self::assertFalse(Storage::disk('videos')->exists($video->path));
     }
 
-    public function testItKeepsTheSourceWhenSavingFails(): void
+    public function testItKeepsBothSourcesAndPersistedAttributesWhenTheDatabaseRejectsTheDiskUpdate(): void
     {
-        $this->target('dropbox');
-        $sourceDisk = Mockery::mock(Filesystem::class);
-        $context = $this->createContext(sourceDisk: $sourceDisk);
-        $sourceDisk->shouldReceive('exists')->with('videos/test-video.mp4')->andReturn(true);
-        $sourceDisk->shouldReceive('size')->with('videos/test-video.mp4')->andReturn(7);
-        Storage::disk('dropbox')->put('videos/test-video.mp4', 'content');
+        $context = $this->realVideoContext();
+        $video = $context->video;
+        $attributes = $video->fresh()->getAttributes();
+        $connection = $video->getConnection();
+        $trigger = 'reject_video_disk_'.str_replace('-', '', (string) Str::uuid());
+        $videoId = (int) $video->getKey();
+        $connection->unprepared("CREATE TRIGGER $trigger BEFORE UPDATE OF disk ON videos
+            WHEN OLD.id = $videoId AND NEW.disk = 'hetzner'
+            BEGIN SELECT RAISE(ABORT, '$trigger'); END");
 
-        $this->uploadService->shouldReceive('uploadFile')->once()
-            ->with(Mockery::type(Filesystem::class), 'videos/test-video.mp4', 'dropbox', 'videos/test-video.mp4');
-        $this->videoRepository->shouldReceive('save')->once()->andReturn(false);
-        $sourceDisk->shouldNotReceive('delete');
+        try {
+            try {
+                $this->app->make(UploadVideoToDropboxStep::class)->handle($context);
+                self::fail('The database must reject the disk update after copying both versions.');
+            } catch (QueryException $exception) {
+                self::assertStringContainsString($trigger, $exception->getMessage());
+            }
 
-        self::assertSame('dropbox', $this->step->handle($context)->video->disk);
+            self::assertSame($attributes, $video->fresh()->getAttributes());
+            foreach (['blurred.mp4' => 'blurred', 'original.mp4' => 'original'] as $path => $bytes) {
+                self::assertSame($bytes, Storage::disk('videos')->get($path));
+                self::assertSame($bytes, Storage::disk('hetzner')->get($path));
+            }
+        } finally {
+            $connection->unprepared("DROP TRIGGER IF EXISTS $trigger");
+        }
     }
 
     public function testBothVersionsMoveTogetherUsingRealStorage(): void
