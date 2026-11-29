@@ -146,21 +146,22 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
 
     public function testItMovesTheVideoToTheTargetAndDeletesTheSourceWhenSaved(): void
     {
-        $this->target('hetzner');
-        $sourceDisk = Mockery::mock(Filesystem::class);
-        $context = $this->createContext(sourceDisk: $sourceDisk);
-        $sourceDisk->shouldReceive('exists')->with('videos/test-video.mp4')->andReturn(true);
-        $sourceDisk->shouldReceive('size')->with('videos/test-video.mp4')->andReturn(7);
-        Storage::disk('hetzner')->put('videos/test-video.mp4', 'content');
+        config()->set('filesystems.disks.videos', ['driver' => 'local', 'root' => $this->root.'/videos']);
+        Storage::forgetDisk('videos');
+        $this->app->make(ConfigServiceInterface::class)->set(DefaultConfigEntry::DEFAULT_FILE_SYSTEM, 'hetzner');
+        $video = Video::factory()->create([
+            'disk' => 'videos', 'path' => 'videos/test-video.mp4', 'source_path' => null,
+        ]);
+        Storage::disk('videos')->put($video->path, 'original video bytes');
+        $context = new IngestContext($video);
 
-        $this->uploadService->shouldReceive('uploadFile')->once()
-            ->with(Mockery::type(Filesystem::class), 'videos/test-video.mp4', 'hetzner', 'videos/test-video.mp4');
-        $this->videoRepository->shouldReceive('save')->once()->with($context->video)->andReturn(true);
-        $sourceDisk->shouldReceive('delete')->once()->with('videos/test-video.mp4');
+        $result = $this->app->make(UploadVideoToDropboxStep::class)->handle($context);
 
-        $result = $this->step->handle($context);
-
-        self::assertSame('hetzner', $result->video->disk);
+        self::assertSame($context, $result);
+        self::assertSame('hetzner', $video->refresh()->disk);
+        self::assertSame('videos/test-video.mp4', $video->path);
+        self::assertSame('original video bytes', Storage::disk('hetzner')->get($video->path));
+        self::assertFalse(Storage::disk('videos')->exists($video->path));
     }
 
     public function testItKeepsTheSourceWhenSavingFails(): void
