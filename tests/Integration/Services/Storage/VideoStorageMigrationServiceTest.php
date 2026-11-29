@@ -11,6 +11,8 @@ use App\Services\Storage\VideoStorageMigrationService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\DatabaseTestCase;
+use Tests\Support\FailureFilesystemAdapter;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class VideoStorageMigrationServiceTest extends DatabaseTestCase
 {
@@ -41,6 +43,29 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
         Storage::disk('dropbox')->put($path, $content);
 
         return Video::factory()->create(['disk' => 'dropbox', 'path' => $path, 'bytes' => strlen($content)]);
+    }
+
+    #[TestWith(['read'])]
+    #[TestWith(['write'])]
+    #[TestWith(['truncate'])]
+    public function testIncompleteCopiesNeverSwitchTheVideoDisk(string $failure): void
+    {
+        $video = $this->video();
+        FailureFilesystemAdapter::register();
+        $disk = $failure === 'read' ? 'dropbox' : 'hetzner';
+        config()->set("filesystems.disks.$disk", [
+            'driver' => 'failure-io', 'root' => $this->root.'/'.$disk, 'failure' => $failure,
+        ]);
+        Storage::forgetDisk($disk);
+
+        try {
+            $this->migration->migrate($video, 'hetzner');
+            self::fail('An incomplete copy must not replace the source disk.');
+        } catch (VideoStorageMigrationException $exception) {
+            self::assertSame('dropbox', $video->refresh()->disk);
+            self::assertSame('video-content', Storage::disk('dropbox')->get($video->path));
+            self::assertStringContainsString((string) $video->id, $exception->getMessage());
+        }
     }
 
     public function testVideoIsCopiedAndSwitchedToTheTarget(): void

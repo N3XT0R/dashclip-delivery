@@ -92,6 +92,15 @@ final class OfferExportDownloadControllerTest extends DatabaseTestCase
         $this->get($url)->assertStatus(410);
     }
 
+    public function testAGuardWithoutALoginPanelIsRejected(): void
+    {
+        config()->set('auth.guards.extra-session', ['driver' => 'session', 'provider' => 'users']);
+        $export = $this->export();
+        $url = URL::signedRoute('offers.exports.download', ['exportId' => $export->id, 'authGuard' => 'extra-session']);
+
+        $this->get($url)->assertUnauthorized();
+    }
+
     public function testOtherUsersAndGuestsAreRejected(): void
     {
         $export = $this->export();

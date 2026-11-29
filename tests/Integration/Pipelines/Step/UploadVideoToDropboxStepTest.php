@@ -75,6 +75,27 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
             ->andReturn($disk);
     }
 
+    public function testARejectedTransferNeverSwitchesTheDiskOrRemovesTheSource(): void
+    {
+        \Tests\Support\FailureFilesystemAdapter::register();
+        config()->set('filesystems.disks.hetzner', [
+            'driver' => 'failure-io', 'root' => $this->root.'/hetzner', 'failure' => 'publish',
+        ]);
+        Storage::forgetDisk('hetzner');
+        Storage::fake('local');
+        $video = Video::factory()->create(['disk' => 'local', 'path' => 'source.mp4']);
+        Storage::disk('local')->put($video->path, 'original');
+        $this->app->make(ConfigServiceInterface::class)->set(DefaultConfigEntry::DEFAULT_FILE_SYSTEM, 'hetzner', 'default', 'string');
+
+        try {
+            $this->app->make(UploadVideoToDropboxStep::class)->handle(new IngestContext($video));
+            self::fail('A rejected transfer must not be accepted.');
+        } catch (VideoStorageMigrationException) {
+            self::assertSame('local', $video->refresh()->disk);
+            self::assertSame('original', Storage::disk('local')->get($video->path));
+        }
+    }
+
     public function testItKeepsItsStepNameAndDependencies(): void
     {
         self::assertSame(IngestStepEnum::UploadVideoToDropbox, $this->step->name());

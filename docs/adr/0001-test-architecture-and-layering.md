@@ -129,3 +129,16 @@ Operational consequence:
 
 - new tests are reviewed not only for correctness, but also for correct layer placement and for
   whether they use real code paths instead of mocks
+
+## Application repository adaptation (draft for PR review)
+
+For this application repository, the existing Laravel application is the real test host.
+Concrete filesystem adapters may live in `tests/Support/` under `Tests\Support`, using the
+existing development autoloader. They operate on real temporary files through the production
+storage contract, delegate unaffected operations to the real filesystem, and fail only the I/O
+boundary under test. Resolve registered services through the container. This does not permit
+mocks, stubs, in-memory-only fixtures, new dependencies, or coverage exclusions.
+
+This bounded adaptation was accepted through NXT-42 / NXT-43 and remains subject to the CTO's
+full ADR review of the implementation PR. It does not change the package-oriented Workbench
+rules for repositories that actually provide a Workbench application.

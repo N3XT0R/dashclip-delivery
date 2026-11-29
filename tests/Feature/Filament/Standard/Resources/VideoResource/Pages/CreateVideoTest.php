@@ -81,6 +81,31 @@ final class CreateVideoTest extends DatabaseTestCase
         Event::assertNotDispatched(VideoQueuedForIngest::class);
     }
 
+    public function testUploadNavigationNamesAndDurationAutofillAreConsistent(): void
+    {
+        self::assertSame(__('filament.video_upload.navigation_group'), CreateVideo::getNavigationGroup());
+        self::assertSame(__('filament.video_upload.navigation_label'), CreateVideo::getNavigationLabel());
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.clip.end_sec', null)
+            ->set('data.clip.duration', 90)
+            ->assertSet('data.clip.end_sec', '01:30');
+    }
+
+    public function testAClipStartingAfterItsEndIsRejected(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $file = UploadedFile::fake()->create('clip.mp4', 64, 'video/mp4');
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.file.'.str()->uuid()->toString(), $file)
+            ->fillForm(['clip.duration' => 30, 'clip.start_sec' => '00:10', 'clip.end_sec' => '00:05'])
+            ->call('create')
+            ->assertHasFormErrors(['clip.start_sec']);
+
+        Event::assertNotDispatched(VideoQueuedForIngest::class);
+    }
+
     public function testPreferredChannelSelectOffersChannelsThatAcceptVideos(): void
     {
         $active = Channel::factory()->create(['name' => 'Active Channel']);

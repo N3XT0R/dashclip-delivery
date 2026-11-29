@@ -75,7 +75,7 @@ class BuildOfferExportZipJob implements ShouldQueue
         $temporary = 'offer-export-builds/'.Str::uuid().'.zip';
         $versions->capture($this->export, $items);
 
-        foreach ($requested->diff($items->modelKeys()) as $unavailableId) {
+        foreach ($requested->diff($items->pluck('id')) as $unavailableId) {
             Log::warning('Offered video skipped in ZIP download', [
                 'reason' => 'offer_unavailable',
                 'job_id' => $this->jobId(),
@@ -109,6 +109,9 @@ class BuildOfferExportZipJob implements ShouldQueue
             }
         } catch (ZipEmptyException) {
             // every skipped offer was already logged one by one
+        } catch (Throwable $exception) {
+            $packed = collect();
+            throw $exception;
         } finally {
             Storage::disk('local')->delete($temporary);
             $this->export->forceFill([
