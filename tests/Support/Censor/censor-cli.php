@@ -40,7 +40,8 @@ function runWorker(array $args): int
     }
     array_push($command, '-i', $args['input'], '-an', '-vf', $mode === 'timeout' ? 'scale=1920:1080,boxblur=10:2' : 'boxblur=10:2', '-threads', '1');
     if ($mode === 'timeout') {
-        array_push($command, '-t', '3600');
+        // Emit frames immediately instead of buffering the encoder's lookahead until after the timeout.
+        array_push($command, '-t', '3600', '-preset', 'ultrafast', '-tune', 'zerolatency');
     }
     array_push($command, '-stats_period', '0.05', '-progress', $progress, '-c:v', 'libx264', '-f', 'mp4', $temporary);
     $process = new Process($command);
@@ -67,6 +68,7 @@ function runWorker(array $args): int
         }
         if ($stopped) {
             $state['status'] = 'stopped';
+            $state['error'] = $process->getErrorOutput();
             return 124;
         }
         if (!$process->isSuccessful()) {

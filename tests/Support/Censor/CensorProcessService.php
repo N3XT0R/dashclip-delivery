@@ -84,7 +84,7 @@ final class CensorProcessService
             usleep(10000);
         } while (microtime(true) < $deadline);
         Assert::assertSame('stopped', $state['status'] ?? null);
-        Assert::assertGreaterThan(0, $state['frames']);
+        Assert::assertGreaterThan(0, $state['frames'], json_encode($state, JSON_THROW_ON_ERROR));
         Assert::assertDirectoryDoesNotExist('/proc/'.$state['pid']);
         Assert::assertFileDoesNotExist($target.'.processing.mp4');
         Assert::assertFileDoesNotExist($target.'.progress');
