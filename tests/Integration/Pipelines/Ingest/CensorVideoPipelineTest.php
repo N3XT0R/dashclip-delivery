@@ -19,32 +19,28 @@ use App\Services\Censor\VideoCensorInterface;
 use App\Services\Contracts\ConfigServiceInterface;
 use App\Services\Ingest\IngestStateService;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\DatabaseTestCase;
+use Tests\Support\Censor\UsesCensorProcessTrait;
 
 /** Exercises the actual process boundary and persisted pipeline failure/retry state, not ONNX. */
 final class CensorVideoPipelineTest extends DatabaseTestCase
 {
+    use UsesCensorProcessTrait;
+
     #[TestWith(['error'])]
     #[TestWith(['timeout'])]
     #[TestWith(['unavailable'])]
     public function testRequestedProcessingFailsWithoutCompletionOrOfferAndCanRetry(string $failure): void
     {
-        $root = storage_path('framework/testing/censor-pipeline-'.Str::uuid());
-        $disk = Storage::build(['driver' => 'local', 'root' => $root]);
-        $disk->put('model', 'process-boundary-test');
-        $disk->put('input.mp4', 'original');
-        $disk->put('process.php', $failure === 'timeout' ? '<?php sleep(3);' : '<?php exit(1);');
+        $this->configureCensorProcess(available: $failure !== 'unavailable', mode: $failure === 'timeout' ? 'timeout' : 'normal');
+        $disk = $this->censorProcess->disk;
+        $root = $disk->path('');
+        $fixture = $this->censorProcess->fixture();
+        $disk->put('input.mp4', $failure === 'error' ? substr($fixture, 0, 16) : $fixture);
         config()->set('filesystems.disks.censor-test', ['driver' => 'local', 'root' => $root]);
-        config()->set('censor', [
-            'enabled' => $failure !== 'unavailable', 'python' => PHP_BINARY,
-            'script' => $root.'/process.php', 'model' => $root.'/model',
-        ]);
         $config = $this->app->make(ConfigServiceInterface::class);
-        $config->set(CensorConfigEntry::ENABLED, true, 'censor', 'bool');
-        $config->set(CensorConfigEntry::TIMEOUT, 1, 'censor', 'int');
+        $config->set(CensorConfigEntry::TIMEOUT, 2, 'censor', 'int');
         $video = Video::factory()->create([
             'disk' => 'censor-test', 'path' => 'input.mp4', 'censor_requested' => true,
         ]);
@@ -67,16 +63,19 @@ final class CensorVideoPipelineTest extends DatabaseTestCase
                 Event::assertNotDispatched(VideoCompleted::class);
             }
 
-            $disk->put('process.php', '<?php $args = getopt("", ["output:", "input:", "model:", "columns:", "rows:", "frame-step:", "confidence:", "margin:", "threads:"]); file_put_contents($args["output"], "processed"); echo "{}";');
-            config()->set('censor.enabled', true);
-            $this->app->forgetInstance(VideoCensorInterface::class);
+            if ($failure === 'timeout') {
+                $this->censorProcess->assertStopped($disk->path('input_blurred.mp4'));
+            }
+            $this->configureCensorProcess();
+            $config->set(CensorConfigEntry::TIMEOUT, 60, 'censor', 'int');
+            $disk->put('input.mp4', $fixture);
             $pipeline = new IngestPipeline([$this->app->make(CensorVideoStep::class)], $state);
             $pipeline->handle(new IngestContext($video->refresh()));
 
             self::assertSame(ProcessingStatusEnum::Completed, $video->refresh()->processing_status);
             self::assertTrue($video->hasBlurredPlates());
-            self::assertSame('processed', $disk->get($video->path));
-            self::assertSame('original', $disk->get($video->source_path));
+            self::assertSame($fixture, $disk->get($video->source_path));
+            $this->censorProcess->assertTransformed($disk->path($video->source_path), $disk->path($video->path));
             Event::assertDispatched(VideoCompleted::class);
         } finally {
             $disk->deleteDirectory('');

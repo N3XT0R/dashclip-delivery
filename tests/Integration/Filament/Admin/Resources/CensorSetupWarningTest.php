@@ -8,17 +8,18 @@ use App\Constants\Config\CensorConfigEntry;
 use App\Filament\Admin\Resources\Configs\Pages\ListConfigs;
 use App\Models\Config\Category;
 use App\Models\User;
-use App\Services\Censor\VideoCensorInterface;
 use App\Services\Contracts\ConfigServiceInterface;
-use App\ValueObjects\CensorResultValueObject;
 use Livewire\Livewire;
 use Tests\DatabaseTestCase;
+use Tests\Support\Censor\UsesCensorProcessTrait;
 
 /**
  * The settings of the blurring say plainly when the server cannot act on them.
  */
 final class CensorSetupWarningTest extends DatabaseTestCase
 {
+    use UsesCensorProcessTrait;
+
     private string $censorTab;
 
     protected function setUp(): void
@@ -36,7 +37,7 @@ final class CensorSetupWarningTest extends DatabaseTestCase
 
     public function testTheSettingsWarnWhereTheToolingIsMissing(): void
     {
-        $this->app->instance(VideoCensorInterface::class, new NotInstalledCensor());
+        $this->configureCensorProcess(available: false);
         app(ConfigServiceInterface::class)
             ->set(CensorConfigEntry::ENABLED, true, CensorConfigEntry::CATEGORY, 'bool');
 
@@ -47,7 +48,7 @@ final class CensorSetupWarningTest extends DatabaseTestCase
 
     public function testTheSettingsSayWhenTheBlurringIsSwitchedOff(): void
     {
-        $this->app->instance(VideoCensorInterface::class, new NotInstalledCensor());
+        $this->configureCensorProcess(available: false);
         app(ConfigServiceInterface::class)
             ->set(CensorConfigEntry::ENABLED, false, CensorConfigEntry::CATEGORY, 'bool');
 
@@ -58,7 +59,7 @@ final class CensorSetupWarningTest extends DatabaseTestCase
 
     public function testTheSettingsSayNothingWhereTheToolingIsThere(): void
     {
-        $this->app->instance(VideoCensorInterface::class, new InstalledCensor());
+        $this->configureCensorProcess();
 
         Livewire::test(ListConfigs::class)
             ->set('activeTab', $this->censorTab)
@@ -67,37 +68,11 @@ final class CensorSetupWarningTest extends DatabaseTestCase
 
     public function testOtherSettingsCarryNoSuchWarning(): void
     {
-        $this->app->instance(VideoCensorInterface::class, new NotInstalledCensor());
+        $this->configureCensorProcess(available: false);
         $other = Category::query()->where('slug', '!=', CensorConfigEntry::CATEGORY)->value('name');
 
         Livewire::test(ListConfigs::class)
             ->set('activeTab', (string)$other)
             ->assertDontSee(__('configs.censor.not_installed'));
-    }
-}
-
-final class NotInstalledCensor implements VideoCensorInterface
-{
-    public function isAvailable(): bool
-    {
-        return false;
-    }
-
-    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
-    {
-        return new CensorResultValueObject($targetPath);
-    }
-}
-
-final class InstalledCensor implements VideoCensorInterface
-{
-    public function isAvailable(): bool
-    {
-        return true;
-    }
-
-    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
-    {
-        return new CensorResultValueObject($targetPath);
     }
 }

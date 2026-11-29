@@ -12,17 +12,18 @@ use App\Models\Team;
 use App\Models\User;
 use App\Repository\TeamRepository;
 use App\Repository\TeamSettingRepository;
-use App\Services\Censor\VideoCensorInterface;
-use App\ValueObjects\CensorResultValueObject;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 use Tests\DatabaseTestCase;
+use Tests\Support\Censor\UsesCensorProcessTrait;
 
 /**
  * The team profile carries the settings a team chooses for itself.
  */
 final class TeamSettingsSectionTest extends DatabaseTestCase
 {
+    use UsesCensorProcessTrait;
+
     private User $user;
 
     private Team $team;
@@ -34,7 +35,7 @@ final class TeamSettingsSectionTest extends DatabaseTestCase
         $this->user = User::factory()->withOwnTeam()->admin(GuardEnum::STANDARD)->create();
         $this->team = app(TeamRepository::class)->getDefaultTeamForUser($this->user);
 
-        $this->app->instance(VideoCensorInterface::class, new AvailableCensor());
+        $this->configureCensorProcess();
 
         Filament::setCurrentPanel(PanelEnum::STANDARD->value);
         Filament::setTenant($this->team, true);
@@ -44,7 +45,7 @@ final class TeamSettingsSectionTest extends DatabaseTestCase
 
     public function testNothingIsOfferedWhereBlurringIsNotSetUp(): void
     {
-        $this->app->instance(VideoCensorInterface::class, new UnavailableCensor());
+        $this->configureCensorProcess(available: false);
 
         Livewire::test(EditProfile::class)
             ->assertStatus(200)
@@ -96,31 +97,5 @@ final class TeamSettingsSectionTest extends DatabaseTestCase
             (bool)app(TeamSettingRepository::class)
                 ->get($this->team->refresh(), TeamSettingEnum::CENSOR_LICENSE_PLATES)
         );
-    }
-}
-
-final class AvailableCensor implements VideoCensorInterface
-{
-    public function isAvailable(): bool
-    {
-        return true;
-    }
-
-    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
-    {
-        return new CensorResultValueObject($targetPath);
-    }
-}
-
-final class UnavailableCensor implements VideoCensorInterface
-{
-    public function isAvailable(): bool
-    {
-        return false;
-    }
-
-    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
-    {
-        return new CensorResultValueObject($targetPath);
     }
 }

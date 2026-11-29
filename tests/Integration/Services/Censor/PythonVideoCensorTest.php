@@ -6,139 +6,128 @@ namespace Tests\Integration\Services\Censor;
 
 use App\Constants\Config\CensorConfigEntry;
 use App\Exceptions\Censor\VideoCensorException;
+use App\Services\Censor\CensorHintService;
+use App\Services\Censor\PythonVideoCensorService;
 use App\Services\Censor\VideoCensorInterface;
 use App\Services\Contracts\ConfigServiceInterface;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Tests\DatabaseTestCase;
+use Tests\Support\Censor\UsesCensorProcessTrait;
 
 final class PythonVideoCensorTest extends DatabaseTestCase
 {
+    use UsesCensorProcessTrait;
+
     protected function setUp(): void
     {
         parent::setUp();
-        // the switch in the settings is off by default, these tests are about the processing itself
-        $this->app->make(ConfigServiceInterface::class)
-            ->set(CensorConfigEntry::ENABLED, true, 'censor', 'bool');
+        $this->configureCensorProcess();
+        $this->censorProcess->disk->put('input.mp4', $this->censorProcess->fixture());
     }
 
     public function testUnknownTeamsHaveNoUploadHint(): void
     {
-        self::assertFalse($this->app->make(\App\Services\Censor\CensorHintService::class)->appliesTo(null));
+        self::assertFalse($this->app->make(CensorHintService::class)->appliesTo(null));
     }
 
     public function testAnUnavailableProcessorCannotBeCalledDirectly(): void
     {
-        config()->set('censor.enabled', false);
-        $this->app->forgetInstance(VideoCensorInterface::class);
+        $this->configureCensorProcess(available: false);
         $this->expectException(VideoCensorException::class);
 
         $this->app->make(VideoCensorInterface::class)->censor('input', 'output');
     }
 
-    #[\PHPUnit\Framework\Attributes\TestWith([true])]
-    #[\PHPUnit\Framework\Attributes\TestWith([false])]
-    public function testUnusableOutputFailsButMalformedReportsDoNotDiscardAUsableFile(bool $empty): void
+    #[TestWith(['empty-output'])]
+    #[TestWith(['missing-output'])]
+    #[TestWith(['malformed-report'])]
+    public function testOutputFaultsAreAppliedOnlyAfterRealMediaProcessing(string $mode): void
     {
-        $root = storage_path('framework/testing/censor-report-'.Str::uuid());
-        $disk = Storage::build(['driver' => 'local', 'root' => $root]);
-        $disk->put('model', 'model');
-        $disk->put('process.php', $empty ? '<?php echo "{}";' : '<?php $args=getopt("", ["output:","input:","model:","columns:","rows:","frame-step:","confidence:","margin:","threads:"]); file_put_contents($args["output"], "processed"); echo "invalid-json";');
-        config()->set('censor', ['enabled' => true, 'python' => PHP_BINARY, 'script' => $root.'/process.php', 'model' => $root.'/model']);
-        $this->app->forgetInstance(VideoCensorInterface::class);
+        $this->configureCensorProcess(mode: $mode);
+        $source = $this->censorProcess->disk->path('input.mp4');
+        $target = $this->censorProcess->disk->path('output.mp4');
 
         try {
-            if ($empty) {
-                $this->expectException(VideoCensorException::class);
-            }
-            $result = $this->app->make(VideoCensorInterface::class)->censor($root.'/input', $root.'/output');
+            $result = $this->app->make(VideoCensorInterface::class)->censor($source, $target);
+            self::assertSame('malformed-report', $mode);
+            self::assertSame(0, $result->framesLookedAt);
             self::assertSame(0, $result->regionsBlurred);
-            self::assertSame('processed', $disk->get('output'));
-        } finally {
-            $disk->deleteDirectory('');
+            $this->censorProcess->assertTransformed($source, $target);
+        } catch (VideoCensorException $exception) {
+            self::assertContains($mode, ['empty-output', 'missing-output']);
+            self::assertSame('Blurring produced no usable file.', $exception->getMessage());
+            if ($mode === 'empty-output') {
+                self::assertSame(0, filesize($target));
+            } else {
+                self::assertFileDoesNotExist($target);
+            }
         }
+
+        $state = json_decode(file_get_contents($target.'.state.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('completed', $state['status']);
+        self::assertGreaterThan(0, $state['frames']);
+        self::assertFileDoesNotExist($target.'.processing.mp4');
+        self::assertFileDoesNotExist($target.'.progress');
     }
 
     public function testNothingRunsWhileTheBlurringIsSwitchedOff(): void
     {
-        $root = storage_path('framework/testing/censor-off-' . Str::uuid());
-        $disk = Storage::build(['driver' => 'local', 'root' => $root]);
-        $disk->put('model', 'test model');
-        $disk->put('process.php', '<?php');
-        config()->set('censor', [
-            'enabled' => true, 'python' => PHP_BINARY,
-            'script' => $root . '/process.php', 'model' => $root . '/model',
-        ]);
-        $this->app->make(ConfigServiceInterface::class)
-            ->set(CensorConfigEntry::ENABLED, false, 'censor', 'bool');
-        $this->app->forgetInstance(VideoCensorInterface::class);
+        $this->app->make(ConfigServiceInterface::class)->set(CensorConfigEntry::ENABLED, false, 'censor', 'bool');
+        $processor = $this->app->make(VideoCensorInterface::class);
 
-        try {
-            self::assertFalse($this->app->make(VideoCensorInterface::class)->isAvailable());
-        } finally {
-            $disk->deleteDirectory('');
-        }
+        self::assertTrue($processor->isInstalled());
+        self::assertFalse($processor->isAvailable());
+        self::assertSame(['input.mp4', 'runtime.json'], $this->censorProcess->disk->files());
     }
 
     public function testDatabaseTimeoutStopsTheProcessingCommand(): void
     {
-        $root = storage_path('framework/testing/censor-timeout-' . Str::uuid());
-        $disk = Storage::build(['driver' => 'local', 'root' => $root]);
-        $disk->put('model', 'test model');
-        $disk->put('process.php', '<?php sleep(3);');
-        config()->set('censor', [
-            'enabled' => true, 'python' => PHP_BINARY,
-            'script' => $root . '/process.php', 'model' => $root . '/model',
-        ]);
-        $this->app->forgetInstance(VideoCensorInterface::class);
-        $this->app->make(ConfigServiceInterface::class)->set(CensorConfigEntry::TIMEOUT, 1, 'censor', 'int');
+        $this->configureCensorProcess(mode: 'timeout');
+        $this->app->make(ConfigServiceInterface::class)->set(CensorConfigEntry::TIMEOUT, 2, 'censor', 'int');
+        $target = $this->censorProcess->disk->path('output.mp4');
 
         try {
-            $this->expectException(VideoCensorException::class);
-            $this->expectExceptionMessage('Blurring took too long and was stopped.');
-            $this->app->make(VideoCensorInterface::class)->censor($root . '/input', $root . '/output');
-        } finally {
-            $disk->deleteDirectory('');
+            $this->app->make(VideoCensorInterface::class)->censor($this->censorProcess->disk->path('input.mp4'), $target);
+            self::fail('Ongoing media processing must be stopped by the database timeout.');
+        } catch (VideoCensorException $exception) {
+            self::assertSame('Blurring took too long and was stopped.', $exception->getMessage());
+            self::assertInstanceOf(ProcessTimedOutException::class, $exception->getPrevious());
+            $this->censorProcess->assertStopped($target);
         }
     }
 
     public function testResolvedProcessorUsesFreshDatabaseSettingsForEachInvocation(): void
     {
-        $root = storage_path('framework/testing/censor-process-' . Str::uuid());
-        $disk = Storage::build(['driver' => 'local', 'root' => $root]);
-        $disk->put('model', 'test model');
-        $disk->put('input', 'test video');
-        $disk->put('process.php', '<?php $args = getopt("", ["input:", "output:", "model:", "columns:", "rows:", "frame-step:", "confidence:", "margin:", "threads:"]); file_put_contents($args["output"], json_encode($args)); echo json_encode(["frames" => 1, "regions" => 2]);');
-        config()->set('censor', [
-            'enabled' => true, 'python' => PHP_BINARY,
-            'script' => $root . '/process.php', 'model' => $root . '/model',
-        ]);
-        $this->app->forgetInstance(VideoCensorInterface::class);
         $processor = $this->app->make(VideoCensorInterface::class);
+        self::assertInstanceOf(PythonVideoCensorService::class, $processor);
         $config = $this->app->make(ConfigServiceInterface::class);
+        $source = $this->censorProcess->disk->path('input.mp4');
+        $target = $this->censorProcess->disk->path('output.mp4');
+        $config->set(CensorConfigEntry::FRAME_STEP, 5, 'censor', 'int');
+        $config->set(CensorConfigEntry::COLUMNS, 4, 'censor', 'int');
+        $config->set(CensorConfigEntry::ROWS, 3, 'censor', 'int');
+        $config->set(CensorConfigEntry::CONFIDENCE, 0.4, 'censor', 'float');
+        $config->set(CensorConfigEntry::MARGIN, 0.5, 'censor', 'float');
+        $config->set(CensorConfigEntry::THREADS, 3, 'censor', 'int');
 
-        try {
-            $config->set(CensorConfigEntry::FRAME_STEP, 5, 'censor', 'int');
-            $config->set(CensorConfigEntry::COLUMNS, 4, 'censor', 'int');
-            $config->set(CensorConfigEntry::ROWS, 3, 'censor', 'int');
-            $config->set(CensorConfigEntry::CONFIDENCE, 0.4, 'censor', 'float');
-            $config->set(CensorConfigEntry::MARGIN, 0.5, 'censor', 'float');
-            $config->set(CensorConfigEntry::THREADS, 3, 'censor', 'int');
-            $result = $processor->censor($root . '/input', $root . '/output');
-            $arguments = json_decode($disk->get('output'), true, flags: JSON_THROW_ON_ERROR);
-            self::assertSame('5', $arguments['frame-step']);
-            self::assertSame('4', $arguments['columns']);
-            self::assertSame('3', $arguments['rows']);
-            self::assertSame('0.4', $arguments['confidence']);
-            self::assertSame('0.5', $arguments['margin']);
-            self::assertSame('3', $arguments['threads']);
-            self::assertSame(2, $result->regionsBlurred);
+        $result = $processor->censor($source, $target);
 
-            $config->set(CensorConfigEntry::FRAME_STEP, 8, 'censor', 'int');
-            $processor->censor($root . '/input', $root . '/output');
-            self::assertSame('8', json_decode($disk->get('output'), true)['frame-step']);
-        } finally {
-            $disk->deleteDirectory('');
+        $arguments = json_decode(file_get_contents($target.'.arguments.json'), true, flags: JSON_THROW_ON_ERROR);
+        foreach (['frame-step' => '5', 'columns' => '4', 'rows' => '3', 'confidence' => '0.4', 'margin' => '0.5', 'threads' => '3'] as $name => $value) {
+            self::assertSame($value, $arguments[$name]);
         }
+        self::assertSame($source, $arguments['input']);
+        self::assertSame($target, $arguments['output']);
+        self::assertSame($this->censorProcess->disk->path('runtime.json'), $arguments['model']);
+        self::assertGreaterThan(0, $result->framesLookedAt);
+        self::assertSame($result->framesLookedAt, $result->regionsBlurred);
+        $this->censorProcess->assertTransformed($source, $target);
+
+        $config->set(CensorConfigEntry::FRAME_STEP, 8, 'censor', 'int');
+        $processor->censor($source, $target);
+
+        self::assertSame('8', json_decode(file_get_contents($target.'.arguments.json'), true)['frame-step']);
+        $this->censorProcess->assertTransformed($source, $target);
     }
 }

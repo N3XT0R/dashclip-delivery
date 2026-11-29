@@ -16,11 +16,10 @@ use App\Models\Download;
 use App\Models\User;
 use App\Models\Video;
 use App\Notifications\VideoVersionSwitchedNotification;
-use App\Services\Censor\VideoCensorInterface;
-use App\ValueObjects\CensorResultValueObject;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\DatabaseTestCase;
+use Tests\Support\Censor\UsesCensorProcessTrait;
 
 /**
  * A submitter can ask for the plates to be blurred after the upload as well, and keeps the
@@ -28,11 +27,14 @@ use Tests\DatabaseTestCase;
  */
 final class BlurVideoNowUseCaseTest extends DatabaseTestCase
 {
+    use UsesCensorProcessTrait;
+
     protected function setUp(): void
     {
         parent::setUp();
         Notification::fake();
         Storage::fake('local');
+        $this->configureCensorProcess();
 
         Storage::fake('public');
         config()->set('preview.default_disk', 'public');
@@ -41,7 +43,6 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
     public function testTheBlurredCopyBecomesTheFileThatIsHandedOut(): void
     {
         $video = $this->readyVideo();
-        $this->app->instance(VideoCensorInterface::class, new WorkingCensor());
 
         app(BlurVideoNowUseCase::class)->handle($video);
 
@@ -50,12 +51,12 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
         self::assertSame('videos/clip.mp4', $video->source_path);
         self::assertSame(DeliveredVersionEnum::BLURRED, $video->delivered_version);
         self::assertTrue((bool)$video->censor_requested);
+        $this->censorProcess->assertTransformed(Storage::disk('local')->path($video->source_path), Storage::disk('local')->path($video->path));
     }
 
     public function testAChannelThatDownloadedItIsTold(): void
     {
         $video = $this->readyVideo();
-        $this->app->instance(VideoCensorInterface::class, new WorkingCensor());
         $channel = Channel::factory()->create();
         $operator = User::factory()->create();
         $channel->channelUsers()->attach($operator->getKey(), ['is_user_verified' => true]);
@@ -72,7 +73,6 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
     {
         $video = $this->readyVideo();
         $video->update(['source_path' => 'videos/original.mp4']);
-        $this->app->instance(VideoCensorInterface::class, new WorkingCensor());
 
         $this->expectException(VideoCensorException::class);
 
@@ -83,7 +83,6 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
     {
         $video = $this->readyVideo();
         $video->update(['processing_status' => ProcessingStatusEnum::Pending]);
-        $this->app->instance(VideoCensorInterface::class, new WorkingCensor());
 
         $this->expectException(VideoCensorException::class);
 
@@ -93,7 +92,7 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
     public function testWithoutTheToolingNothingHappens(): void
     {
         $video = $this->readyVideo();
-        $this->app->instance(VideoCensorInterface::class, new MissingCensor());
+        $this->configureCensorProcess(available: false);
 
         $this->expectException(VideoCensorException::class);
 
@@ -103,7 +102,6 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
     public function testTheRequestIsWrittenToTheActivityLog(): void
     {
         $video = $this->readyVideo();
-        $this->app->instance(VideoCensorInterface::class, new WorkingCensor());
 
         app(BlurVideoNowUseCase::class)->handle($video, User::factory()->create());
 
@@ -119,7 +117,6 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
         $video = $this->readyVideo();
         Storage::disk('local')->move($video->path, 'videos/clip');
         $video->update(['path' => 'videos/clip']);
-        $this->app->instance(VideoCensorInterface::class, new WorkingCensor());
 
         app(BlurVideoNowUseCase::class)->handle($video);
 
@@ -138,33 +135,5 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
         Storage::disk('local')->put($video->path, file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4')));
 
         return $video;
-    }
-}
-
-final class WorkingCensor implements VideoCensorInterface
-{
-    public function isAvailable(): bool
-    {
-        return true;
-    }
-
-    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
-    {
-        copy($sourcePath, $targetPath);
-
-        return new CensorResultValueObject($targetPath, framesLookedAt: 10, regionsBlurred: 4);
-    }
-}
-
-final class MissingCensor implements VideoCensorInterface
-{
-    public function isAvailable(): bool
-    {
-        return false;
-    }
-
-    public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
-    {
-        throw new VideoCensorException('not set up');
     }
 }

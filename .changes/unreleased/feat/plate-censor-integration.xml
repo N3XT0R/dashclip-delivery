@@ -3,4 +3,5 @@
   <change type="added">**Number plates**: Teams can opt in to automatic CPU blurring before videos are offered, keeping the original and choosing the delivered version. Automatic detection offers no guarantee.</change>
   <change type="fixed">**Video delivery**: Uploads preserve the team choice until processing. Requested processing failures never fall back to the original. Switching versions invalidates affected prepared downloads, including builds in progress.</change>
   <change type="changed">**Number plates**: Processing services and result values follow the application naming conventions; refused version switches belong to the video exception hierarchy.</change>
+  <change type="changed">**Media tests**: Process-contract tests transform real video with FFmpeg, verify changed decoded frames and supervise timed-out media workers. This does not validate ONNX detection.</change>
 </feature>

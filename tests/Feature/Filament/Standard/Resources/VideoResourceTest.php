@@ -20,15 +20,16 @@ use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
 use App\Jobs\BlurVideoNowJob;
-use App\Services\Censor\VideoCensorInterface;
-use App\ValueObjects\CensorResultValueObject;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\DatabaseTestCase;
+use Tests\Support\Censor\UsesCensorProcessTrait;
 
 final class VideoResourceTest extends DatabaseTestCase
 {
+    use UsesCensorProcessTrait;
+
     private User $user;
 
     private Team $tenant;
@@ -259,17 +260,7 @@ final class VideoResourceTest extends DatabaseTestCase
     public function testTheSubmitterCanAskForTheBlurringAfterTheUpload(): void
     {
         Queue::fake();
-        $this->app->instance(VideoCensorInterface::class, new class () implements VideoCensorInterface {
-            public function isAvailable(): bool
-            {
-                return true;
-            }
-
-            public function censor(string $sourcePath, string $targetPath): CensorResultValueObject
-            {
-                return new CensorResultValueObject($targetPath);
-            }
-        });
+        $this->configureCensorProcess();
         $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)
             ->create(['processing_status' => ProcessingStatusEnum::Completed]);
 
