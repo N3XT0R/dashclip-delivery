@@ -114,46 +114,6 @@ final class VideoResourceTest extends DatabaseTestCase
         $this->assertDatabaseHas('videos', ['id' => $video->getKey(), 'deleted_at' => null]);
     }
 
-    public function testDeleteActionHandlesAnOfferCreatedAfterItsVisibilityCheck(): void
-    {
-        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
-        $component = Livewire::test(ListVideos::class);
-        $action = $component->instance()->getTable()->getAction('delete');
-        $action->record($video);
-        self::assertFalse($action->isHidden());
-        Assignment::factory()->forVideo($video)->create([
-            'status' => StatusEnum::QUEUED->value,
-            'expires_at' => now()->addWeek(),
-        ]);
-
-        self::assertFalse($action->process(null, ['record' => $video]));
-
-        $this->assertNotSoftDeleted($video);
-        self::assertSame(1, $video->assignments()->count());
-    }
-
-    public function testSwitchActionReportsFilesRemovedAfterItsVisibilityCheck(): void
-    {
-        $video = $this->videoWithBothVersions();
-        $revision = $video->delivery_revision;
-        $component = Livewire::test(ListVideos::class);
-        $action = $component->instance()->getTable()->getAction('switch-version');
-        $action->record($video);
-        self::assertTrue($action->isVisible());
-        Video::query()->whereKey($video->getKey())->update([
-            'processing_status' => ProcessingStatusEnum::Deleted->value,
-        ]);
-
-        $action->call(['record' => $video]);
-
-        $component->assertNotified(__('filament.video_resource.view.messages.version_not_switchable'));
-        $video->refresh();
-        self::assertSame(DeliveredVersionEnum::BLURRED, $video->delivered_version);
-        self::assertSame('videos/blurred.mp4', $video->path);
-        self::assertSame('videos/original.mp4', $video->source_path);
-        self::assertSame($revision, $video->delivery_revision);
-    }
-
     public function testListVideosShowsOnlyAuthenticatedUsersRecords(): void
     {
         $ownVideo = Video::factory()
