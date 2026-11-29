@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up PHP with no coverage driver
         uses: shivammathur/setup-php@v2
         with:
@@ -54,3 +56,18 @@ jobs:
           FFMPEG_BINARIES: ${{ env.FFMPEG_BINARIES }}
           FFPROBE_BINARIES: ${{ env.FFPROBE_BINARIES }}
         run: php artisan test --parallel --no-coverage
+
+      # Code style of the PHP files changed on this branch (pint.json), compared with the merge base
+      # of 4.x-dev. Runs even if the tests failed, so both results are visible in one run.
+      - name: Check code style of changed PHP files (Pint)
+        if: ${{ !cancelled() }}
+        run: |
+          git fetch --no-tags origin 4.x-dev
+          base=$(git merge-base origin/4.x-dev HEAD)
+          git diff --name-only --diff-filter=ACMR "$base" HEAD -- '*.php' > changed-php-files.txt
+          if [ ! -s changed-php-files.txt ]; then
+            echo "No changed PHP files compared with 4.x-dev."
+            exit 0
+          fi
+          cat changed-php-files.txt
+          xargs -d '\n' vendor/bin/pint --test < changed-php-files.txt

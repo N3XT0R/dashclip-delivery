@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Developer workflow**: The CI checks the code style of the PHP files changed on a branch with Pint, so style issues show up in every CI run instead of only in a local check.</change>
+</feature>
