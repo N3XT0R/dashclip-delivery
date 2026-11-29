@@ -9,6 +9,7 @@ use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
 use App\Enum\Video\DeliveredVersionEnum;
 use App\Exceptions\Video\VersionNotSwitchableException;
+use App\Exceptions\Video\VideoException;
 use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Clip;
@@ -110,6 +111,15 @@ final class SwitchDeliveredVersionUseCaseTest extends DatabaseTestCase
         $this->expectException(VersionNotSwitchableException::class);
 
         app(SwitchDeliveredVersionUseCase::class)->handle($video);
+    }
+
+    public function testCallersCanHandleASwitchRefusalAsAVideoFailure(): void
+    {
+        $video = Video::factory()->create(['path' => 'videos/only.mp4']);
+
+        $this->expectException(VideoException::class);
+
+        $this->app->make(SwitchDeliveredVersionUseCase::class)->handle($video);
     }
 
     public function testAVideoWhoseFilesAreGoneCannotSwitch(): void
