@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Video;
 use App\Services\OfferExportVersionService;
 use Filament\Actions\Exports\Models\Export;
+use Illuminate\Support\Facades\Storage;
 use Tests\DatabaseTestCase;
 
 final class OfferExportVersionServiceTest extends DatabaseTestCase
@@ -28,10 +29,14 @@ final class OfferExportVersionServiceTest extends DatabaseTestCase
 
     public function testAnInFlightBuildCannotPublishAfterSwitchButUnrelatedArchivesRemainValid(): void
     {
+        Storage::fake('local');
         $video = Video::factory()->create([
-            'path' => 'blurred.mp4', 'source_path' => 'original.mp4',
+            'disk' => 'local', 'path' => 'blurred.mp4', 'source_path' => 'original.mp4',
             'delivered_version' => DeliveredVersionEnum::BLURRED,
         ]);
+        $fixture = file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4'));
+        Storage::disk('local')->put($video->path, $fixture);
+        Storage::disk('local')->put($video->source_path, $fixture);
         $offer = Assignment::factory()->forVideo($video)->create();
         $other = Assignment::factory()->create();
         $export = $this->export();

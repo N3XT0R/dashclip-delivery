@@ -73,9 +73,12 @@ final class OfferExportDownloadControllerTest extends DatabaseTestCase
     public function testAnExistingLinkExpiresAfterSwitchAndDoesNotReviveOnSwitchBack(): void
     {
         $video = \App\Models\Video::factory()->create([
-            'path' => 'blurred.mp4', 'source_path' => 'original.mp4',
+            'disk' => 'local', 'path' => 'blurred.mp4', 'source_path' => 'original.mp4',
             'delivered_version' => \App\Enum\Video\DeliveredVersionEnum::BLURRED,
         ]);
+        $fixture = file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4'));
+        Storage::disk('local')->put($video->path, $fixture);
+        Storage::disk('local')->put($video->source_path, $fixture);
         $offer = Assignment::factory()->forVideo($video)->create(['status' => 'notified']);
         $export = $this->export();
         $files = $this->app->make(OfferExportFileService::class);

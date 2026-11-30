@@ -99,7 +99,7 @@ final class SwitchDeliveredVersionUseCaseTest extends DatabaseTestCase
 
     public static function sizeReadFailures(): array
     {
-        return ['unavailable metadata' => [false], 'storage exception' => [true]];
+        return ['default storage configuration' => [false], 'storage exception' => [true]];
     }
 
     #[DataProvider('sizeReadFailures')]
@@ -120,7 +120,7 @@ final class SwitchDeliveredVersionUseCaseTest extends DatabaseTestCase
             self::fail('A target without readable size must not be delivered.');
         } catch (VersionNotSwitchableException $exception) {
             self::assertSame('The target video size could not be read.', $exception->getMessage());
-            self::assertSame($throw, $exception->getPrevious() !== null);
+            self::assertInstanceOf(\League\Flysystem\UnableToRetrieveMetadata::class, $exception->getPrevious());
         }
 
         self::assertSame($before, $video->fresh()->getAttributes());

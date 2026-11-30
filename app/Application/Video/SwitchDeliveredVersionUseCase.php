@@ -49,9 +49,6 @@ readonly class SwitchDeliveredVersionUseCase
             } catch (Throwable $exception) {
                 throw new VersionNotSwitchableException('The target video size could not be read.', previous: $exception);
             }
-            if ($bytes === null) {
-                throw new VersionNotSwitchableException('The target video size could not be read.');
-            }
 
             $switched = $current->delivered_version->other();
             $this->videoRepository->update($current, [
