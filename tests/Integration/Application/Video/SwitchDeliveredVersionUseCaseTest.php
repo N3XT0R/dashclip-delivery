@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use App\Facades\PathBuilder;
 use Tests\DatabaseTestCase;
+use Illuminate\Support\Number;
+use Symfony\Component\Process\Process;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The submitter decides which of the two files of a video is handed out, also after the fact.
@@ -61,6 +64,72 @@ final class SwitchDeliveredVersionUseCaseTest extends DatabaseTestCase
         $video->refresh();
         self::assertSame(DeliveredVersionEnum::BLURRED, $video->delivered_version);
         self::assertSame('videos/blurred.mp4', $video->path);
+    }
+
+    public function testSwitchAndSwitchBackPersistTheCurrentFileSizeForDisplay(): void
+    {
+        $video = $this->blurredVideo();
+        $disk = Storage::disk('local');
+        $process = new Process([config('laravel-ffmpeg.ffmpeg.binaries'), '-v', 'error', '-y',
+            '-i', $disk->path($video->source_path), '-t', '1', '-an', '-c:v', 'libx264',
+            '-preset', 'ultrafast', '-threads', '1', $disk->path($video->path)]);
+        $process->mustRun();
+        $originalBytes = filesize($disk->path($video->source_path));
+        $blurredBytes = filesize($disk->path($video->path));
+        self::assertNotSame($originalBytes, $blurredBytes);
+        $video->update(['bytes' => $blurredBytes]);
+        $useCase = $this->app->make(SwitchDeliveredVersionUseCase::class);
+
+        $useCase->handle($video);
+
+        $current = $video->fresh();
+        self::assertSame($originalBytes, (int) $current->bytes);
+        self::assertSame(filesize($disk->path($current->path)), (int) $current->bytes);
+        self::assertSame(Number::fileSize($originalBytes), $current->humanReadableSize);
+        self::assertSame(1, (int) $current->delivery_revision);
+
+        $useCase->handle($current);
+
+        $current = $video->fresh();
+        self::assertSame($blurredBytes, (int) $current->bytes);
+        self::assertSame(filesize($disk->path($current->path)), (int) $current->bytes);
+        self::assertSame(Number::fileSize($blurredBytes), $current->humanReadableSize);
+        self::assertSame(2, (int) $current->delivery_revision);
+    }
+
+    public static function sizeReadFailures(): array
+    {
+        return ['unavailable metadata' => [false], 'storage exception' => [true]];
+    }
+
+    #[DataProvider('sizeReadFailures')]
+    public function testUnreadableTargetSizeLeavesTheDeliveryUnchanged(bool $throw): void
+    {
+        $video = $this->blurredVideo();
+        $clip = Clip::factory()->forVideo($video)->create(['preview_path' => 'previews/old.mp4']);
+        Storage::disk('public')->put('previews/old.mp4', 'retained preview');
+        Storage::disk('local')->delete($video->source_path);
+        config()->set('filesystems.disks.unreadable', [
+            'driver' => 'local', 'root' => Storage::disk('local')->path(''), 'throw' => $throw,
+        ]);
+        $video->update(['disk' => 'unreadable']);
+        $before = $video->fresh()->getAttributes();
+
+        try {
+            $this->app->make(SwitchDeliveredVersionUseCase::class)->handle($video);
+            self::fail('A target without readable size must not be delivered.');
+        } catch (VersionNotSwitchableException $exception) {
+            self::assertSame('The target video size could not be read.', $exception->getMessage());
+            self::assertSame($throw, $exception->getPrevious() !== null);
+        }
+
+        self::assertSame($before, $video->fresh()->getAttributes());
+        self::assertSame('previews/old.mp4', $clip->fresh()->preview_path);
+        self::assertSame('retained preview', Storage::disk('public')->get('previews/old.mp4'));
+        Notification::assertNothingSent();
+        $this->assertDatabaseMissing('activity_log', [
+            'description' => 'Delivered video version switched', 'subject_id' => $video->getKey(),
+        ]);
     }
 
     public function testThePreviewsAreMadeAgainFromTheFileThatIsHandedOut(): void

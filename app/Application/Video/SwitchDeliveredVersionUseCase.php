@@ -13,6 +13,7 @@ use App\Repository\VideoRepository;
 use App\Services\Video\DownloadedChannelNotifierService;
 use App\Services\Video\PreviewRefresherService;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Hands out the other file of a video from now on: the untouched original instead of the blurred
@@ -32,19 +33,30 @@ readonly class SwitchDeliveredVersionUseCase
     }
 
     /**
+     * Switch paths, size and revision together only after reading the target file size.
      * @param Video $video
      * @param User|null $actor who asked for the switch, for the record
      * @return DeliveredVersionEnum the version that is handed out from now on
-     * @throws VersionNotSwitchableException when the video has nothing to switch to
+     * @throws VersionNotSwitchableException when the video cannot switch or its target size cannot be read
      */
     public function handle(Video $video, ?User $actor = null): DeliveredVersionEnum
     {
         $switched = DB::transaction(function () use ($video): DeliveredVersionEnum {
             $current = Video::withTrashed()->whereKey($video->getKey())->lockForUpdate()->firstOrFail();
             $this->guard($current);
+            try {
+                $bytes = $current->getDisk()->size($current->getAttribute('source_path'));
+            } catch (Throwable $exception) {
+                throw new VersionNotSwitchableException('The target video size could not be read.', previous: $exception);
+            }
+            if ($bytes === null) {
+                throw new VersionNotSwitchableException('The target video size could not be read.');
+            }
+
             $switched = $current->delivered_version->other();
             $this->videoRepository->update($current, [
                 'path' => $current->getAttribute('source_path'),
+                'bytes' => $bytes,
                 'source_path' => $current->getAttribute('path'),
                 'delivered_version' => $switched->value,
                 'delivery_revision' => (int) $current->delivery_revision + 1,
