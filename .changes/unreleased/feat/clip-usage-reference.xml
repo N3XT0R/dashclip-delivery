@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature>
     <change type="added">**Clip usage**: Channel operators can record an optional reference and HTTPS video link for downloaded offers. Administrators can view the same evidence.</change>
+    <change type="fixed">**Clip usage**: Assignment details show the usage heading and updated evidence after editing, while preserving unsaved notes.</change>
 </feature>

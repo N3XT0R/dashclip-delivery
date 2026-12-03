@@ -34,6 +34,7 @@ final readonly class UsageReferenceActionFactory
                     app(UpdateUsageReferenceUseCase::class)->handle(
                         $record->getKey(), $data['usage_reference'] ?? null, $data['usage_video_url'] ?? null
                     );
+                    $record->refresh();
                 } catch (InvalidUsageReferenceException $exception) {
                     throw ValidationException::withMessages([
                         $action->getLivewire()->getSchema($action->getLivewire()->getMountedActionSchemaName())->getStatePath().'.'.$exception->field => __($exception->translationKey),

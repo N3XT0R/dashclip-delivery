@@ -45,6 +45,18 @@ final class AssignmentUsageDisplayTest extends DatabaseTestCase
         $assignment->save();
 
         Livewire::test(ViewAssignment::class, ['record' => $assignment->id])
-            ->assertStatus(200)->assertSee('Folge 401')->assertSee('https://example.com/video');
+            ->assertStatus(200)->assertSee(__('my_offers.usage.heading'))->assertSee('Folge 401')->assertSee('https://example.com/video');
     }
+
+    public function testAdminSeesUsageHeadingForEmptyAssignmentDetails(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $assignment = Assignment::factory()->create();
+
+        Livewire::test(ViewAssignment::class, ['record' => $assignment->id])
+            ->assertStatus(200)
+            ->assertSee(__('my_offers.usage.heading'))
+            ->assertSee('—');
+    }
+
 }

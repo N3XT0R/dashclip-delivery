@@ -52,6 +52,44 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
         $this->assertSame('keep-note', $assignment->fresh()->note);
     }
 
+    public function testNestedUsageActionReturnsToUpdatedDetailsAndKeepsUnsavedNote(): void
+    {
+        [$channel] = $this->actingOperator();
+        $assignment = Assignment::factory()->forChannel($channel)->create([
+            'status' => StatusEnum::PICKEDUP->value,
+            'note' => 'persisted note',
+            'usage_reference' => 'old reference',
+            'usage_video_url' => 'https://example.com/old',
+        ]);
+        Download::factory()->forAssignment($assignment)->create();
+
+        Livewire::test(MyOffers::class)
+            ->set('activeTab', 'downloaded')
+            ->mountTableAction('view_details', $assignment)
+            ->set('note', 'unsaved note draft')
+            ->assertSee('old reference')
+            ->mountAction('edit_usage_reference')
+            ->fillForm([
+                'usage_reference' => 'updated reference',
+                'usage_video_url' => 'https://example.com/updated',
+            ])
+            ->callMountedAction()
+            ->assertHasNoErrors()
+            ->assertSet('mountedActions.0.name', 'view_details')
+            ->assertCount('mountedActions', 1)
+            ->assertSee('updated reference')
+            ->assertSee('https://example.com/updated')
+            ->assertDontSee('old reference')
+            ->assertSet('note', 'unsaved note draft');
+
+        $this->assertDatabaseHas('assignments', [
+            'id' => $assignment->id,
+            'usage_reference' => 'updated reference',
+            'usage_video_url' => 'https://example.com/updated',
+            'note' => 'persisted note',
+        ]);
+    }
+
     public function testUsageActionReportsLocalizedFieldErrorWithoutPartialPersistence(): void
     {
         [$channel] = $this->actingOperator();
