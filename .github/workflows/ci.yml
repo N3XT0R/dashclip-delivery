@@ -71,3 +71,12 @@ jobs:
           fi
           cat changed-php-files.txt
           xargs -d '\n' vendor/bin/pint --test < changed-php-files.txt
+
+      # Known security advisories in the locked dependencies. Both steps only read the lock files.
+      - name: Audit PHP dependencies (composer audit)
+        if: ${{ !cancelled() }}
+        run: composer audit --locked --no-interaction
+
+      - name: Audit JavaScript dependencies (npm audit)
+        if: ${{ !cancelled() }}
+        run: npm audit --package-lock-only --audit-level=high
