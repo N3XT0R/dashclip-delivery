@@ -131,6 +131,8 @@ return [
                 'original_name_description' => 'My uploaded Clips',
                 'bundle_key' => 'Bundle',
                 'preferred_channel' => 'Preferred channel',
+                'blurred' => 'Number plates',
+                'blurred_state' => 'Blurred, the original is kept. Automatic detection offers no guarantee.',
                 'created_at' => 'Uploaded on',
                 'available_assignments_count' => 'Available Offers',
                 'expired_assignments_count' => 'Expired Offers',
@@ -146,6 +148,8 @@ return [
             'messages' => [
                 'no_videos' => 'No videos available.',
                 'table_description' => 'This table shows all videos that have been uploaded and assigned to you.',
+                'version_switched' => 'The :version is handed out from now on.',
+                'version_not_switchable' => 'This video has no second version any more.',
                 'not_deletable' => 'The video can no longer be deleted because it has meanwhile been offered to a channel.',
             ],
         ],
@@ -170,6 +174,9 @@ return [
                 'role_helper_text' => 'Optional: Specifies the camera position or perspective of the video, e.g., Front (F) or Rear (R).',
                 'preferred_channel' => 'Preferred channel',
                 'preferred_channel_helper_text' => 'Optional: pick the channel we should offer your video to first. If that does not work out, because the channel is not accepting videos or has reached its weekly limit, the regular distribution takes over.',
+                'censor_hint' => 'Number plates that are found are blurred before the video is passed on. '
+                    . 'The original is kept. Whoever owns the team can switch this off in the profile '
+                    . 'under "Settings".',
             ],
             'messages' => [
                 'success' => [
@@ -246,6 +253,9 @@ return [
             'pause_video_reception' => 'Pause video reception',
             'show_on_homepage' => 'Show on homepage',
             'paused_video_reception' => 'Paused video reception',
+            'blurred' => 'Number plates blurred',
+            'blurred_no' => 'No, untouched version',
+            'blurred_yes' => 'Yes, the original is kept alongside',
             'preferred_channel' => 'Preferred channel',
             'preview' => 'Preview',
             'recipient' => 'Recipient',

@@ -8,6 +8,7 @@ use App\Enum\ProcessingStatusEnum;
 use App\Events\Video\VideoQueuedForIngest;
 use App\Models\User;
 use App\Models\Video;
+use App\Services\Censor\CensorRequestService;
 use App\Repository\ClipRepository;
 use App\Repository\TeamRepository;
 use App\Repository\VideoRepository;
@@ -35,6 +36,7 @@ readonly class UploadVideoUseCase
 
         try {
             $video = DB::transaction(function () use ($path, $file, $startSec, $endSec, $user): Video {
+                $team = $this->teamRepository->getDefaultTeamForUser($user);
                 $video = $this->videoRepository->create([
                     'original_name' => $file->getClientOriginalName(),
                     'ext' => strtoupper($file->getClientOriginalExtension()),
@@ -42,7 +44,8 @@ readonly class UploadVideoUseCase
                     'path' => $path,
                     'disk' => 'videos',
                     'processing_status' => ProcessingStatusEnum::Pending,
-                    'team_id' => $this->teamRepository->getDefaultTeamForUser($user)?->getKey(),
+                    'team_id' => $team?->getKey(),
+                    'censor_requested' => app(CensorRequestService::class)->forTeam($team),
                 ]);
 
                 $this->clipRepository->create([

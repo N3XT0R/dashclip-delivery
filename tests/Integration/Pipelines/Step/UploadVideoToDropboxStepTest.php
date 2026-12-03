@@ -6,6 +6,7 @@ namespace Tests\Integration\Pipelines\Step;
 
 use App\Constants\Config\DefaultConfigEntry;
 use App\Enum\Ingest\IngestStepEnum;
+use App\Exceptions\Storage\VideoStorageMigrationException;
 use App\Models\Video;
 use App\Pipelines\Ingest\Context\IngestContext;
 use App\Pipelines\Ingest\Step\UploadVideoToDropboxStep;
@@ -14,6 +15,7 @@ use App\Services\Contracts\ConfigServiceInterface;
 use App\Services\Storage\StorageDiskService;
 use App\Services\Upload\UploadService;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery;
@@ -74,6 +76,27 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
             ->andReturn($disk);
     }
 
+    public function testARejectedTransferNeverSwitchesTheDiskOrRemovesTheSource(): void
+    {
+        \Tests\Support\FailureFilesystemAdapter::register();
+        config()->set('filesystems.disks.hetzner', [
+            'driver' => 'failure-io', 'root' => $this->root.'/hetzner', 'failure' => 'publish',
+        ]);
+        Storage::forgetDisk('hetzner');
+        Storage::fake('local');
+        $video = Video::factory()->create(['disk' => 'local', 'path' => 'source.mp4']);
+        Storage::disk('local')->put($video->path, 'original');
+        $this->app->make(ConfigServiceInterface::class)->set(DefaultConfigEntry::DEFAULT_FILE_SYSTEM, 'hetzner', 'default', 'string');
+
+        try {
+            $this->app->make(UploadVideoToDropboxStep::class)->handle(new IngestContext($video));
+            self::fail('A rejected transfer must not be accepted.');
+        } catch (VideoStorageMigrationException) {
+            self::assertSame('local', $video->refresh()->disk);
+            self::assertSame('original', Storage::disk('local')->get($video->path));
+        }
+    }
+
     public function testItKeepsItsStepNameAndDependencies(): void
     {
         self::assertSame(IngestStepEnum::UploadVideoToDropbox, $this->step->name());
@@ -102,7 +125,7 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
         }
     }
 
-    public function testItIsNotApplicableForDuplicatesInvalidFilesOrExistingCopies(): void
+    public function testItSkipsDuplicatesAndInvalidFilesButRetriesExistingTargetCopies(): void
     {
         $this->target('hetzner');
 
@@ -111,7 +134,7 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
         self::assertFalse($this->step->isApplicable($this->createContext(disk: 'hetzner')));
 
         Storage::disk('hetzner')->put('videos/test-video.mp4', 'content');
-        self::assertFalse($this->step->isApplicable($this->createContext()));
+        self::assertTrue($this->step->isApplicable($this->createContext()));
     }
 
     public function testItReturnsContextUnchangedWhenDuplicate(): void
@@ -124,32 +147,119 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
 
     public function testItMovesTheVideoToTheTargetAndDeletesTheSourceWhenSaved(): void
     {
-        $this->target('hetzner');
-        $sourceDisk = Mockery::mock(Filesystem::class);
-        $context = $this->createContext(sourceDisk: $sourceDisk);
+        config()->set('filesystems.disks.videos', ['driver' => 'local', 'root' => $this->root.'/videos']);
+        Storage::forgetDisk('videos');
+        $this->app->make(ConfigServiceInterface::class)->set(DefaultConfigEntry::DEFAULT_FILE_SYSTEM, 'hetzner');
+        $video = Video::factory()->create([
+            'disk' => 'videos', 'path' => 'videos/test-video.mp4', 'source_path' => null,
+        ]);
+        Storage::disk('videos')->put($video->path, 'original video bytes');
+        $context = new IngestContext($video);
 
-        $this->uploadService->shouldReceive('uploadFile')->once()
-            ->with(Mockery::type(Filesystem::class), 'videos/test-video.mp4', 'hetzner', 'videos/test-video.mp4');
-        $this->videoRepository->shouldReceive('save')->once()->with($context->video)->andReturn(true);
-        $sourceDisk->shouldReceive('delete')->once()->with('videos/test-video.mp4');
+        $result = $this->app->make(UploadVideoToDropboxStep::class)->handle($context);
 
-        $result = $this->step->handle($context);
-
-        self::assertSame('hetzner', $result->video->disk);
+        self::assertSame($context, $result);
+        self::assertSame('hetzner', $video->refresh()->disk);
+        self::assertSame('videos/test-video.mp4', $video->path);
+        self::assertSame('original video bytes', Storage::disk('hetzner')->get($video->path));
+        self::assertFalse(Storage::disk('videos')->exists($video->path));
     }
 
-    public function testItKeepsTheSourceWhenSavingFails(): void
+    public function testItKeepsBothSourcesAndPersistedAttributesWhenTheDatabaseRejectsTheDiskUpdate(): void
     {
-        $this->target('dropbox');
-        $sourceDisk = Mockery::mock(Filesystem::class);
-        $context = $this->createContext(sourceDisk: $sourceDisk);
+        $context = $this->realVideoContext();
+        $video = $context->video;
+        $attributes = $video->fresh()->getAttributes();
+        $connection = $video->getConnection();
+        $trigger = 'reject_video_disk_'.str_replace('-', '', (string) Str::uuid());
+        $videoId = (int) $video->getKey();
+        $connection->unprepared("CREATE TRIGGER $trigger BEFORE UPDATE OF disk ON videos
+            WHEN OLD.id = $videoId AND NEW.disk = 'hetzner'
+            BEGIN SELECT RAISE(ABORT, '$trigger'); END");
 
-        $this->uploadService->shouldReceive('uploadFile')->once()
-            ->with(Mockery::type(Filesystem::class), 'videos/test-video.mp4', 'dropbox', 'videos/test-video.mp4');
-        $this->videoRepository->shouldReceive('save')->once()->andReturn(false);
-        $sourceDisk->shouldNotReceive('delete');
+        try {
+            try {
+                $this->app->make(UploadVideoToDropboxStep::class)->handle($context);
+                self::fail('The database must reject the disk update after copying both versions.');
+            } catch (QueryException $exception) {
+                self::assertStringContainsString($trigger, $exception->getMessage());
+            }
 
-        self::assertSame('dropbox', $this->step->handle($context)->video->disk);
+            self::assertSame($attributes, $video->fresh()->getAttributes());
+            foreach (['blurred.mp4' => 'blurred', 'original.mp4' => 'original'] as $path => $bytes) {
+                self::assertSame($bytes, Storage::disk('videos')->get($path));
+                self::assertSame($bytes, Storage::disk('hetzner')->get($path));
+            }
+        } finally {
+            $connection->unprepared("DROP TRIGGER IF EXISTS $trigger");
+        }
+    }
+
+    public function testBothVersionsMoveTogetherUsingRealStorage(): void
+    {
+        $context = $this->realVideoContext();
+        $step = $this->app->make(UploadVideoToDropboxStep::class);
+
+        $step->handle($context);
+
+        self::assertSame('hetzner', $context->video->refresh()->disk);
+        self::assertSame('blurred', Storage::disk('hetzner')->get('blurred.mp4'));
+        self::assertSame('original', Storage::disk('hetzner')->get('original.mp4'));
+        self::assertFalse(Storage::disk('videos')->exists('blurred.mp4'));
+        self::assertFalse(Storage::disk('videos')->exists('original.mp4'));
+        $step->handle($context);
+        self::assertSame('original', Storage::disk('hetzner')->get('original.mp4'));
+    }
+
+    public function testMissingOriginalKeepsSourceFilesAndRetryCompletesBothCopies(): void
+    {
+        $context = $this->realVideoContext();
+        Storage::disk('videos')->delete('original.mp4');
+        $step = $this->app->make(UploadVideoToDropboxStep::class);
+
+        try {
+            $step->handle($context);
+            self::fail('A missing original must prevent switching storage.');
+        } catch (VideoStorageMigrationException) {
+            self::assertSame('videos', $context->video->refresh()->disk);
+            self::assertTrue(Storage::disk('videos')->exists('blurred.mp4'));
+        }
+
+        Storage::disk('videos')->put('original.mp4', 'original');
+        self::assertTrue($step->isApplicable($context));
+        $step->handle($context);
+
+        self::assertSame('hetzner', $context->video->refresh()->disk);
+        self::assertSame('original', Storage::disk('hetzner')->get('original.mp4'));
+    }
+
+    public function testFailedOriginalUploadKeepsBothSourceFiles(): void
+    {
+        $context = $this->realVideoContext();
+        Storage::disk('hetzner')->put('original.mp4/blocker', 'directory blocks file writes');
+        $step = $this->app->make(UploadVideoToDropboxStep::class);
+
+        try {
+            $step->handle($context);
+            self::fail('A failed original upload must prevent switching.');
+        } catch (VideoStorageMigrationException) {
+            self::assertSame('videos', $context->video->refresh()->disk);
+            self::assertSame('original', Storage::disk('videos')->get('original.mp4'));
+            self::assertSame('blurred', Storage::disk('videos')->get('blurred.mp4'));
+        }
+    }
+
+    private function realVideoContext(): IngestContext
+    {
+        config()->set('filesystems.disks.videos', ['driver' => 'local', 'root' => $this->root.'/videos']);
+        Storage::forgetDisk('videos');
+        $this->app->make(ConfigServiceInterface::class)->set(DefaultConfigEntry::DEFAULT_FILE_SYSTEM, 'hetzner');
+        Storage::disk('videos')->put('blurred.mp4', 'blurred');
+        Storage::disk('videos')->put('original.mp4', 'original');
+
+        return new IngestContext(Video::factory()->create([
+            'disk' => 'videos', 'path' => 'blurred.mp4', 'source_path' => 'original.mp4',
+        ]));
     }
 
     private function createContext(

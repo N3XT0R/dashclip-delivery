@@ -6,22 +6,30 @@ namespace Tests\Feature\Filament\Standard\Resources;
 
 use App\Enum\Guard\GuardEnum;
 use App\Enum\PanelEnum;
+use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
 use App\Filament\Standard\Resources\VideoResource\Pages\ListVideos;
+use App\Filament\Standard\Resources\VideoResource\Pages\ViewVideo;
 use App\Models\Assignment;
 use App\Models\Channel;
+use App\Enum\Video\DeliveredVersionEnum;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Video;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Storage;
+use App\Jobs\BlurVideoNowJob;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\DatabaseTestCase;
+use Tests\Support\Censor\UsesCensorProcessTrait;
 
 final class VideoResourceTest extends DatabaseTestCase
 {
+    use UsesCensorProcessTrait;
+
     private User $user;
 
     private Team $tenant;
@@ -42,6 +50,30 @@ final class VideoResourceTest extends DatabaseTestCase
         Filament::auth()->login($this->user);
         $this->actingAs($this->user, GuardEnum::STANDARD->value);
         $this->grantVideoPermissions();
+    }
+
+    public function testDistributionFiltersSeparateDownloadedAndExpiredVideos(): void
+    {
+        $downloaded = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        $expired = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        Assignment::factory()->forVideo($downloaded)->create(['status' => StatusEnum::PICKEDUP->value]);
+        Assignment::factory()->forVideo($expired)->create(['status' => StatusEnum::EXPIRED->value]);
+
+        Livewire::test(ListVideos::class)->filterTable('assignment_state', 'downloaded')
+            ->assertCanSeeTableRecords([$downloaded])->assertCanNotSeeTableRecords([$expired]);
+        Livewire::test(ListVideos::class)->filterTable('assignment_state', 'expired')
+            ->assertCanSeeTableRecords([$expired])->assertCanNotSeeTableRecords([$downloaded]);
+    }
+
+    public function testUnknownProcessingStateAndBundleAreDisplayedConsistently(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        $video->setAttribute('processing_status', null);
+        $video->clips()->update(['bundle_key' => 'Journey 42']);
+        $table = Livewire::test(ListVideos::class)->instance()->getTable();
+
+        self::assertSame(__('status.processing_status.unknown'), $table->getColumn('processing_status')->record($video)->formatState(null));
+        self::assertSame('Journey 42', $table->getColumn('bundle')->record($video)->getState());
     }
 
     public function testTheListShowsTheWishedChannelOfAVideo(): void
@@ -223,6 +255,97 @@ final class VideoResourceTest extends DatabaseTestCase
         }
 
         $this->user->givePermissionTo($permissions);
+    }
+
+    public function testTheSubmitterCanAskForTheBlurringAfterTheUpload(): void
+    {
+        Queue::fake();
+        $this->configureCensorProcess();
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)
+            ->create(['processing_status' => ProcessingStatusEnum::Completed]);
+
+        Livewire::test(ListVideos::class)
+            ->assertTableActionVisible('blur-now', $video)
+            ->callTableAction('blur-now', $video);
+
+        Queue::assertPushed(BlurVideoNowJob::class);
+    }
+
+    public function testAVideoThatAlreadyCarriesBothVersionsIsNotOfferedTheBlurring(): void
+    {
+        $video = $this->videoWithBothVersions();
+
+        Livewire::test(ListVideos::class)
+            ->assertTableActionHidden('blur-now', $video);
+    }
+
+    public function testTheSubmitterCanHandOutTheOtherVersion(): void
+    {
+        $video = $this->videoWithBothVersions();
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Storage::fake('public');
+        config()->set('preview.default_disk', 'public');
+        $video->update(['disk' => 'local']);
+        $video->clips()->update(['start_sec' => 0, 'end_sec' => 1]);
+        $fixture = file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4'));
+        \Illuminate\Support\Facades\Storage::disk('local')->put($video->path, $fixture);
+        \Illuminate\Support\Facades\Storage::disk('local')->put($video->source_path, $fixture);
+
+        Livewire::test(ListVideos::class)
+            ->assertTableActionVisible('switch-version', $video)
+            ->callTableAction('switch-version', $video);
+
+        self::assertSame(DeliveredVersionEnum::ORIGINAL, $video->refresh()->delivered_version);
+    }
+
+    public function testAVideoWhoseFilesAreGoneIsNotOfferedTheSwitch(): void
+    {
+        $video = $this->videoWithBothVersions();
+        $video->update(['processing_status' => ProcessingStatusEnum::Deleted]);
+
+        Livewire::test(ListVideos::class)
+            ->assertTableActionHidden('switch-version', $video->refresh());
+    }
+
+    public function testAVideoWithOneVersionIsNotOfferedTheSwitch(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+
+        Livewire::test(ListVideos::class)
+            ->assertTableActionHidden('switch-version', $video);
+    }
+
+    private function videoWithBothVersions(): Video
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create([
+            'path' => 'videos/blurred.mp4',
+            'source_path' => 'videos/original.mp4',
+            'delivered_version' => DeliveredVersionEnum::BLURRED->value,
+        ]);
+
+        return $video->refresh();
+    }
+
+    public function testTheDetailsTellTheSubmitterThatThePlatesWereBlurred(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        $video->update([
+            'source_path' => 'videos/original.mp4',
+            'delivered_version' => DeliveredVersionEnum::BLURRED->value,
+        ]);
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
+            ->assertStatus(200)
+            ->assertSee(__('filament.video_resource.view.fields.blurred_state'));
+    }
+
+    public function testTheDetailsOfAnUntouchedVideoSayNothingAboutBlurring(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
+            ->assertStatus(200)
+            ->assertDontSee(__('filament.video_resource.view.fields.blurred_state'));
     }
 
     public function testAVideoWhoseDistributionIsFinishedStaysVisibleWithItsState(): void

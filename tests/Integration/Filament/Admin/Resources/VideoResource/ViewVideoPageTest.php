@@ -6,6 +6,7 @@ namespace Tests\Integration\Filament\Admin\Resources\VideoResource;
 
 use App\Enum\Guard\GuardEnum;
 use App\Filament\Admin\Resources\Videos\Pages\ViewVideo;
+use App\Enum\Video\DeliveredVersionEnum;
 use App\Models\User;
 use App\Models\Video;
 use Livewire\Livewire;
@@ -102,6 +103,23 @@ final class ViewVideoPageTest extends DatabaseTestCase
         Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
             ->assertStatus(200)
             ->assertSee('2 MB');
+    }
+
+    public function testTheDetailsSayWhetherThePlatesWereBlurred(): void
+    {
+        $blurred = Video::factory()->create([
+            'source_path' => 'videos/original.mp4',
+            'delivered_version' => DeliveredVersionEnum::BLURRED->value,
+        ]);
+        $untouched = Video::factory()->create();
+
+        $this->actingAs($this->admin);
+
+        Livewire::test(ViewVideo::class, ['record' => $blurred->getKey()])
+            ->assertSee(__('filament.admin.labels.blurred_yes'));
+
+        Livewire::test(ViewVideo::class, ['record' => $untouched->getKey()])
+            ->assertSee(__('filament.admin.labels.blurred_no'));
     }
 
     public function testTheDetailsShowTheMetaData(): void

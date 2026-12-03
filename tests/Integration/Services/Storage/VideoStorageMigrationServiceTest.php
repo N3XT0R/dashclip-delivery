@@ -11,6 +11,8 @@ use App\Services\Storage\VideoStorageMigrationService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\DatabaseTestCase;
+use Tests\Support\FailureFilesystemAdapter;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class VideoStorageMigrationServiceTest extends DatabaseTestCase
 {
@@ -41,6 +43,29 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
         Storage::disk('dropbox')->put($path, $content);
 
         return Video::factory()->create(['disk' => 'dropbox', 'path' => $path, 'bytes' => strlen($content)]);
+    }
+
+    #[TestWith(['read'])]
+    #[TestWith(['write'])]
+    #[TestWith(['truncate'])]
+    public function testIncompleteCopiesNeverSwitchTheVideoDisk(string $failure): void
+    {
+        $video = $this->video();
+        FailureFilesystemAdapter::register();
+        $disk = $failure === 'read' ? 'dropbox' : 'hetzner';
+        config()->set("filesystems.disks.$disk", [
+            'driver' => 'failure-io', 'root' => $this->root.'/'.$disk, 'failure' => $failure,
+        ]);
+        Storage::forgetDisk($disk);
+
+        try {
+            $this->migration->migrate($video, 'hetzner');
+            self::fail('An incomplete copy must not replace the source disk.');
+        } catch (VideoStorageMigrationException $exception) {
+            self::assertSame('dropbox', $video->refresh()->disk);
+            self::assertSame('video-content', Storage::disk('dropbox')->get($video->path));
+            self::assertStringContainsString((string) $video->id, $exception->getMessage());
+        }
     }
 
     public function testVideoIsCopiedAndSwitchedToTheTarget(): void
@@ -97,5 +122,58 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
             $this->assertStringContainsString((string) $video->id, $exception->getMessage());
         }
         $this->assertSame('dropbox', $video->refresh()->disk);
+    }
+
+    public function testBothVersionsAreCopiedBeforeSwitching(): void
+    {
+        $video = $this->video();
+        $video->update(['source_path' => 'original.mp4']);
+        Storage::disk('dropbox')->put('original.mp4', 'original-content');
+        Storage::disk('hetzner')->put($video->path, 'video-content');
+
+        self::assertSame(VideoStorageMigrationResultEnum::WouldCopy, $this->migration->migrate($video, 'hetzner', true));
+        self::assertFalse(Storage::disk('hetzner')->exists('original.mp4'));
+        self::assertSame('dropbox', $video->refresh()->disk);
+        self::assertSame(VideoStorageMigrationResultEnum::Copied, $this->migration->migrate($video, 'hetzner'));
+        self::assertSame('original-content', Storage::disk('hetzner')->get('original.mp4'));
+        self::assertSame('video-content', Storage::disk('hetzner')->get($video->path));
+        self::assertSame('hetzner', $video->refresh()->disk);
+        self::assertTrue(Storage::disk('dropbox')->exists('original.mp4'));
+    }
+
+    public function testFailedOriginalCopyLeavesTheVideoOnItsSourceDisk(): void
+    {
+        $video = $this->video();
+        $video->update(['source_path' => 'original.mp4']);
+        Storage::disk('dropbox')->put('original.mp4', 'original-content');
+        Storage::disk('hetzner')->put('original.mp4/blocker', 'directory blocks file writes');
+
+        try {
+            $this->migration->migrate($video, 'hetzner');
+            self::fail('A failed original copy must prevent switching.');
+        } catch (VideoStorageMigrationException) {
+            self::assertSame('dropbox', $video->refresh()->disk);
+            self::assertSame('original-content', Storage::disk('dropbox')->get('original.mp4'));
+            self::assertTrue(Storage::disk('dropbox')->exists($video->path));
+        }
+    }
+
+    public function testMissingOriginalPreventsSwitchingAndCanBeRetried(): void
+    {
+        $video = $this->video();
+        $video->update(['source_path' => 'original.mp4']);
+
+        try {
+            $this->migration->migrate($video, 'hetzner');
+            self::fail('Both versions must exist before switching.');
+        } catch (VideoStorageMigrationException) {
+            self::assertSame('dropbox', $video->refresh()->disk);
+            self::assertTrue(Storage::disk('dropbox')->exists($video->path));
+        }
+
+        Storage::disk('dropbox')->put('original.mp4', 'original-content');
+        self::assertSame(VideoStorageMigrationResultEnum::Copied, $this->migration->migrate($video, 'hetzner'));
+        self::assertSame('original-content', Storage::disk('hetzner')->get('original.mp4'));
+        self::assertSame('hetzner', $video->refresh()->disk);
     }
 }
