@@ -81,6 +81,30 @@ final class CleanFfmpegTmpCommandTest extends TestCase
         $this->assertFileExists($freshFile);
     }
 
+    public function testDeletesStaleWorkspaceDirectoriesOnly(): void
+    {
+        mkdir($this->tmpDir, 0777, true);
+
+        $staleWorkspace = $this->tmpDir . '/laravel-ffmpeg-stale';
+        mkdir($staleWorkspace);
+        file_put_contents($staleWorkspace . '/input-0.mp4', 'data');
+        touch($staleWorkspace, time() - 3 * 3600);
+
+        $freshWorkspace = $this->tmpDir . '/laravel-ffmpeg-fresh';
+        mkdir($freshWorkspace);
+
+        $otherDirectory = $this->tmpDir . '/other';
+        mkdir($otherDirectory);
+        touch($otherDirectory, time() - 3 * 3600);
+
+        $this->artisan('clean:ffmpeg-tmp')
+            ->assertExitCode(Command::SUCCESS);
+
+        $this->assertDirectoryDoesNotExist($staleWorkspace);
+        $this->assertDirectoryExists($freshWorkspace);
+        $this->assertDirectoryExists($otherDirectory);
+    }
+
     public function testReturnsSuccessForEmptyDirectory(): void
     {
         mkdir($this->tmpDir, 0777, true);
