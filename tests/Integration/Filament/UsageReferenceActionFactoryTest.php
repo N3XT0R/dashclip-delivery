@@ -67,7 +67,7 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
             ->set('activeTab', 'downloaded')
             ->mountTableAction('view_details', $assignment)
             ->assertSet('mountedActions.0.name', 'view_details')
-            ->assertSee('old reference')
+            ->assertMountedActionModalSee('old reference')
             ->fillForm(['note' => 'unsaved note draft'])
             ->mountAction('edit_usage_reference')
             ->fillForm([
@@ -78,9 +78,9 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
             ->assertHasNoErrors()
             ->assertSet('mountedActions.0.name', 'view_details')
             ->assertCount('mountedActions', 1)
-            ->assertSee('updated reference')
-            ->assertSee('https://example.com/updated')
-            ->assertDontSee('old reference')
+            ->assertMountedActionModalSee('updated reference')
+            ->assertMountedActionModalSee('https://example.com/updated')
+            ->assertMountedActionModalDontSee('old reference')
             ->assertSchemaStateSet(['note' => 'unsaved note draft']);
 
         $this->assertDatabaseHas('assignments', [
