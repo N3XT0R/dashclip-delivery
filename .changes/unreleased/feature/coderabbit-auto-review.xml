@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Developer workflow**: CodeRabbit reviews every pull request automatically, including drafts and pull requests against 4.x-dev.</change>
+</feature>
