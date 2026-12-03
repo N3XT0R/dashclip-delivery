@@ -66,8 +66,9 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
         Livewire::test(MyOffers::class)
             ->set('activeTab', 'downloaded')
             ->mountTableAction('view_details', $assignment)
-            ->set('note', 'unsaved note draft')
+            ->assertSet('mountedActions.0.name', 'view_details')
             ->assertSee('old reference')
+            ->fillForm(['note' => 'unsaved note draft'])
             ->mountAction('edit_usage_reference')
             ->fillForm([
                 'usage_reference' => 'updated reference',
@@ -80,7 +81,7 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
             ->assertSee('updated reference')
             ->assertSee('https://example.com/updated')
             ->assertDontSee('old reference')
-            ->assertSet('note', 'unsaved note draft');
+            ->assertSchemaStateSet(['note' => 'unsaved note draft']);
 
         $this->assertDatabaseHas('assignments', [
             'id' => $assignment->id,
