@@ -139,6 +139,7 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
 
         return Schema::make()
             ->livewire($this)
+            ->record($assignment)
             ->state([
                 'video' => $video,
                 'clips' => $clips,
