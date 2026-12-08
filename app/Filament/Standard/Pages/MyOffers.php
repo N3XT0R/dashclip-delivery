@@ -170,7 +170,7 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
                     ->schema([
                         ViewField::make('usage_display')
                             ->view('filament.components.assignment-usage-reference')
-                            ->viewData(['assignment' => $assignment]),
+                            ->viewData(fn (Assignment $record): array => ['assignment' => $record]),
                     ]),
                 Section::make(__('my_offers.modal.note.heading'))
                     ->schema([

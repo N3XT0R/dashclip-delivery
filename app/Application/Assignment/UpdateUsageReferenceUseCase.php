@@ -46,7 +46,7 @@ final readonly class UpdateUsageReferenceUseCase
 
             if ($user === null || $channel === null || $assignment === null
                 || $assignment->channel_id !== $channel->getKey()) {
-                throw new AuthorizationException;
+                throw new AuthorizationException();
             }
 
             Gate::forUser($user)->authorize('page.channels.access');

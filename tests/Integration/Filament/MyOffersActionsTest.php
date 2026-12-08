@@ -14,7 +14,6 @@ use App\Models\Activity;
 use Filament\Forms\Components\Textarea;
 use App\Models\Assignment;
 use App\Models\Channel;
-use App\Models\Download;
 use App\Models\User;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;

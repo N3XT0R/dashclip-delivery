@@ -32,7 +32,9 @@ final readonly class UsageReferenceActionFactory
             ->action(function (Assignment $record, array $data, Action $action): void {
                 try {
                     app(UpdateUsageReferenceUseCase::class)->handle(
-                        $record->getKey(), $data['usage_reference'] ?? null, $data['usage_video_url'] ?? null
+                        $record->getKey(),
+                        $data['usage_reference'] ?? null,
+                        $data['usage_video_url'] ?? null
                     );
                     $record->refresh();
                 } catch (InvalidUsageReferenceException $exception) {
