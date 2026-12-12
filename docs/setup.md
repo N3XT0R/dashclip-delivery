@@ -67,7 +67,7 @@ XSendFilePath /var/www/<domain>/htdocs/current/public/storage/previews
    ```
 2. In der `.env` die Broadcast-Einstellungen setzen:
    ```
-   BROADCAST_DRIVER=reverb
+   BROADCAST_CONNECTION=reverb
    REVERB_APP_ID=app-id
    REVERB_APP_KEY=app-key
    REVERB_APP_SECRET=app-secret
@@ -90,9 +90,10 @@ XSendFilePath /var/www/<domain>/htdocs/current/public/storage/previews
    [Install]
    WantedBy=multi-user.target
    ```
-   Service aktivieren und starten:
+   Unit-Dateien neu laden, dann den Service aktivieren und starten:
    ```bash
-   sudo systemctl enable --now reverb.service
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now laravel-reverb.service
    ```
 
 ## Webserver konfigurieren
