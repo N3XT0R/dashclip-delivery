@@ -10,12 +10,11 @@ use App\Facades\Cfg;
 use App\Facades\DynamicStorage;
 use App\Facades\PathBuilder;
 use App\Models\Clip;
-use FFMpeg\Coordinate\TimeCode;
-use FFMpeg\Filters\Video\VideoFilters;
-use FFMpeg\Format\Video\X264;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use ProtoneMedia\LaravelFFMpeg\PendingExport;
 use ProtoneMedia\LaravelFFMpeg\Support\FFMpeg;
 use Throwable;
 
@@ -66,31 +65,12 @@ class PreviewService
         }
 
         try {
-            $audioCodec = (string)Cfg::get('ffmpeg_audio_codec', 'ffmpeg', 'aac');
-            $videoCodec = (string)Cfg::get('ffmpeg_video_codec', 'ffmpeg', 'libx264');
-            $format = new X264($audioCodec, $videoCodec);
+            $arguments = $autoCompression
+                ? $this->adaptiveCompressionArguments($disk, $relativePath)
+                : $this->ffmpegParams();
 
-            $params = $this->ffmpegParams();
-            if ($params !== []) {
-                $format->setAdditionalParameters($params);
-            }
-
-            if ($autoCompression) {
-                $this->applyAdaptiveCompression($disk, $relativePath, $format);
-            }
-
-            FFMpeg::fromFilesystem($disk)
-                ->open($relativePath)
-                ->addFilter(function (VideoFilters $filters) use ($startSec, $duration): void {
-                    if ($duration === null) {
-                        $filters->clip(TimeCode::fromSeconds($startSec));
-                    } else {
-                        $filters->clip(TimeCode::fromSeconds($startSec), TimeCode::fromSeconds($duration));
-                    }
-                })
-                ->export()
+            $this->previewExport($disk, $relativePath, $startSec, $duration, $arguments)
                 ->toDisk($targetDisk)
-                ->inFormat($format)
                 ->save($previewPath);
 
             return $previewDisk->url($previewPath);
@@ -140,30 +120,11 @@ class PreviewService
         }
 
         try {
-            $audioCodec = (string)Cfg::get('ffmpeg_audio_codec', 'ffmpeg', 'aac');
-            $videoCodec = (string)Cfg::get('ffmpeg_video_codec', 'ffmpeg', 'libx264');
-            $format = new X264($audioCodec, $videoCodec);
+            $arguments = $this->adaptiveCompressionArguments($sourceDisk, $relativePath);
 
-            $params = $this->ffmpegParams();
-            if ($params !== []) {
-                $format->setAdditionalParameters($params);
-            }
-
-            $this->applyAdaptiveCompression($sourceDisk, $relativePath, $format);
-
-            FFMpeg::fromFilesystem($sourceDisk)
-                ->open($relativePath)
-                ->addFilter(function (VideoFilters $filters) use ($startSec, $duration): void {
-                    if ($duration === null) {
-                        $filters->clip(TimeCode::fromSeconds($startSec));
-                    } else {
-                        $filters->clip(TimeCode::fromSeconds($startSec), TimeCode::fromSeconds($duration));
-                    }
-                })
-                ->export()
+            $this->previewExport($sourceDisk, $relativePath, $startSec, $duration, $arguments)
                 ->toDisk($previewDisk)
-                ->withVisibility('public')
-                ->inFormat($format)
+                ->visibility('public')
                 ->save($previewPath);
         } catch (Throwable $e) {
             throw PreviewGenerationException::fromDisk(
@@ -190,14 +151,14 @@ class PreviewService
 
     /**
      * Dynamically adjust FFmpeg compression parameters
-     * based on the file size.
+     * based on the file size. Falls back to the configured
+     * parameters if the file size cannot be determined.
      *
      * @param Filesystem $disk
      * @param string $relativePath
-     * @param X264 $format
-     * @return void
+     * @return list<string>
      */
-    private function applyAdaptiveCompression(Filesystem $disk, string $relativePath, X264 $format): void
+    private function adaptiveCompressionArguments(Filesystem $disk, string $relativePath): array
     {
         try {
             $size = $disk->size($relativePath);
@@ -218,12 +179,7 @@ class PreviewService
 
             // Build modified parameter list
             $preset = (string)Cfg::get('ffmpeg_preset', 'ffmpeg', 'ultrafast');
-            $extra = collect(Cfg::get('ffmpeg_video_args', 'ffmpeg', []))
-                ->flatMap(fn($value, $key) => is_int($key) ? [$value] : [$key, (string)$value])
-                ->values()
-                ->all();
-
-            $params = array_merge(['-preset', $preset, '-crf', (string)$crf], $extra);
+            $params = array_merge(['-preset', $preset, '-crf', (string)$crf], $this->configuredVideoArguments());
 
             if ($scale) {
                 $vfIndex = array_search('-vf', $params, true);
@@ -234,8 +190,6 @@ class PreviewService
                     $params[] = $scale;
                 }
             }
-
-            $format->setAdditionalParameters($params);
 
             Log::info(
                 sprintf(
@@ -252,36 +206,139 @@ class PreviewService
                     'scale_applied' => $scale !== null,
                 ]
             );
+
+            return $params;
         } catch (Throwable $e) {
             Log::error('Adaptive compression failed for ' . $relativePath . ': ' . $e->getMessage(), [
                 'relative_path' => $relativePath,
                 'exception' => $e,
             ]);
+
+            return $this->ffmpegParams();
         }
     }
 
 
     /**
      * Get ffmpeg parameters from config.
-     * @return array
+     * @return list<string>
      */
     private function ffmpegParams(): array
     {
         $crf = (int)Cfg::get('ffmpeg_crf', 'ffmpeg', 28);
         $preset = (string)Cfg::get('ffmpeg_preset', 'ffmpeg', 'ultrafast');
-        $extra = collect(Cfg::get('ffmpeg_video_args', 'ffmpeg', []))
+
+        return array_merge(['-preset', $preset, '-crf', (string)$crf], $this->configuredVideoArguments());
+    }
+
+    /**
+     * Get the additional video arguments from config as a flat list of CLI tokens.
+     * @return list<string>
+     */
+    private function configuredVideoArguments(): array
+    {
+        return collect(Cfg::get('ffmpeg_video_args', 'ffmpeg', []))
             ->flatMap(function ($value, $key) {
-                // Wenn numerisch → direkt übernehmen
+                // numeric key → take the token as is
                 if (is_int($key)) {
-                    return [$value];
+                    return [(string)$value];
                 }
-                // Wenn key/value → in CLI-Argument-Paare umwandeln
+                // key/value → CLI flag with value, empty value → flag only
                 return $value === '' ? [$key] : [$key, (string)$value];
             })
             ->values()
             ->all();
+    }
 
-        return array_merge(['-preset', $preset, '-crf', (string)$crf], $extra);
+    /**
+     * Build the preview export for the given source and FFmpeg arguments.
+     *
+     * The arguments are a flat list of CLI tokens as stored in the FFmpeg config
+     * (for example ['-preset', 'medium', '-crf', '30', '-vf', 'scale=...']).
+     * Filters, preset and CRF map to the dedicated builder methods; all other
+     * options are passed as output options, which laravel-ffmpeg validates.
+     *
+     * @param Filesystem $sourceDisk
+     * @param string $relativePath
+     * @param int $startSec
+     * @param int|null $duration
+     * @param list<string> $arguments
+     * @return PendingExport
+     */
+    private function previewExport(
+        Filesystem $sourceDisk,
+        string $relativePath,
+        int $startSec,
+        ?int $duration,
+        array $arguments
+    ): PendingExport {
+        $audioCodec = (string)Cfg::get('ffmpeg_audio_codec', 'ffmpeg', 'aac');
+        $videoCodec = (string)Cfg::get('ffmpeg_video_codec', 'ffmpeg', 'libx264');
+
+        // laravel-ffmpeg creates its workspace below this root, but not the root itself.
+        if ($temporaryRoot = config('laravel-ffmpeg.temporary_files_root')) {
+            File::ensureDirectoryExists($temporaryRoot);
+        }
+
+        $export = FFMpeg::disk($sourceDisk)
+            ->open($relativePath)
+            ->export()
+            ->clip($startSec, duration: $duration)
+            ->audio($audioCodec);
+
+        $preset = null;
+        $crf = null;
+        $outputOptions = [];
+
+        foreach ($this->argumentPairs($arguments) as [$flag, $value]) {
+            if ($value !== null && in_array($flag, ['-vf', '-filter:v'], true)) {
+                $export->videoFilter($value);
+            } elseif ($value !== null && in_array($flag, ['-af', '-filter:a'], true)) {
+                $export->audioFilter($value);
+            } elseif ($value !== null && $flag === '-preset') {
+                $preset = $value;
+            } elseif ($value !== null && $flag === '-crf') {
+                $crf = (float)$value;
+            } else {
+                array_push($outputOptions, ...($value === null ? [$flag] : [$flag, $value]));
+            }
+        }
+
+        $export->video($videoCodec, crf: $crf, preset: $preset);
+
+        if ($outputOptions !== []) {
+            $export->outputOptions($outputOptions);
+        }
+
+        return $export;
+    }
+
+    /**
+     * Split a flat list of CLI tokens into [flag, value] pairs.
+     * A flag that is followed by another flag has no value.
+     *
+     * @param list<string> $arguments
+     * @return list<array{0: string, 1: string|null}>
+     */
+    private function argumentPairs(array $arguments): array
+    {
+        $arguments = array_values(array_map('strval', $arguments));
+        $pairs = [];
+
+        for ($i = 0, $count = count($arguments); $i < $count; $i++) {
+            $flag = $arguments[$i];
+            $next = $arguments[$i + 1] ?? null;
+
+            if ($next !== null && !str_starts_with($next, '-')) {
+                $pairs[] = [$flag, $next];
+                $i++;
+                continue;
+            }
+
+            $pairs[] = [$flag, null];
+        }
+
+        return $pairs;
     }
 
     /**
@@ -295,4 +352,3 @@ class PreviewService
         return $start >= 0 && $end > $start;
     }
 }
-
