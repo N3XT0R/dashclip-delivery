@@ -68,7 +68,9 @@ A public API is planned to enable external automations and custom integrations.
 - PHP 8.4
 - Composer
 - Node.js & npm (for building assets)
-- ffmpeg
+- FFmpeg and FFprobe 9.x (the Docker image ships 9.1). FFmpeg 7.1, as packaged by Debian 13,
+  only works with `FFMPEG_VERIFY_VERSION=false` in `.env`; otherwise preview generation fails
+  with "FFmpeg 9.0 or later is required".
 - A Laravel-supported database (e.g., SQLite)
 - Optional: Dropbox app with Client ID and Secret
 
