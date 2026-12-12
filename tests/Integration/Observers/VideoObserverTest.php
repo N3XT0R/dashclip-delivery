@@ -21,16 +21,18 @@ final class VideoObserverTest extends DatabaseTestCase
         $videoPath = 'videos/sample.mp4';
 
         Storage::disk('local')->put($videoPath, 'video-content');
+        Storage::disk('local')->put('videos/original.mp4', 'original-content');
 
         $video = Video::factory()->create([
             'hash' => $hash,
             'path' => $videoPath,
             'disk' => 'local',
+            'source_path' => 'videos/original.mp4',
         ]);
 
         $this->assertTrue($video->forceDelete());
 
-        Storage::disk('local')->assertMissing($videoPath);
+        Storage::disk('local')->assertMissing([$videoPath, 'videos/original.mp4']);
     }
 
     public function testDeletingStopsWhenPrimaryFileDeletionFails(): void
@@ -51,6 +53,14 @@ final class VideoObserverTest extends DatabaseTestCase
         ]);
 
         $this->assertFalse($video->forceDelete());
+    }
+
+    public function testVideoWithoutStoredPathsCanBePermanentlyRemoved(): void
+    {
+        $video = Video::factory()->create(['path' => '', 'source_path' => null]);
+
+        self::assertTrue($video->forceDelete());
+        $this->assertDatabaseMissing('videos', ['id' => $video->id]);
     }
 
     protected function tearDown(): void

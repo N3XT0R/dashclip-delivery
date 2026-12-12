@@ -261,6 +261,19 @@ final class MyOffersTest extends DatabaseTestCase
         return [$user, $channel, $assignment];
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith(['notified', false])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['expired', true])]
+    public function testOfferDetailsDisableNotesAfterTheOfferExpires(string $status, bool $disabled): void
+    {
+        [, , $assignment] = $this->operatorWithOffer($status);
+        $page = Livewire::test(MyOffers::class)->instance();
+
+        $schema = $page->getDetailsInfolist($assignment);
+        self::assertSame($disabled, $schema->getComponent('note')->isDisabled());
+        self::assertSame(__('my_offers.navigation_label'), MyOffers::getNavigationLabel());
+        self::assertSame(__('nav.channel_owner'), MyOffers::getNavigationGroup());
+    }
+
     public function testBulkDownloadStartsAnOfferExportForTheSelection(): void
     {
         Bus::fake();

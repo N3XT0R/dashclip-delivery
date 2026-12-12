@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\DatabaseTestCase;
+use Tests\Support\FailureFilesystemAdapter;
 use ZipArchive;
 
 final class BuildOfferExportZipJobTest extends DatabaseTestCase
@@ -79,6 +80,55 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
         );
         $this->app->call([$job, 'handle']);
         $export->refresh();
+    }
+
+    public function testABuildThatFinishesAfterAVersionChangeIsNeverPublished(): void
+    {
+        FailureFilesystemAdapter::register();
+        config()->set('filesystems.disks.remote-source', ['driver' => 'failure-io', 'root' => $this->root.'/remote']);
+        $offer = $this->offer('old.mp4');
+        $offer->video->update(['disk' => 'remote-source']);
+        Storage::disk('remote-source')->put($offer->video->path, 'old-file');
+        Storage::disk('remote-source')->beforeRead = function () use ($offer): void {
+            $offer->video->increment('delivery_revision');
+        };
+        $export = $this->export(1);
+
+        $this->runJob($export, [$offer]);
+
+        self::assertSame(0, $export->successful_rows);
+        self::assertFalse($this->app->make(OfferExportFileService::class)->hasZip($export));
+        self::assertSame([], Storage::disk('local')->allFiles('offer-export-builds'));
+    }
+
+    public function testPublicationFailureDoesNotExposeAPreparedArchive(): void
+    {
+        FailureFilesystemAdapter::register();
+        config()->set('filesystems.disks.rejected-export', ['driver' => 'failure-io', 'root' => $this->root.'/rejected', 'failure' => 'publish']);
+        $offer = $this->offer('clip.mp4');
+        $export = $this->export(1);
+        $export->forceFill(['file_disk' => 'rejected-export'])->save();
+
+        try {
+            $this->runJob($export, [$offer]);
+            self::fail('A failed publication must not be reported as a completed download.');
+        } catch (\App\Exceptions\Zip\ZipBuildException) {
+            self::assertFalse($this->app->make(OfferExportFileService::class)->hasZip($export));
+            self::assertSame(0, $export->refresh()->successful_rows);
+            self::assertSame([], Storage::disk('local')->allFiles('offer-export-builds'));
+        }
+    }
+
+    public function testADeletedChannelCannotProduceAnArchive(): void
+    {
+        $offer = $this->offer('clip.mp4');
+        $export = $this->export(1);
+        $this->channel->delete();
+
+        $this->runJob($export, [$offer]);
+
+        self::assertSame(0, $export->successful_rows);
+        self::assertFalse($this->app->make(OfferExportFileService::class)->hasZip($export));
     }
 
     public function testSelectedOffersArePackedWithTheirInfoCsv(): void

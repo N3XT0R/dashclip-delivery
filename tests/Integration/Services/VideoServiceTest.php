@@ -22,6 +22,30 @@ class VideoServiceTest extends DatabaseTestCase
     }
 
 
+    public function testMissingFileRecoveryExcludesVideosThatStillHaveTheirFile(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $present = Video::factory()->create(['disk' => 'local', 'path' => 'present.mp4', 'processing_status' => \App\Enum\ProcessingStatusEnum::Completed]);
+        $missing = Video::factory()->create(['disk' => 'local', 'path' => 'missing.mp4', 'processing_status' => \App\Enum\ProcessingStatusEnum::Completed]);
+        \Illuminate\Support\Facades\Storage::disk('local')->put($present->path, 'video');
+
+        self::assertSame([$missing->id], $this->videoService->findVideosMissingFromStorage()->pluck('id')->all());
+    }
+
+    public function testDuplicateCleanupNotifiesTheUploader(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        \Illuminate\Support\Facades\Notification::fake();
+        $user = \App\Models\User::factory()->create();
+        $video = Video::factory()->withClips(1, $user)->create(['disk' => 'local']);
+        \Illuminate\Support\Facades\Storage::disk('local')->put($video->path, 'duplicate');
+
+        self::assertTrue($this->videoService->deleteDuplicateVideo($video));
+
+        \Illuminate\Support\Facades\Notification::assertSentTo($user, \App\Notifications\UserUploadDuplicatedNotification::class);
+        $this->assertSoftDeleted($video);
+    }
+
     public function testIsDuplicateReturnsFalse(): void
     {
         self::assertFalse($this->videoService->isDuplicate('non_existent_hash'));
@@ -77,6 +101,8 @@ class VideoServiceTest extends DatabaseTestCase
         self::assertSame($diskName, $video->disk);
         self::assertSame($file->basename, $video->original_name);
         self::assertNull($video->meta);
+        $existing = $this->videoService->createVideoBydDiskAndFileInfoDto($diskName, $disk, $file);
+        self::assertSame($video->id, $existing->id);
 
         $this->assertDatabaseHas('videos', [
             'hash' => $video->hash,
