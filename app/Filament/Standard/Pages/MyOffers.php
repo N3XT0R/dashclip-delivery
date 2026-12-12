@@ -139,6 +139,7 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
 
         return Schema::make()
             ->livewire($this)
+            ->record($assignment)
             ->state([
                 'video' => $video,
                 'clips' => $clips,
@@ -166,6 +167,12 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
                             ->default('—'),
                     ])
                     ->columns(3),
+                Section::make(__('my_offers.usage.heading'))
+                    ->schema([
+                        ViewField::make('usage_display')
+                            ->view('filament.components.assignment-usage-reference')
+                            ->viewData(fn (Assignment $record): array => ['assignment' => $record]),
+                    ]),
                 Section::make(__('my_offers.modal.note.heading'))
                     ->schema([
                         Textarea::make('note')
