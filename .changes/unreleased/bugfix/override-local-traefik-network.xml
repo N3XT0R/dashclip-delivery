@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Local Docker setup**: The override template now creates its own network instead of expecting the external Traefik network, so `docker compose up` works on machines without Traefik.</change>
+</feature>
