@@ -88,3 +88,13 @@ jobs:
           fi
           cat changed-php-files.txt
           xargs -d '\n' vendor/bin/pint --test < changed-php-files.txt
+
+      # Known security advisories in the locked dependencies. Both steps only read the lock files,
+      # so they run once, in the primary FFmpeg job.
+      - name: Audit PHP dependencies (composer audit)
+        if: ${{ !cancelled() && matrix.ffmpeg.primary }}
+        run: composer audit --locked --no-interaction
+
+      - name: Audit JavaScript dependencies (npm audit)
+        if: ${{ !cancelled() && matrix.ffmpeg.primary }}
+        run: npm audit --package-lock-only --audit-level=high
