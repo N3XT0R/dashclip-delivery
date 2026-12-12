@@ -10538,16 +10538,16 @@
         },
         {
             "name": "spatie/laravel-query-builder",
-            "version": "7.3.9",
+            "version": "7.3.10",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-query-builder.git",
-                "reference": "cc3c04129a87bb910570d97d9c44fe0ca9ef6656"
+                "reference": "dee20864308f99258e462ebcf9b6eec2a1aafbb8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-query-builder/zipball/cc3c04129a87bb910570d97d9c44fe0ca9ef6656",
-                "reference": "cc3c04129a87bb910570d97d9c44fe0ca9ef6656",
+                "url": "https://api.github.com/repos/spatie/laravel-query-builder/zipball/dee20864308f99258e462ebcf9b6eec2a1aafbb8",
+                "reference": "dee20864308f99258e462ebcf9b6eec2a1aafbb8",
                 "shasum": ""
             },
             "require": {
@@ -10608,7 +10608,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-11-13T09:17:31+00:00"
+            "time": "2026-12-03T10:08:34+00:00"
         },
         {
             "name": "spatie/shiki-php",
