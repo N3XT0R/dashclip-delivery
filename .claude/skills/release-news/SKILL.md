@@ -40,7 +40,12 @@ Argument: the version (e.g. `4.10.0`). If missing, ask for it.
 7. **Verify**: run `tests/Integration/Seeders/ReleaseNewsSeederTest.php` (its completeness test
    covers every release file) and Pint on the new PHP files. Optionally seed locally and open
    `/blog/<de-slug>` and `/en/blog/<en-slug>`.
-8. **Commit** `feat(blog): publish the <version> release news`, push, open the PR.
+8. **App version**: set `'version'` in `config/app.php` to `<version>` and commit it separately as
+   `chore(release): set the app version to <version>`. The changelog workflow only sets the
+   version in a commit after the tag, so without this step the tagged commit carries the
+   previous version.
+9. **Commit** `feat(blog): publish the <version> release news`, push, open the PR. Tagging stays
+   with the user: the PR has to reach the release branch (e.g. `4.x`) before the tag is cut.
 
 ## Correcting an already deployed article
 
