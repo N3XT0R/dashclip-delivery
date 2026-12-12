@@ -16,7 +16,6 @@ use Tests\DatabaseTestCase;
 
 class PreviewServiceTest extends DatabaseTestCase
 {
-
     protected PreviewService $previewService;
 
     protected function setUp(): void
@@ -73,6 +72,62 @@ class PreviewServiceTest extends DatabaseTestCase
 
         $size = $previewDisk->size($expectedPath);
         $this->assertGreaterThan(0, $size, 'Generated preview file has zero bytes');
+    }
+
+    public function testGeneratePreviewByDiskMapsConfiguredAudioFilterAndValuelessFlags(): void
+    {
+        Cfg::set('ffmpeg_video_args', json_encode([
+            '-movflags' => '+faststart',
+            '-af' => 'volume=1.0',
+            '-shortest' => '',
+        ]), 'ffmpeg', 'json');
+
+        $fixtureDir = base_path('tests/Fixtures/Inbox/Videos');
+        $disk = Storage::build([
+            'driver' => 'local',
+            'root' => $fixtureDir,
+        ]);
+
+        Storage::fake('public');
+        config(['preview.default_disk' => 'public']);
+
+        $url = $this->previewService->generatePreviewByDisk(
+            $disk,
+            'standalone.mp4',
+            id: 42,
+            startSec: 0,
+            endSec: 1,
+            autoCompression: true
+        );
+
+        $previewPath = PathBuilder::forPreview(42, 0, 1);
+        $this->assertStringContainsString($previewPath, $url);
+        $this->assertGreaterThan(0, Storage::disk('public')->size($previewPath));
+    }
+
+    public function testGeneratePreviewByDiskThrowsPreviewGenerationExceptionForUnsupportedArgument(): void
+    {
+        // laravel-ffmpeg 9 only accepts its curated option list; -vcodec is not part of it.
+        Cfg::set('ffmpeg_video_args', json_encode(['-vcodec' => 'libx264']), 'ffmpeg', 'json');
+
+        $fixtureDir = base_path('tests/Fixtures/Inbox/Videos');
+        $disk = Storage::build([
+            'driver' => 'local',
+            'root' => $fixtureDir,
+        ]);
+
+        Storage::fake('public');
+        config(['preview.default_disk' => 'public']);
+
+        $this->expectException(PreviewGenerationException::class);
+
+        $this->previewService->generatePreviewByDisk(
+            $disk,
+            'standalone.mp4',
+            id: 43,
+            startSec: 0,
+            endSec: 1
+        );
     }
 
     public function testGeneratePreviewByDiskCreatesPreviewSuccessfullyWithCustomBinary(): void

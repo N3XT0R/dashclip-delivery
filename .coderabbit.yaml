@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit configuration: review every pull request automatically.
+language: en-US
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+
+  auto_review:
+    enabled: true
+    # Re-review on every push, without pausing after a number of reviewed commits.
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
+    # Agents open draft PRs right after the first push; review them as well.
+    drafts: true
+    # The default branch (4.x) is always reviewed; include all other base branches such as 4.x-dev.
+    base_branches:
+      - ".*"
+
+  path_filters:
+    - "!composer.lock"
+    - "!package-lock.json"
+
+  path_instructions:
+    - path: "**/*.php"
+      instructions: >-
+        Check the change against the ADRs in docs/adr and the rules in .ai/rules, in particular
+        test layering (ADR 0001), class suffixes (ADR 0002), the exception hierarchy (ADR 0004)
+        and full file coverage of changed code (ADR 0010).

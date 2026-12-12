@@ -2,8 +2,14 @@ FROM php:8.5-fpm
 RUN apt-get update \
     && apt-get install -y curl zip npm libzip-dev zlib1g-dev unzip libpng-dev \
     libjpeg-dev libwebp-dev libfreetype6-dev git mariadb-client libmagickwand-dev openssh-client \
-    ffmpeg \
+    xz-utils \
     --no-install-recommends
+# --- FFmpeg 9 (laravel-ffmpeg 9 requires FFmpeg/FFprobe 9.0 or later; Debian packages are older) ---
+ARG FFMPEG_BUILD=ffmpeg-n9.1-latest-linux64-gpl-9.1
+RUN curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${FFMPEG_BUILD}.tar.xz" \
+        | tar -xJ -C /tmp \
+    && install -m 0755 "/tmp/${FFMPEG_BUILD}/bin/ffmpeg" "/tmp/${FFMPEG_BUILD}/bin/ffprobe" /usr/bin/ \
+    && rm -rf "/tmp/${FFMPEG_BUILD}"
 # --- GPG + Git-Support für signierte Commits ---
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
