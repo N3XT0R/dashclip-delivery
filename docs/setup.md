@@ -89,8 +89,6 @@ php artisan config:cache
 php artisan queue:restart
 ```
 
-Fehlgeschlagene Vorschauen erzeugt `php artisan previews:generate` neu.
-
 ## Reverb einrichten
 
 1. Paket installieren (falls noch nicht vorhanden):
