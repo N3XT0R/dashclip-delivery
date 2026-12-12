@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="security">**Dependencies**: Updated packages to address known security advisories.</change>
+</feature>
