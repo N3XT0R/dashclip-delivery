@@ -82,12 +82,16 @@ FFmpeg und FFprobe 9.0 oder neuer in derselben Version. Debian 13 liefert FFmpeg
 Ohne einen der beiden Wege schlägt jede Vorschau mit
 `FFmpeg 9.0 or later is required, but the configured binary reports version [7.1…]` fehl.
 Das betrifft auch bestehende Installationen beim Update auf eine Version mit laravel-ffmpeg 9.
-Nach einer Änderung an der `.env` die Konfiguration neu laden und die Worker neu starten:
+Nach einer Änderung an der `.env` die Konfiguration neu cachen und Horizon neu starten. Die Vorschauen entstehen
+im Ingest-Job, und laufende Horizon-Worker behalten die alte Konfiguration, bis sie neu starten:
 
 ```bash
 php artisan config:cache
-php artisan queue:restart
+php artisan horizon:terminate
 ```
+
+Ob die Einstellung greift, zeigt `php artisan ffmpeg:doctor`. Videos, deren Ingest fehlgeschlagen ist,
+stellt `php artisan video-processing:requeue-failed` erneut in die Queue.
 
 ## Reverb einrichten
 
