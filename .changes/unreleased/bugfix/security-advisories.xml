@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="security">**Dependencies**: Updated laravel/framework, guzzlehttp/guzzle, composer/composer, spomky-labs/cbor-php, spomky-labs/pki-framework and web-auth/webauthn-lib to versions that fix the published security advisories reported by `composer audit`.</change>
+</feature>
