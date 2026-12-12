@@ -31,22 +31,19 @@ jobs:
           tools: composer, phpunit
           coverage: pcov
           ini-values: pcov.directory=${{ github.workspace }}/app
-      # Install system dependencies (optional but ensures codecs are available)
-      - name: Ensure ffmpeg is installed and expose binary paths
+      # laravel-ffmpeg 9 requires FFmpeg and FFprobe 9.0 or later (Ubuntu packages are older).
+      - name: Install FFmpeg 9 and expose binary paths
+        env:
+          FFMPEG_BUILD: ffmpeg-n9.1-latest-linux64-gpl-9.1
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg libavcodec-extra
-          which ffmpeg
-          which ffprobe
-          echo "FFMPEG_BINARIES=$(which ffmpeg)" >> $GITHUB_ENV
-          echo "FFPROBE_BINARIES=$(which ffprobe)" >> $GITHUB_ENV
-
-      # install ffmpeg system package
-      - name: Set up FFmpeg
-        uses: FedericoCarboni/setup-ffmpeg@v2
-        with:
-          token: ${{ github.token }}
-      - run: ffmpeg -version
+          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${FFMPEG_BUILD}.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP"
+          bin="$RUNNER_TEMP/${FFMPEG_BUILD}/bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          echo "FFMPEG_BINARIES=$bin/ffmpeg" >> "$GITHUB_ENV"
+          echo "FFPROBE_BINARIES=$bin/ffprobe" >> "$GITHUB_ENV"
+          "$bin/ffmpeg" -version | head -n 1
+          "$bin/ffprobe" -version | head -n 1
 
       - name: Install PHP dependencies (cached)
         uses: ramsey/composer-install@v3

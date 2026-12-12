@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Developer workflow**: The CI checks the locked PHP and JavaScript dependencies for known security advisories with composer audit and npm audit.</change>
+  <change type="security">**Dependencies**: Filament is updated to 5.12.4 and Livewire to 4.4.11, which include the current upstream security fixes.</change>
+</feature>

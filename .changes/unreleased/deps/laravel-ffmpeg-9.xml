@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Previews**: Preview generation uses laravel-ffmpeg 9, which runs FFmpeg through Laravel's Process component instead of PHP-FFMpeg. FFmpeg 9.x is the supported version (the Docker image installs FFmpeg 9.1). FFmpeg 7.1, as shipped by Debian 13, keeps working with FFMPEG_VERIFY_VERSION=false; the CI tests both versions. Switch by pointing FFMPEG_BINARIES and FFPROBE_BINARIES to the same build.</change>
+  <change type="changed">**Previews**: The configured FFmpeg arguments are mapped to the new builder: -vf and -af become filters, -preset and -crf the encoder settings, and all other options must be on laravel-ffmpeg's list of supported output options.</change>
+  <change type="changed">**Maintenance**: clean:ffmpeg-tmp also removes stale laravel-ffmpeg workspace directories.</change>
+</feature>

@@ -28,6 +28,7 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 deploy.php
+docker-compose.override.yml
 report/
 coverage/
 # superpowers subagent-driven-development scratch workspace

@@ -12,34 +12,51 @@ on:
 
 jobs:
   ci:
-    name: Run Quality Checks
+    name: Run Quality Checks (FFmpeg ${{ matrix.ffmpeg.version }})
     runs-on: ubuntu-latest
+
+    # The app supports FFmpeg 9 (laravel-ffmpeg's supported range) and, for backward compatibility,
+    # FFmpeg 7.1 as shipped by Debian 13 with FFMPEG_VERIFY_VERSION=false.
+    strategy:
+      fail-fast: false
+      matrix:
+        ffmpeg:
+          - version: '9.1'
+            release: latest
+            build: ffmpeg-n9.1-latest-linux64-gpl-9.1
+            verify: 'true'
+            primary: true
+          - version: '7.1'
+            release: autobuild-2026-07-31-14-10
+            build: ffmpeg-n7.1.5-12-g1fdbca85aa-linux64-gpl-7.1
+            verify: 'false'
+            primary: false
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up PHP with no coverage driver
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
           tools: composer, phpunit
           coverage: none
-      # Install system dependencies (optional but ensures codecs are available)
-      - name: Ensure ffmpeg is installed and expose binary paths
+      # Static FFmpeg builds, since the Ubuntu packages are older than both supported versions.
+      - name: Install FFmpeg ${{ matrix.ffmpeg.version }} and expose binary paths
+        env:
+          FFMPEG_RELEASE: ${{ matrix.ffmpeg.release }}
+          FFMPEG_BUILD: ${{ matrix.ffmpeg.build }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg libavcodec-extra
-          which ffmpeg
-          which ffprobe
-          echo "FFMPEG_BINARIES=$(which ffmpeg)" >> $GITHUB_ENV
-          echo "FFPROBE_BINARIES=$(which ffprobe)" >> $GITHUB_ENV
-
-      # install ffmpeg system package
-      - name: Set up FFmpeg
-        uses: FedericoCarboni/setup-ffmpeg@v2
-        with:
-          token: ${{ github.token }}
-      - run: ffmpeg -version
+          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/${FFMPEG_RELEASE}/${FFMPEG_BUILD}.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP"
+          bin="$RUNNER_TEMP/${FFMPEG_BUILD}/bin"
+          echo "$bin" >> "$GITHUB_PATH"
+          echo "FFMPEG_BINARIES=$bin/ffmpeg" >> "$GITHUB_ENV"
+          echo "FFPROBE_BINARIES=$bin/ffprobe" >> "$GITHUB_ENV"
+          "$bin/ffmpeg" -version | head -n 1
+          "$bin/ffprobe" -version | head -n 1
 
       - name: Install PHP dependencies (cached)
         uses: ramsey/composer-install@v3
@@ -53,4 +70,31 @@ jobs:
         env:
           FFMPEG_BINARIES: ${{ env.FFMPEG_BINARIES }}
           FFPROBE_BINARIES: ${{ env.FFPROBE_BINARIES }}
+          FFMPEG_VERIFY_VERSION: ${{ matrix.ffmpeg.verify }}
         run: php artisan test --parallel --no-coverage
+
+      # Code style of the PHP files changed on this branch (pint.json), compared with the merge base
+      # of 4.x-dev. Runs even if the tests failed, so both results are visible in one run.
+      # Only once, in the primary FFmpeg job.
+      - name: Check code style of changed PHP files (Pint)
+        if: ${{ !cancelled() && matrix.ffmpeg.primary }}
+        run: |
+          git fetch --no-tags origin 4.x-dev
+          base=$(git merge-base origin/4.x-dev HEAD)
+          git diff --name-only --diff-filter=ACMR "$base" HEAD -- '*.php' > changed-php-files.txt
+          if [ ! -s changed-php-files.txt ]; then
+            echo "No changed PHP files compared with 4.x-dev."
+            exit 0
+          fi
+          cat changed-php-files.txt
+          xargs -d '\n' vendor/bin/pint --test < changed-php-files.txt
+
+      # Known security advisories in the locked dependencies. Both steps only read the lock files,
+      # so they run once, in the primary FFmpeg job.
+      - name: Audit PHP dependencies (composer audit)
+        if: ${{ !cancelled() && matrix.ffmpeg.primary }}
+        run: composer audit --locked --no-interaction
+
+      - name: Audit JavaScript dependencies (npm audit)
+        if: ${{ !cancelled() && matrix.ffmpeg.primary }}
+        run: npm audit --package-lock-only --audit-level=high
