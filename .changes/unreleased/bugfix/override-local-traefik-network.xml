@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature>
   <change type="fixed">**Local Docker setup**: The override template now creates its own network instead of expecting the external Traefik network, so `docker compose up` works on machines without Traefik.</change>
+  <change type="fixed">**Setup documentation**: The installation steps now set the Reverb credentials in `.env` before `composer install`, which otherwise fails during `package:discover` when Reverb is the broadcast connection.</change>
 </feature>

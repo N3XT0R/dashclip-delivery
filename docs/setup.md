@@ -26,14 +26,26 @@ XSendFilePath /var/www/<domain>/htdocs/current/public/storage/previews
    git clone <REPO_URL>
    cd dashclip-delivery
    ```
+- Beispieldatei kopieren und die Reverb-Zugangsdaten setzen, **bevor** die Abhängigkeiten
+  installiert werden:
+   ```bash
+   cp .env.example .env
+   for k in REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET; do
+     sed -i "s/^$k=\$/$k=$(php -r 'echo bin2hex(random_bytes(16));')/" .env
+   done
+   ```
+   `composer install` führt am Ende `php artisan package:discover` aus. Ist
+   `BROADCAST_CONNECTION=reverb` gesetzt (in der `.env` oder im Docker-Setup fest im
+   Container), aber `REVERB_APP_KEY` leer, bricht dieser Schritt mit „Failed to create
+   broadcaster for connection "reverb"“ ab. Im Docker-Setup die Befehle im Container
+   `sharing` ausführen.
 - Abhängigkeiten installieren:
    ```bash
    composer install
    npm install
    ```
-- Beispieldatei kopieren und Anwendungsschlüssel generieren:
+- Anwendungsschlüssel generieren und Storage-Link anlegen:
    ```bash
-   cp .env.example .env
    php artisan key:generate
    php artisan storage:link --relative
    ```
@@ -65,7 +77,8 @@ XSendFilePath /var/www/<domain>/htdocs/current/public/storage/previews
    composer require laravel/reverb
    php artisan reverb:install
    ```
-2. In der `.env` die Broadcast-Einstellungen setzen:
+2. In der `.env` die Broadcast-Einstellungen setzen (die bei der Installation erzeugten
+   Werte für `REVERB_APP_*` können bleiben):
    ```
    BROADCAST_CONNECTION=reverb
    REVERB_APP_ID=app-id

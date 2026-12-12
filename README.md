@@ -76,6 +76,11 @@ A public API is planned to enable external automations and custom integrations.
 
 ```bash
 cp .env.example .env
+# Reverb credentials must be set before composer install, otherwise package:discover
+# fails with "Failed to create broadcaster for connection "reverb"".
+for k in REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET; do
+  sed -i "s/^$k=\$/$k=$(php -r 'echo bin2hex(random_bytes(16));')/" .env
+done
 composer install
 npm install
 php artisan key:generate
