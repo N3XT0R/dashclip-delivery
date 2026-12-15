@@ -39,7 +39,7 @@ return [
                 'bundle' => 'ampel01',
                 'role' => 'F',
                 'submitted_by' => 'Max',
-                'preferred_channel' => '',
+                'preferred_channel' => 'DashboardHeroes',
             ],
         ],
         'download' => 'Beispiel-CSV herunterladen',

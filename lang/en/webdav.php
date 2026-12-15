@@ -39,7 +39,7 @@ return [
                 'bundle' => 'light01',
                 'role' => 'F',
                 'submitted_by' => 'Alex',
-                'preferred_channel' => '',
+                'preferred_channel' => 'DashboardHeroes',
             ],
         ],
         'download' => 'Download example CSV',
