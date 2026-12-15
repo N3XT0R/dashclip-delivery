@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Maintenance**: Updated dependencies improve administration, OAuth compatibility, real-time channel handling, API documentation warnings and development runtime support.</change>
+</feature>
