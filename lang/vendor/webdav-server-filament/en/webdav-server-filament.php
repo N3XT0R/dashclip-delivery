@@ -46,6 +46,14 @@ return [
                 'password_reset' => 'Password reset successfully',
                 'webdav_url_copied' => 'WebDAV URL copied',
             ],
+            'pages' => [
+                'list' => [
+                    'description' => 'Manage your WebDAV accounts here. They let you upload many videos at once without picking each one in the browser. The guide below explains how it works and how the CSV file must be laid out.',
+                ],
+                'create' => [
+                    'description' => 'Create a new WebDAV account here. Use its username and password to connect the network drive and upload your ZIP archives. The guide below walks you through every step and the CSV file layout.',
+                ],
+            ],
         ],
     ],
     'notifications' => [

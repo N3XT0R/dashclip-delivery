@@ -35,6 +35,8 @@ use Filament\Widgets\AccountWidget;
 use Illuminate\Foundation\Vite;
 use N3XT0R\FilamentPassportUi\FilamentPassportUiPlugin;
 use N3XT0R\LaravelWebdavServerFilament\LaravelWebdavServerFilamentPlugin;
+use N3XT0R\LaravelWebdavServerFilament\Resources\UserWebDavAccountResource\Pages\CreateUserWebDavAccount;
+use N3XT0R\LaravelWebdavServerFilament\Resources\UserWebDavAccountResource\Pages\ListUserWebDavAccounts;
 
 class PanelUserPanelProvider extends PanelProvider
 {
@@ -136,6 +138,11 @@ class PanelUserPanelProvider extends PanelProvider
         )
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.components.support'))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn () => view('filament.components.login-register'), scopes: [Login::class])
+            ->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                fn () => view('filament.components.webdav-guide'),
+                scopes: [ListUserWebDavAccounts::class, CreateUserWebDavAccount::class]
+            )
             ->renderHook(
                 PanelsRenderHook::CONTENT_END,
                 function (): ?string {

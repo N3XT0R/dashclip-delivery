@@ -4,17 +4,17 @@
     "name": "bootstrap"
   },
   "resources/css/app.css": {
-    "file": "assets/app-ZA5yiOXN.css",
+    "file": "assets/app-4YMtZ9cv.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-BSCdpyB3.css",
+    "file": "assets/theme-_xdff9F9.css",
     "src": "resources/css/filament/admin/theme.css",
     "isEntry": true
   },
   "resources/css/filament/standard/theme.css": {
-    "file": "assets/theme-C7sMtbHT.css",
+    "file": "assets/theme-B0Bku3Ct.css",
     "src": "resources/css/filament/standard/theme.css",
     "isEntry": true
   },
@@ -24,7 +24,7 @@
     "isEntry": true
   },
   "resources/css/public.css": {
-    "file": "assets/public-DgPgZNXv.css",
+    "file": "assets/public-s2L83gtB.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
