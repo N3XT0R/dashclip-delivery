@@ -7,10 +7,13 @@ namespace App\Jobs;
 use App\DTO\FileInfoDto;
 use App\Events\Video\VideoQueuedForIngest;
 use App\Models\User;
+use App\Notifications\WebDavUploadRejectedNotification;
 use App\Services\Contracts\UnzipServiceInterface;
 use App\Services\CsvService;
+use App\Services\InfoCsvValidationService;
 use App\Services\VideoService;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -39,15 +42,27 @@ final class ProcessWebDavZipJob implements ShouldQueue
      * Extract the uploaded ZIP archive, queue each extracted video file for ingest,
      * and import any accompanying CSV metadata file (same format as info.csv).
      *
+     * An archive whose CSV cannot be imported completely is rejected before extraction:
+     * it is deleted and the uploader is told what is wrong.
+     *
      * @param UnzipServiceInterface $unzip
      * @param VideoService $videoService
      * @param CsvService $csvService
+     * @param InfoCsvValidationService $csvValidation
      */
-    public function handle(UnzipServiceInterface $unzip, VideoService $videoService, CsvService $csvService): void
-    {
+    public function handle(
+        UnzipServiceInterface $unzip,
+        VideoService $videoService,
+        CsvService $csvService,
+        InfoCsvValidationService $csvValidation,
+    ): void {
         $storage = Storage::disk($this->disk);
         $absoluteZip = $storage->path($this->path);
         $absoluteDir = dirname($absoluteZip);
+
+        if ($this->rejectsInvalidCsv($unzip, $csvValidation, $storage, $absoluteZip)) {
+            return;
+        }
 
         $ok = $unzip->extractSingle($absoluteZip, $absoluteDir);
 
@@ -92,5 +107,40 @@ final class ProcessWebDavZipJob implements ShouldQueue
         if ($processedCount === $expectedCount) {
             $storage->delete($this->path);
         }
+    }
+
+    /**
+     * Validate the CSV files inside the archive and reject the archive when any of them is invalid.
+     *
+     * @param UnzipServiceInterface $unzip
+     * @param InfoCsvValidationService $csvValidation
+     * @param Filesystem $storage disk holding the upload folder
+     * @param string $absoluteZip absolute path of the uploaded archive
+     * @return bool true when the archive was rejected
+     */
+    private function rejectsInvalidCsv(
+        UnzipServiceInterface $unzip,
+        InfoCsvValidationService $csvValidation,
+        Filesystem $storage,
+        string $absoluteZip,
+    ): bool {
+        $existingFileNames = array_map('basename', $storage->files(dirname($this->path)));
+        $problems = $csvValidation->validateArchive($unzip->readTopLevelContents($absoluteZip), $existingFileNames);
+
+        if ($problems === []) {
+            return false;
+        }
+
+        $storage->delete($this->path);
+        Log::info('WebDAV ZIP rejected because of an invalid CSV', [
+            'path' => $this->path,
+            'disk' => $this->disk,
+            'problems' => count($problems),
+        ]);
+
+        $user = $this->userId ? User::find($this->userId) : null;
+        $user?->notify(new WebDavUploadRejectedNotification(basename($this->path), $problems));
+
+        return true;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Zip;
 
+use App\DTO\Zip\ZipArchiveContentsDto;
 use App\Exceptions\IO\FileNotFoundException;
 use App\Services\Contracts\UnzipServiceInterface;
 use App\Services\Zip\Dto\UnzipStats;
@@ -30,7 +31,7 @@ readonly class UnzipService implements UnzipServiceInterface
 
         // Collect .zip files (non-recursive by design; adjust if needed)
         $files = $this->fs->files($dir);
-        $zipFiles = array_values(array_filter($files, fn($f) => str_ends_with(strtolower((string)$f), '.zip')));
+        $zipFiles = array_values(array_filter($files, fn ($f) => str_ends_with(strtolower((string)$f), '.zip')));
 
         $extracted = [];
         $failed = [];
@@ -72,6 +73,38 @@ readonly class UnzipService implements UnzipServiceInterface
         }
 
         return false;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function readTopLevelContents(string $absoluteZipPath): ZipArchiveContentsDto
+    {
+        if (!file_exists($absoluteZipPath)) {
+            throw new FileNotFoundException("ZIP not found: {$absoluteZipPath}");
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($absoluteZipPath) !== true) {
+            return new ZipArchiveContentsDto();
+        }
+
+        $fileNames = [];
+        $csvContents = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string)$zip->getNameIndex($i);
+            if (!$this->isSafeZipEntry($name) || preg_match('#[\\\\/]#', $name) === 1) {
+                continue;
+            }
+
+            $fileNames[] = $name;
+            if (preg_match('/\.(csv|txt)$/i', $name) === 1) {
+                $csvContents[$name] = (string)$zip->getFromIndex($i);
+            }
+        }
+        $zip->close();
+
+        return new ZipArchiveContentsDto($fileNames, $csvContents);
     }
 
     /**

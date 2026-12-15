@@ -8,7 +8,7 @@ return [
             'account' => 'Create a WebDAV account (button at the top right of the account overview) and note its username and password.',
             'connect' => 'Connect the account\'s WebDAV URL as a network drive, for example on Windows via "Map network drive", on a Mac in Finder via "Go > Connect to Server" or with an app such as Cyberduck.',
             'zip' => 'Pack your videos together with a CSV file (for example info.csv) into a ZIP archive. The CSV file is optional but lets you describe your clips right away.',
-            'upload' => 'Copy the ZIP archive into the network drive. It is unpacked automatically and the videos appear in your video overview once processed.',
+            'upload' => 'Copy the ZIP archive into the network drive. It is unpacked automatically and the videos appear in your video overview once processed. If the CSV file contains errors, the whole ZIP archive is not taken over and you receive an email listing every error.',
         ],
         'csv' => [
             'heading' => 'CSV file layout',
@@ -44,5 +44,17 @@ return [
         ],
         'download' => 'Download example CSV',
         'example_file' => 'downloads/info-example.csv',
+    ],
+    'csv_errors' => [
+        'in_file' => ':file: :reason',
+        'in_line' => ':file, line :line: :reason',
+        'empty' => 'The file is empty.',
+        'header' => 'The header does not match. The columns :columns are expected in exactly this order.',
+        'too_many_columns' => 'The line has more than :count columns. If the note contains a semicolon, put the note in quotes.',
+        'filename_missing' => 'The file name is missing.',
+        'video_missing' => 'The video ":filename" is not part of the ZIP archive.',
+        'invalid_time' => 'The time ":value" in column :column is invalid. Allowed are MM:SS, H:MM:SS or seconds.',
+        'end_before_start' => 'The end (:end) is not after the start (:start).',
+        'channel_unknown' => 'The channel ":channel" does not exist or is not accepting videos right now.',
     ],
 ];
