@@ -10,8 +10,11 @@ $args = getopt('', ['worker', 'input:', 'output:', 'model:', 'columns:', 'rows:'
 
 // Keep a pipe open to the worker: EOF also arrives when the production timeout kills this CLI.
 if (!isset($args['worker'])) {
-    $worker = proc_open([PHP_BINARY, __FILE__, '--worker', ...array_slice($argv, 1)],
-        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => STDERR], $pipes);
+    $worker = proc_open(
+        [PHP_BINARY, __FILE__, '--worker', ...array_slice($argv, 1)],
+        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => STDERR],
+        $pipes
+    );
     echo stream_get_contents($pipes[1]);
     fclose($pipes[1]);
     fclose($pipes[0]);

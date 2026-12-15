@@ -11,7 +11,6 @@ use Throwable;
 
 class VideoObserver extends BaseObserver
 {
-
     public function forceDeleting(Video|Model $model): bool
     {
         $paths = $model->storedFilePaths();
