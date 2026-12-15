@@ -5,7 +5,7 @@ return [
         'heading' => 'So lädst du Videos per WebDAV hoch',
         'description' => 'WebDAV ist ein Netzlaufwerk: Du verbindest es einmal mit deinem Computer und kopierst dann ZIP-Archive einfach hinein.',
         'steps' => [
-            'account' => 'Lege unten ein WebDAV-Konto an und merke dir Benutzername und Passwort.',
+            'account' => 'Lege ein WebDAV-Konto an (Schaltfläche oben rechts in der Kontenübersicht) und merke dir Benutzername und Passwort.',
             'connect' => 'Verbinde die WebDAV-URL des Kontos als Netzlaufwerk, zum Beispiel unter Windows über "Netzlaufwerk verbinden", am Mac im Finder über "Gehe zu > Mit Server verbinden" oder mit einem Programm wie Cyberduck.',
             'zip' => 'Packe deine Videos zusammen mit einer CSV-Datei (zum Beispiel info.csv) in ein ZIP-Archiv. Die CSV-Datei ist optional, hilft aber, deine Clips gleich richtig zu beschreiben.',
             'upload' => 'Kopiere das ZIP-Archiv in das Netzlaufwerk. Es wird automatisch entpackt und die Videos erscheinen nach der Verarbeitung in deiner Videoübersicht.',

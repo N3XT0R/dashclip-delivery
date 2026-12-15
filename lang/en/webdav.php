@@ -5,7 +5,7 @@ return [
         'heading' => 'How to upload videos via WebDAV',
         'description' => 'WebDAV works like a network drive: connect it to your computer once, then simply copy ZIP archives into it.',
         'steps' => [
-            'account' => 'Create a WebDAV account below and note its username and password.',
+            'account' => 'Create a WebDAV account (button at the top right of the account overview) and note its username and password.',
             'connect' => 'Connect the account\'s WebDAV URL as a network drive, for example on Windows via "Map network drive", on a Mac in Finder via "Go > Connect to Server" or with an app such as Cyberduck.',
             'zip' => 'Pack your videos together with a CSV file (for example info.csv) into a ZIP archive. The CSV file is optional but lets you describe your clips right away.',
             'upload' => 'Copy the ZIP archive into the network drive. It is unpacked automatically and the videos appear in your video overview once processed.',

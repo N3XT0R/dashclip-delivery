@@ -140,8 +140,13 @@ class PanelUserPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn () => view('filament.components.login-register'), scopes: [Login::class])
             ->renderHook(
                 PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
-                fn () => view('filament.components.webdav-guide'),
-                scopes: [ListUserWebDavAccounts::class, CreateUserWebDavAccount::class]
+                fn () => view('filament.components.webdav-guide', ['collapsed' => false]),
+                scopes: [ListUserWebDavAccounts::class]
+            )
+            ->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                fn () => view('filament.components.webdav-guide', ['collapsed' => true]),
+                scopes: [CreateUserWebDavAccount::class]
             )
             ->renderHook(
                 PanelsRenderHook::CONTENT_END,

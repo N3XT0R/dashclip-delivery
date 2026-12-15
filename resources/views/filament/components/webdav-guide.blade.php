@@ -5,6 +5,7 @@
 <x-filament::section
     icon="heroicon-o-information-circle"
     collapsible
+    :collapsed="$collapsed ?? false"
     :heading="__('webdav.guide.heading')"
     :description="__('webdav.guide.description')"
     class="dc-webdav-guide"
