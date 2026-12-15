@@ -88,4 +88,16 @@ return [
         'opt_out_hint' => 'You can turn off this email at any time in your profile under “Notifications per Mail”.',
         'signature' => 'Best regards<br>Your :app team',
     ],
+    'webdav_upload_rejected' => [
+        'subject' => 'Your upload :archive was not taken over',
+        'headline' => 'Upload not taken over',
+        'greeting' => 'Hello :name,',
+        'intro' => 'your ZIP archive ":archive" was not taken over because the CSV file inside contains errors. No videos were created from it.',
+        'problems' => 'This is what we found:',
+        'retry' => 'Please correct the CSV file, pack the ZIP archive again and upload it once more.',
+        'button' => 'Download example CSV',
+        'signature' => 'Kind regards<br>Your :app team',
+        'notification_title' => 'Upload not taken over',
+        'notification_body' => 'The CSV file in **:archive** contains :count error(s). We sent you the details by email.',
+    ],
 ];
