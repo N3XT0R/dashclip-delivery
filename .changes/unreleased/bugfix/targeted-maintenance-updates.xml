@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Administration**: Dependency fixes correct relationship summaries and improve authentication, tenant navigation and search.</change>
+  <change type="fixed">**OAuth**: Dependency fixes preserve access tokens with active refresh tokens during cleanup and improve client identifier validation.</change>
+  <change type="fixed">**Real-time channels**: Empty channel lists return a JSON object, and unsubscribing only checks the connection's own channels.</change>
+  <change type="fixed">**API documentation**: Generation logs non-fatal warnings instead of aborting while still rejecting errors.</change>
+  <change type="changed">**Development environment**: Updated tooling adds optional PHP 8.6 support and falls back to the container user when its user identifier is unset. The application remains on PHP 8.5.</change>
+</feature>
