@@ -9,6 +9,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.13.1] - 2026-12-12
+
+### Changed
+- **Developer workflow**: The CI checks the locked PHP and JavaScript dependencies for known
+  security advisories with composer audit and npm audit.
+- **Developer workflow**: The CI checks the code style of the PHP files changed on a branch with
+  Pint, so style issues show up in every CI run instead of only in a local check.
+- **Previews**: Preview generation uses laravel-ffmpeg 9, which runs FFmpeg through Laravel's
+  Process component instead of PHP-FFMpeg. FFmpeg 9.x is the supported version (the Docker image
+  installs FFmpeg 9.1). FFmpeg 7.1, as shipped by Debian 13, keeps working with
+  FFMPEG_VERIFY_VERSION=false; the CI tests both versions. Switch by pointing FFMPEG_BINARIES and
+  FFPROBE_BINARIES to the same build.
+- **Previews**: The configured FFmpeg arguments are mapped to the new builder: -vf and -af become
+  filters, -preset and -crf the encoder settings, and all other options must be on laravel-ffmpeg's
+  list of supported output options.
+- **Maintenance**: clean:ffmpeg-tmp also removes stale laravel-ffmpeg workspace directories.
+- **Developer workflow**: CodeRabbit reviews every pull request automatically, including drafts and
+  pull requests against 4.x-dev.
+- **Developer workflow**: The release news skill is also available to Codex.
+
+### Fixed
+- **Local Docker setup**: The override template now creates its own network instead of expecting the
+  external Traefik network, so `docker compose up` works on machines without Traefik.
+- **Setup documentation**: The broadcasting variable and service activation commands now match the
+  application configuration and the documented service unit.
+
+### Security
+- **Dependencies**: Updated laravel/framework, guzzlehttp/guzzle, composer/composer,
+  spomky-labs/cbor-php, spomky-labs/pki-framework and web-auth/webauthn-lib to versions that fix the
+  published security advisories reported by `composer audit`.
+- **Dependencies**: Filament is updated to 5.12.4 and Livewire to 4.4.11, which include the current
+  upstream security fixes.
+
 ## [4.13.0] - 2026-11-28
 
 ### Added
