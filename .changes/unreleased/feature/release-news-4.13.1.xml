@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<feature>
-  <change type="changed">**Developer workflow**: The release news skill is also available to Codex and now sets the
-    app version in config/app.php before the tag, so the tagged commit already carries the new
-    version.</change>
-</feature>
