@@ -8,7 +8,7 @@ return [
             'account' => 'Lege ein WebDAV-Konto an (Schaltfläche oben rechts in der Kontenübersicht) und merke dir Benutzername und Passwort.',
             'connect' => 'Verbinde die WebDAV-URL des Kontos als Netzlaufwerk, zum Beispiel unter Windows über "Netzlaufwerk verbinden", am Mac im Finder über "Gehe zu > Mit Server verbinden" oder mit einem Programm wie Cyberduck.',
             'zip' => 'Packe deine Videos zusammen mit einer CSV-Datei (zum Beispiel info.csv) in ein ZIP-Archiv. Die CSV-Datei ist optional, hilft aber, deine Clips gleich richtig zu beschreiben.',
-            'upload' => 'Kopiere das ZIP-Archiv in das Netzlaufwerk. Es wird automatisch entpackt und die Videos erscheinen nach der Verarbeitung in deiner Videoübersicht.',
+            'upload' => 'Kopiere das ZIP-Archiv in das Netzlaufwerk. Es wird automatisch entpackt und die Videos erscheinen nach der Verarbeitung in deiner Videoübersicht. Enthält die CSV-Datei Fehler, wird das ganze ZIP-Archiv nicht übernommen und du bekommst eine E-Mail mit allen Fehlern.',
         ],
         'csv' => [
             'heading' => 'Aufbau der CSV-Datei',
@@ -44,5 +44,17 @@ return [
         ],
         'download' => 'Beispiel-CSV herunterladen',
         'example_file' => 'downloads/info-beispiel.csv',
+    ],
+    'csv_errors' => [
+        'in_file' => ':file: :reason',
+        'in_line' => ':file, Zeile :line: :reason',
+        'empty' => 'Die Datei ist leer.',
+        'header' => 'Die Überschrift passt nicht. Erwartet werden die Spalten :columns in genau dieser Reihenfolge.',
+        'too_many_columns' => 'Die Zeile hat mehr als :count Spalten. Steht ein Semikolon in der Anmerkung, setze die Anmerkung in Anführungszeichen.',
+        'filename_missing' => 'Der Dateiname fehlt.',
+        'video_missing' => 'Das Video ":filename" ist nicht im ZIP-Archiv enthalten.',
+        'invalid_time' => 'Die Zeitangabe ":value" in der Spalte :column ist ungültig. Erlaubt sind MM:SS, H:MM:SS oder Sekunden.',
+        'end_before_start' => 'Das Ende (:end) liegt nicht nach dem Beginn (:start).',
+        'channel_unknown' => 'Den Kanal ":channel" gibt es nicht oder er nimmt gerade keine Videos an.',
     ],
 ];
