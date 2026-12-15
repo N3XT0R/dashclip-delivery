@@ -48,10 +48,10 @@ return [
             ],
             'pages' => [
                 'list' => [
-                    'description' => 'Hier verwaltest du deine WebDAV-Konten. Über WebDAV kannst du ZIP-Archive mit Videos hochladen, die anschließend automatisch als Massenupload verarbeitet werden.',
+                    'description' => 'Hier verwaltest du deine WebDAV-Konten. Damit lädst du viele Videos auf einmal hoch, ohne sie einzeln im Browser auszuwählen. Wie das geht und wie die CSV-Datei aufgebaut sein muss, steht in der Anleitung unten.',
                 ],
                 'create' => [
-                    'description' => 'Lege hier ein neues WebDAV-Konto an, um ZIP-Archive mit Videos per WebDAV-Client hochzuladen. Die Archive werden automatisch als Massenupload verarbeitet.',
+                    'description' => 'Lege hier ein neues WebDAV-Konto an. Mit Benutzername und Passwort verbindest du danach das Netzlaufwerk und lädst deine ZIP-Archive hoch. Die Anleitung unten erklärt alle Schritte und den Aufbau der CSV-Datei.',
                 ],
             ],
         ],
