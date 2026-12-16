@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Integration\Filament\Admin\Resources;
+namespace Tests\Feature\Filament\Admin\Resources;
 
 use App\Constants\Config\CensorConfigEntry;
 use App\Filament\Admin\Resources\Configs\Pages\ListConfigs;

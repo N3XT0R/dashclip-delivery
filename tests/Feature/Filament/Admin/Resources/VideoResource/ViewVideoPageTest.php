@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Integration\Filament\Admin\Resources\VideoResource;
+namespace Tests\Feature\Filament\Admin\Resources\VideoResource;
 
 use App\Enum\Guard\GuardEnum;
 use App\Filament\Admin\Resources\Videos\Pages\ViewVideo;
@@ -13,7 +13,7 @@ use Livewire\Livewire;
 use Tests\DatabaseTestCase;
 
 /**
- * Integration tests for Filament v4 ViewVideo page.
+ * Feature tests for Filament v4 ViewVideo page.
  *
  * Verifies:
  *  - View page renders correctly for SuperAdmins

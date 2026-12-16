@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Integration\Filament\Standard\Resources\VideoResource;
+namespace Tests\Feature\Filament\Standard\Resources\VideoResource;
 
 use App\Enum\Guard\GuardEnum;
 use App\Enum\PanelEnum;
@@ -35,7 +35,7 @@ final class VideoActionsTest extends DatabaseTestCase
             ->admin(GuardEnum::STANDARD)
             ->create();
 
-        $this->tenant = app(TeamRepository::class)->getDefaultTeamForUser($this->user);
+        $this->tenant = $this->app->make(TeamRepository::class)->getDefaultTeamForUser($this->user);
 
         Filament::setCurrentPanel(PanelEnum::STANDARD->value);
         Filament::setTenant($this->tenant, true);
