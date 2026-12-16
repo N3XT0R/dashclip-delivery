@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Integration\Filament;
+namespace Tests\Feature\Filament;
 
 use App\Filament\Admin\Resources\Assignments\Pages\ViewAssignment;
 use App\Models\Assignment;
