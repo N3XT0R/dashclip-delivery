@@ -17,7 +17,6 @@ use Webklex\PHPIMAP\Message;
 
 class ReplyHandlerTest extends DatabaseTestCase
 {
-
     protected ReplyHandler $replyHandler;
 
 
@@ -59,7 +58,7 @@ class ReplyHandlerTest extends DatabaseTestCase
             'status' => MailStatus::Sent,
         ]);
 
-        $from = new class('customer@example.com') {
+        $from = new class ('customer@example.com') {
             public function __construct(public string $mail)
             {
             }
@@ -84,7 +83,7 @@ class ReplyHandlerTest extends DatabaseTestCase
 
         $log->refresh();
 
-        Mail::assertQueued(NoReplyFAQMail::class, fn($mail) => true);
+        Mail::assertQueued(NoReplyFAQMail::class, fn ($mail) => true);
 
         $this->assertSame(MailStatus::Replied, $log->status);
         $this->assertNotNull($log->replied_at);
@@ -94,7 +93,7 @@ class ReplyHandlerTest extends DatabaseTestCase
     {
         Mail::fake();
 
-        $from = new class('customer@example.com') {
+        $from = new class ('customer@example.com') {
             public function __construct(public string $mail)
             {
             }
@@ -130,7 +129,7 @@ class ReplyHandlerTest extends DatabaseTestCase
             'status' => MailStatus::Replied,
         ]);
 
-        $from = new class('customer@example.com') {
+        $from = new class ('customer@example.com') {
             public function __construct(public string $mail)
             {
             }
