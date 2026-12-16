@@ -49,14 +49,18 @@ final class OfferExportVersionService
     {
         $manifest = $export->getAttribute('video_versions');
         if ($manifest === null) {
-            throw new StaleOfferExportException('The offer export no longer matches the current video revisions.');
+            throw new StaleOfferExportException(
+                'The offer export no longer matches the current video revisions.'
+            );
         }
         /** @var array<int|string, int> $versions */
         $versions = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
 
         if ($packedVideoIds !== null) {
             if (array_diff($packedVideoIds, array_keys($versions)) !== []) {
-                throw new StaleOfferExportException('The offer export no longer matches the current video revisions.');
+                throw new StaleOfferExportException(
+                    'The offer export no longer matches the current video revisions.'
+                );
             }
             $versions = array_intersect_key($versions, array_fill_keys($packedVideoIds, true));
         }
@@ -65,11 +69,15 @@ final class OfferExportVersionService
             $videos = Video::withTrashed()->whereIn('id', array_keys($versions))
                 ->orderBy('id')->lockForUpdate()->get();
             if ($videos->count() !== count($versions)) {
-                throw new StaleOfferExportException('The offer export no longer matches the current video revisions.');
+                throw new StaleOfferExportException(
+                    'The offer export no longer matches the current video revisions.'
+                );
             }
             foreach ($videos as $video) {
                 if ((int) $video->delivery_revision !== $versions[$video->getKey()]) {
-                    throw new StaleOfferExportException('The offer export no longer matches the current video revisions.');
+                    throw new StaleOfferExportException(
+                        'The offer export no longer matches the current video revisions.'
+                    );
                 }
             }
 
