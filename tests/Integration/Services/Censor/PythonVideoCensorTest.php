@@ -10,6 +10,7 @@ use App\Services\Censor\CensorHintService;
 use App\Services\Censor\PythonVideoCensorService;
 use App\Services\Censor\VideoCensorInterface;
 use App\Services\Contracts\ConfigServiceInterface;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Tests\DatabaseTestCase;
@@ -69,6 +70,29 @@ final class PythonVideoCensorTest extends DatabaseTestCase
         self::assertGreaterThan(0, $state['frames']);
         self::assertFileDoesNotExist($target.'.processing.mp4');
         self::assertFileDoesNotExist($target.'.progress');
+    }
+
+    public function testProcessingFailureLogsOnlyTheTechnicalExitCode(): void
+    {
+        $this->censorProcess->disk->put('private-upload.mp4', 'invalid media');
+        Log::spy();
+
+        try {
+            $this->app->make(VideoCensorInterface::class)->censor(
+                $this->censorProcess->disk->path('private-upload.mp4'),
+                $this->censorProcess->disk->path('output.mp4'),
+            );
+            self::fail('Invalid media must fail processing.');
+        } catch (VideoCensorException $exception) {
+            self::assertSame('The video could not be blurred.', $exception->getMessage());
+        }
+
+        Log::shouldHaveReceived('warning')->once()->withArgs(
+            static fn (string $message, array $context): bool => $message === 'Blurring a video failed'
+                && array_keys($context) === ['exit_code']
+                && is_int($context['exit_code'])
+                && $context['exit_code'] !== 0,
+        );
     }
 
     public function testNothingRunsWhileTheBlurringIsSwitchedOff(): void

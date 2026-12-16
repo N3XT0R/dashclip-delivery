@@ -45,10 +45,6 @@ class Team extends Model
     }
 
     /**
-     * The channels assigned to this team.
-     * @return BelongsToMany<Channel>
-     */
-    /**
      * The settings this team keeps for itself.
      * @return HasMany<TeamSetting>
      */
@@ -57,6 +53,10 @@ class Team extends Model
         return $this->hasMany(TeamSetting::class);
     }
 
+    /**
+     * The channels assigned to this team.
+     * @return BelongsToMany<Channel>
+     */
     public function assignedChannels(): BelongsToMany
     {
         return $this->belongsToMany(Channel::class)

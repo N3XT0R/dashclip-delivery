@@ -64,9 +64,7 @@ readonly class PythonVideoCensorService implements VideoCensorInterface
 
         if (!$process->isSuccessful()) {
             Log::warning('Blurring a video failed', [
-                'source' => $sourcePath,
                 'exit_code' => $process->getExitCode(),
-                'error' => $process->getErrorOutput(),
             ]);
 
             throw new VideoCensorException('The video could not be blurred.');

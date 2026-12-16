@@ -5,4 +5,5 @@
   <change type="changed">**Number plates**: Processing services and result values follow the application naming conventions; refused version switches belong to the video exception hierarchy.</change>
   <change type="changed">**Media tests**: Process-contract tests transform real video with FFmpeg, verify changed decoded frames and supervise timed-out media workers. This does not validate ONNX detection.</change>
   <change type="fixed">**Video delivery**: Switching versions updates the displayed file size with the delivered file and preserves the current version if its replacement size cannot be read.</change>
+    <change type="fixed">**Video processing**: Failure logs retain technical exit codes without copying media paths or process output.</change>
 </feature>
