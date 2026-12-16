@@ -21,6 +21,7 @@ final class WebDavAccountGuideTest extends DatabaseTestCase
             ->assertSee('So lädst du Videos per WebDAV hoch')
             ->assertSee('preferred_channel')
             ->assertSee(asset('downloads/info-beispiel.csv'))
+            ->assertSee('download="info-beispiel.csv"', false)
             ->assertSee('Beispiel-CSV herunterladen');
     }
 
@@ -31,6 +32,7 @@ final class WebDavAccountGuideTest extends DatabaseTestCase
         $this->get(UserWebDavAccountResource::getUrl('create'))->assertOk()
             ->assertSee('How to upload videos via WebDAV')
             ->assertSee(asset('downloads/info-example.csv'))
+            ->assertSee('download="info-example.csv"', false)
             ->assertSee('Download example CSV');
     }
 
