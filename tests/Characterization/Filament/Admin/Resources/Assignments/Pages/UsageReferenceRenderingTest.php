@@ -37,7 +37,7 @@ final class UsageReferenceRenderingTest extends DatabaseTestCase
             '//div[@*[name()="wire:partial"]="schema-component::infolist.usage_reference"]/div/div',
         );
         $this->assertCount(1, $evidence);
-        $markup = $document->saveHTML($evidence->item(0));
+        $markup = $document->saveXML($evidence->item(0));
         $markup = preg_replace('/<!--.*?-->/s', '', $markup);
         $markup = preg_replace(['/>(\s+)/u', '/(\s+)</u'], ['>', '<'], $markup);
 
@@ -59,7 +59,7 @@ final class UsageReferenceRenderingTest extends DatabaseTestCase
             '<script>alert(1)</script>',
             'https://example.com/?q="x"',
             '<div><p>&lt;script&gt;alert(1)&lt;/script&gt;</p>'
-                .'<a href="https://example.com/?q=%22x%22"'
+                .'<a href="https://example.com/?q=&quot;x&quot;"'
                 .' target="_blank" rel="noopener noreferrer">Video URL</a></div>',
         ];
     }
