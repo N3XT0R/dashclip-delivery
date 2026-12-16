@@ -62,7 +62,7 @@ the database, with its own access control and retention, and may reference the r
 
 | Location | Content | Follow-up |
 |----------|---------|-----------|
-| `app/Services/Mail/Scanner/Handlers/ReplyHandler.php` (auto-reply) | Email address of the sender in message and context | Log the domain or a fingerprint instead, in its own pull request |
+| - | - | - |
 
 ## Rules
 
