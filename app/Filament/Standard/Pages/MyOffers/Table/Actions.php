@@ -19,6 +19,11 @@ use Illuminate\Database\Eloquent\Builder;
 
 final readonly class Actions
 {
+    /**
+     * Tabs on which an offer can still be returned or its note changed.
+     */
+    private const array OFFER_CHANGE_TABS = ['available', 'downloaded'];
+
     public function __construct(private AssignmentService $assignmentService)
     {
     }
@@ -108,22 +113,7 @@ final readonly class Actions
             ->requiresConfirmation()
             ->label(__('my_offers.table.actions.return_offer'))
             ->color('danger')
-            ->visible(function (?Assignment $record) use ($page): bool {
-                $tabs = ['available', 'downloaded'];
-                if ($record === null) {
-                    return false;
-                }
-
-                if ($record->videoWithTrashed?->trashed()) {
-                    return false;
-                }
-
-                if (!in_array($page->activeTab, $tabs, true)) {
-                    return false;
-                }
-
-                return $this->assignmentService->canReturnAssignment($record);
-            })
+            ->visible(fn (?Assignment $record): bool => $this->canChangeOffer($page, $record))
             ->action(function (Assignment $record) use ($page) {
                 $this->assignmentService->returnAssignment($record, auth()->user());
                 $page->resetTable();
@@ -135,22 +125,7 @@ final readonly class Actions
         return Action::make('submit')
             ->label(__('common.save'))
             ->color('primary')
-            ->visible(function (?Assignment $record) use ($page): bool {
-                $tabs = ['available', 'downloaded'];
-                if ($record === null) {
-                    return false;
-                }
-
-                if ($record->videoWithTrashed?->trashed()) {
-                    return false;
-                }
-
-                if (!in_array($page->activeTab, $tabs, true)) {
-                    return false;
-                }
-
-                return $this->assignmentService->canReturnAssignment($record);
-            })
+            ->visible(fn (?Assignment $record): bool => $this->canChangeOffer($page, $record))
             ->action(function (Assignment $record) use ($page): void {
                 app(UpdateAssignmentNote::class)->handle($record, $page->note, auth()->user());
                 Notification::make()
@@ -158,5 +133,26 @@ final readonly class Actions
                     ->success()
                     ->send();
             });
+    }
+
+    /**
+     * Whether an offer may still be returned or its note changed on the current tab.
+     *
+     * @param MyOffers $page The page whose active tab decides.
+     * @param Assignment|null $record The offer of the table row or modal, if any.
+     *
+     * @return bool True for a returnable offer of a video that still exists, on the available or downloaded tab.
+     */
+    private function canChangeOffer(MyOffers $page, ?Assignment $record): bool
+    {
+        if ($record === null || $record->videoWithTrashed?->trashed()) {
+            return false;
+        }
+
+        if (!in_array($page->activeTab, self::OFFER_CHANGE_TABS, true)) {
+            return false;
+        }
+
+        return $this->assignmentService->canReturnAssignment($record);
     }
 }
