@@ -370,11 +370,8 @@ class VideoRepository
     public function channelsThatDownloaded(Video $video): Collection
     {
         return Channel::query()
-            ->whereHas('assignments', static function (Builder $query) use ($video): void {
-                $query->where('video_id', $video->getKey())
-                    ->whereHas('downloads');
-            })
-            ->with(['channelUsers' => static fn ($relation) => $relation->wherePivot('is_user_verified', true)])
+            ->downloadedVideo($video)
+            ->withVerifiedUsers()
             ->get();
     }
 
