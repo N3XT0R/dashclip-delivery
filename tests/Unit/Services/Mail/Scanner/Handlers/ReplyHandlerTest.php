@@ -17,7 +17,6 @@ use Webklex\PHPIMAP\Message;
 
 class ReplyHandlerTest extends DatabaseTestCase
 {
-
     protected ReplyHandler $replyHandler;
 
 
@@ -59,7 +58,7 @@ class ReplyHandlerTest extends DatabaseTestCase
             'status' => MailStatus::Sent,
         ]);
 
-        $from = new class('customer@example.com') {
+        $from = new class ('customer@example.com') {
             public function __construct(public string $mail)
             {
             }
@@ -78,13 +77,13 @@ class ReplyHandlerTest extends DatabaseTestCase
 
         Log::shouldReceive('info')
             ->once()
-            ->with('Auto-reply sent to customer@example.com', ['to' => 'customer@example.com']);
+            ->with('Auto-reply sent', ['mail_log_id' => $log->getKey()]);
 
         $this->replyHandler->handle($message);
 
         $log->refresh();
 
-        Mail::assertQueued(NoReplyFAQMail::class, fn($mail) => true);
+        Mail::assertQueued(NoReplyFAQMail::class, fn ($mail) => true);
 
         $this->assertSame(MailStatus::Replied, $log->status);
         $this->assertNotNull($log->replied_at);
@@ -94,7 +93,7 @@ class ReplyHandlerTest extends DatabaseTestCase
     {
         Mail::fake();
 
-        $from = new class('customer@example.com') {
+        $from = new class ('customer@example.com') {
             public function __construct(public string $mail)
             {
             }
@@ -130,7 +129,7 @@ class ReplyHandlerTest extends DatabaseTestCase
             'status' => MailStatus::Replied,
         ]);
 
-        $from = new class('customer@example.com') {
+        $from = new class ('customer@example.com') {
             public function __construct(public string $mail)
             {
             }
@@ -153,5 +152,54 @@ class ReplyHandlerTest extends DatabaseTestCase
 
         Mail::assertNothingQueued();
         $this->assertSame(1, MailLog::count());
+    }
+
+    public function testHandleMarksAutomaticRepliesAsSeenWithoutAnswering(): void
+    {
+        Mail::fake();
+
+        $messageId = Mockery::mock();
+        $messageId->shouldReceive('toString')->andReturn('<auto-reply@example.com>');
+
+        $headers = Mockery::mock(Header::class);
+        $headers->shouldReceive('has')->with('Auto-Submitted')->andReturn(true);
+
+        $message = Mockery::mock(Message::class);
+        $message->shouldReceive('getHeader')->andReturn($headers);
+        $message->shouldReceive('getMessageId')->andReturn($messageId);
+        $message->shouldReceive('setFlag')->once()->with('Seen');
+
+        Log::shouldReceive('info')->once()->with('Message <auto-reply@example.com> was ignored');
+
+        $this->replyHandler->handle($message);
+
+        Mail::assertNothingQueued();
+    }
+
+    public function testHandleDoesNothingWhenInReplyToIsEmpty(): void
+    {
+        Mail::fake();
+
+        $inReplyTo = Mockery::mock();
+        $inReplyTo->shouldReceive('toString')->andReturn('');
+
+        $headers = Mockery::mock(Header::class);
+        $headers->shouldReceive('has')->with('Auto-Submitted')->andReturn(false);
+
+        $message = Mockery::mock(Message::class);
+        $message->shouldReceive('getHeader')->andReturn($headers);
+        $message->shouldReceive('getInReplyTo')->andReturn($inReplyTo);
+        $message->shouldReceive('getFrom')->andReturn([]);
+
+        Log::shouldReceive('info')->never();
+
+        $this->replyHandler->handle($message);
+
+        Mail::assertNothingQueued();
+    }
+
+    public function testProcessedRepliesAreMovedToTheRepliesFolder(): void
+    {
+        $this->assertSame('Processed/Replies', $this->replyHandler->getMoveToFolderPath());
     }
 }

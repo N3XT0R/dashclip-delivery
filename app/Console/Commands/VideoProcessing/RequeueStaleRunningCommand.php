@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\VideoProcessing;
 
 use App\Enum\ProcessingStatusEnum;
-use App\Repository\VideoRepository;
-use Illuminate\Support\LazyCollection;
+use App\ValueObjects\StaleVideoRequeueRuleValueObject;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(
@@ -15,19 +14,14 @@ use Symfony\Component\Console\Attribute\AsCommand;
 Requeue videos that have been in the running state for too long (potentially stuck), and are likely to be stale
 DESCRIPTION,
 )]
-class RequeueStaleRunningCommand extends AbstractRequeueVideosCommand
+class RequeueStaleRunningCommand extends AbstractRequeueStaleVideosCommand
 {
-    protected function getVideos(VideoRepository $videoRepository): LazyCollection
+    protected function getRequeueRule(): StaleVideoRequeueRuleValueObject
     {
-        return $videoRepository->getLazyForRequeue(
-            now()->subHours(2),
-            ProcessingStatusEnum::Running,
-            chunkSize: 50,
+        return new StaleVideoRequeueRuleValueObject(
+            status: ProcessingStatusEnum::Running,
+            staleAfterMinutes: 120,
+            errorLogMessage: 'Error requeuing stale running videos',
         );
-    }
-
-    protected function getErrorLogMessage(): string
-    {
-        return 'Error requeuing stale running videos';
     }
 }

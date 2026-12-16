@@ -7,6 +7,7 @@ Diese Anleitung beschreibt die Installation der Anwendung und die Einrichtung de
 - nginx oder anderen Webserver
 - PHP-fpm ≥ 8.4 und Composer
 - Node.js & npm
+- FFmpeg und FFprobe 9.x für die Vorschauerzeugung (siehe [FFmpeg](#ffmpeg))
 - Datenbank (z. B. MySQL/MariaDB oder SQLite)
 - Git
 
@@ -57,6 +58,40 @@ XSendFilePath /var/www/<domain>/htdocs/current/public/storage/previews
    ```bash
    php artisan make:filament-user
    ```
+
+## FFmpeg
+
+Die Vorschauerzeugung nutzt laravel-ffmpeg 9. Das Paket prüft vor jedem Aufruf die Version und verlangt
+FFmpeg und FFprobe 9.0 oder neuer in derselben Version. Debian 13 liefert FFmpeg 7.1. Dafür gibt es zwei Wege:
+
+- **FFmpeg 9 installieren (unterstützt):** einen statischen Build entpacken, zum Beispiel nach `/opt/ffmpeg`,
+  und in der `.env` beide Pfade darauf setzen:
+
+  ```dotenv
+  FFMPEG_BINARIES=/opt/ffmpeg/bin/ffmpeg
+  FFPROBE_BINARIES=/opt/ffmpeg/bin/ffprobe
+  ```
+
+- **FFmpeg 7.1 aus Debian weiter nutzen:** die Versionsprüfung abschalten. Die CI testet diese Kombination mit,
+  vom Paket selbst ist sie nicht unterstützt.
+
+  ```dotenv
+  FFMPEG_VERIFY_VERSION=false
+  ```
+
+Ohne einen der beiden Wege schlägt jede Vorschau mit
+`FFmpeg 9.0 or later is required, but the configured binary reports version [7.1…]` fehl.
+Das betrifft auch bestehende Installationen beim Update auf eine Version mit laravel-ffmpeg 9.
+Nach einer Änderung an der `.env` die Konfiguration neu cachen und Horizon neu starten. Die Vorschauen entstehen
+im Ingest-Job, und laufende Horizon-Worker behalten die alte Konfiguration, bis sie neu starten:
+
+```bash
+php artisan config:cache
+php artisan horizon:terminate
+```
+
+Ob die Einstellung greift, zeigt `php artisan ffmpeg:doctor`. Videos, deren Ingest fehlgeschlagen ist,
+stellt `php artisan video-processing:requeue-failed` erneut in die Queue.
 
 ## Reverb einrichten
 

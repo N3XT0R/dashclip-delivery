@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**WebDAV uploads**: A ZIP archive whose CSV file cannot be imported completely is no longer taken over in part. Nothing of it is imported, and the uploader receives an email and an in-app message listing every invalid line and why.</change>
+</feature>

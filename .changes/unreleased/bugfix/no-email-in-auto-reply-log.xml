@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="security">**Mail handling**: Automatic answers to replies no longer write the sender's email address into the application log.</change>
+</feature>
