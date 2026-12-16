@@ -16,7 +16,8 @@ final class CensorConfigRollbackTest extends DatabaseTestCase
     #[DataProvider('rollbacks')]
     public function testRollbackRemovesOnlyItsSettingsAndIsRepeatable(string $migration, ?string $key): void
     {
-        $unrelated = Config::factory()->withKey('unrelated_rollback')->withValue('keep')->create();
+        $unrelated = Config::factory()->withKey('unrelated_rollback')->withValue('keep')
+            ->create(['cast_type' => 'string']);
         $before = Config::query()->where('key', '!=', $key ?? '')
             ->whereNotIn('key', $key === null ? array_keys(CensorConfigEntry::RULES) : [])
             ->orderBy('id')->get()->toArray();
