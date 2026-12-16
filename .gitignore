@@ -37,3 +37,6 @@ coverage/
 
 # Python bytecode cache from the video censoring script
 __pycache__/
+
+# Temporary worktrees of the sync-open-prs skill (inside the container mount)
+/.worktrees/
