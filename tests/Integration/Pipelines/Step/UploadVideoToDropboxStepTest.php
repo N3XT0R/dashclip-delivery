@@ -86,7 +86,12 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
         Storage::fake('local');
         $video = Video::factory()->create(['disk' => 'local', 'path' => 'source.mp4']);
         Storage::disk('local')->put($video->path, 'original');
-        $this->app->make(ConfigServiceInterface::class)->set(DefaultConfigEntry::DEFAULT_FILE_SYSTEM, 'hetzner', 'default', 'string');
+        $this->app->make(ConfigServiceInterface::class)->set(
+            DefaultConfigEntry::DEFAULT_FILE_SYSTEM,
+            'hetzner',
+            'default',
+            'string'
+        );
 
         try {
             $this->app->make(UploadVideoToDropboxStep::class)->handle(new IngestContext($video));
@@ -107,7 +112,12 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
     {
         foreach (['dropbox', 'hetzner'] as $disk) {
             $this->configService = Mockery::mock(ConfigServiceInterface::class);
-            $step = new UploadVideoToDropboxStep($this->uploadService, $this->configService, $this->videoRepository, new StorageDiskService());
+            $step = new UploadVideoToDropboxStep(
+                $this->uploadService,
+                $this->configService,
+                $this->videoRepository,
+                new StorageDiskService()
+            );
             $this->target($disk);
 
             self::assertTrue($step->isApplicable($this->createContext()), $disk.' is a valid target.');
@@ -118,7 +128,12 @@ final class UploadVideoToDropboxStepTest extends DatabaseTestCase
     {
         foreach (['local', 'videos', 'unknown'] as $disk) {
             $this->configService = Mockery::mock(ConfigServiceInterface::class);
-            $step = new UploadVideoToDropboxStep($this->uploadService, $this->configService, $this->videoRepository, new StorageDiskService());
+            $step = new UploadVideoToDropboxStep(
+                $this->uploadService,
+                $this->configService,
+                $this->videoRepository,
+                new StorageDiskService()
+            );
             $this->target($disk);
 
             self::assertFalse($step->isApplicable($this->createContext()), $disk.' must not move the video.');

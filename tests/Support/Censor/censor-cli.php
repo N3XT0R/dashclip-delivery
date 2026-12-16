@@ -6,7 +6,19 @@ use Symfony\Component\Process\Process;
 
 require dirname(__DIR__, 3).'/vendor/autoload.php';
 
-$args = getopt('', ['worker', 'input:', 'output:', 'model:', 'columns:', 'rows:', 'frame-step:', 'confidence:', 'margin:', 'threads:']);
+$args = getopt(
+    '',
+    ['worker',
+     'input:',
+     'output:',
+     'model:',
+     'columns:',
+     'rows:',
+     'frame-step:',
+     'confidence:',
+     'margin:',
+     'threads:']
+);
 
 // Keep a pipe open to the worker: EOF also arrives when the production timeout kills this CLI.
 if (!isset($args['worker'])) {
@@ -41,7 +53,16 @@ function runWorker(array $args): int
     if ($mode === 'timeout') {
         array_push($command, '-stream_loop', '-1');
     }
-    array_push($command, '-i', $args['input'], '-an', '-vf', $mode === 'timeout' ? 'scale=1920:1080,boxblur=10:2' : 'boxblur=10:2', '-threads', '1');
+    array_push(
+        $command,
+        '-i',
+        $args['input'],
+        '-an',
+        '-vf',
+        $mode === 'timeout' ? 'scale=1920:1080,boxblur=10:2' : 'boxblur=10:2',
+        '-threads',
+        '1'
+    );
     if ($mode === 'timeout') {
         // Emit frames immediately instead of buffering the encoder's lookahead until after the timeout.
         array_push($command, '-t', '3600', '-preset', 'ultrafast', '-tune', 'zerolatency');

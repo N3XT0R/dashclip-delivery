@@ -86,23 +86,36 @@ class BuildOfferExportZipJob implements ShouldQueue
 
         try {
             if ($channel !== null && $items->isNotEmpty()) {
-                $packed = $zips->buildArchive(Storage::disk('local')->path($temporary), $channel, $items, $this->jobId());
-                $published = $versions->whileCurrent($this->export, function () use ($files, $packed, $temporary): bool {
-                    $stream = Storage::disk('local')->readStream($temporary);
-                    try {
-                        $written = $this->export->getFileDisk()->put($files->zipPath($this->export), $stream, ['visibility' => 'private']);
-                    } finally {
-                        if (is_resource($stream)) {
-                            fclose($stream);
+                $packed = $zips->buildArchive(
+                    Storage::disk('local')->path($temporary),
+                    $channel,
+                    $items,
+                    $this->jobId()
+                );
+                $published = $versions->whileCurrent(
+                    $this->export,
+                    function () use ($files, $packed, $temporary): bool {
+                        $stream = Storage::disk('local')->readStream($temporary);
+                        try {
+                            $written = $this->export->getFileDisk()->put(
+                                $files->zipPath($this->export),
+                                $stream,
+                                ['visibility' => 'private']
+                            );
+                        } finally {
+                            if (is_resource($stream)) {
+                                fclose($stream);
+                            }
                         }
-                    }
-                    if (!$written) {
-                        throw new ZipBuildException('Cannot publish the prepared ZIP archive.');
-                    }
-                    $files->writePackedIds($this->export, $packed->modelKeys());
+                        if (!$written) {
+                            throw new ZipBuildException('Cannot publish the prepared ZIP archive.');
+                        }
+                        $files->writePackedIds($this->export, $packed->modelKeys());
 
-                    return true;
-                }, $packed->pluck('video_id')->unique()->values()->all());
+                        return true;
+                    },
+                    $packed->pluck('video_id')->unique()->values()->all()
+                );
                 if ($published === false) {
                     $packed = collect();
                 }

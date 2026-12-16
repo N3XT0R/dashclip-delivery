@@ -49,7 +49,12 @@ final class OfferExportDownloadControllerTest extends DatabaseTestCase
 
     private function url(Export $export): string
     {
-        return URL::signedRoute('offers.exports.download', ['exportId' => $export->getKey(), 'authGuard' => GuardEnum::STANDARD->value], absolute: false);
+        return URL::signedRoute(
+            'offers.exports.download',
+            ['exportId' => $export->getKey(),
+             'authGuard' => GuardEnum::STANDARD->value],
+            absolute: false
+        );
     }
 
     public function testOwnerReceivesTheZipAndOnlyPackedOffersAreMarkedDownloaded(): void
@@ -59,14 +64,14 @@ final class OfferExportDownloadControllerTest extends DatabaseTestCase
         $export = $this->export();
         $files = $this->app->make(OfferExportFileService::class);
         Storage::disk('local')->put($files->zipPath($export), 'zip-bytes');
-        $files->writePackedIds($export, [$packed->id]);
+        $files->writePackedIds($export, [$packed->getKey()]);
         $this->app->make(\App\Services\OfferExportVersionService::class)->capture($export, collect([$packed]));
 
         $response = $this->actingAs($this->owner, GuardEnum::STANDARD->value)->get($this->url($export))->assertOk();
 
         $this->assertSame('attachment; filename=videos_test.zip', $response->headers->get('content-disposition'));
-        $this->assertDatabaseHas('assignments', ['id' => $packed->id, 'status' => 'picked_up']);
-        $this->assertDatabaseHas('assignments', ['id' => $skipped->id, 'status' => 'notified']);
+        $this->assertDatabaseHas('assignments', ['id' => $packed->getKey(), 'status' => 'picked_up']);
+        $this->assertDatabaseHas('assignments', ['id' => $skipped->getKey(), 'status' => 'notified']);
         $this->actingAs($this->owner, GuardEnum::STANDARD->value)->get($this->url($export))->assertOk();
     }
 
@@ -83,7 +88,7 @@ final class OfferExportDownloadControllerTest extends DatabaseTestCase
         $export = $this->export();
         $files = $this->app->make(OfferExportFileService::class);
         Storage::disk('local')->put($files->zipPath($export), 'old-archive');
-        $files->writePackedIds($export, [$offer->id]);
+        $files->writePackedIds($export, [$offer->getKey()]);
         $this->app->make(\App\Services\OfferExportVersionService::class)->capture($export, collect([$offer]));
         $url = $this->url($export);
         $this->actingAs($this->owner, GuardEnum::STANDARD->value)->get($url)->assertOk();
@@ -99,7 +104,12 @@ final class OfferExportDownloadControllerTest extends DatabaseTestCase
     {
         config()->set('auth.guards.extra-session', ['driver' => 'session', 'provider' => 'users']);
         $export = $this->export();
-        $url = URL::signedRoute('offers.exports.download', ['exportId' => $export->id, 'authGuard' => 'extra-session'], absolute: false);
+        $url = URL::signedRoute(
+            'offers.exports.download',
+            ['exportId' => $export->getKey(),
+             'authGuard' => 'extra-session'],
+            absolute: false
+        );
 
         $this->get($url)->assertUnauthorized();
     }
@@ -115,7 +125,7 @@ final class OfferExportDownloadControllerTest extends DatabaseTestCase
         $this->actingAs(User::factory()->standard()->create(), GuardEnum::STANDARD->value)
             ->get($this->url($export))->assertForbidden();
         $this->actingAs($this->owner, GuardEnum::STANDARD->value)
-            ->get('/offers/exports/'.$export->id.'/download?authGuard=standard')->assertForbidden();
+            ->get('/offers/exports/'.$export->getKey().'/download?authGuard=standard')->assertForbidden();
     }
 
     public function testExpiredDownloadsExplainThemselvesInsteadOfShowingAnError(): void

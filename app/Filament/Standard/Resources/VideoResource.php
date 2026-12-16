@@ -128,7 +128,9 @@ class VideoResource extends Resource
                                     ->translateLabel()
                                     ->badge()
                                     ->state(fn (Video $record) => self::determineStatusLabel($record))
-                                    ->color(fn (Video $record) => self::statusColor(self::determineStatusLabel($record)))
+                                    ->color(fn (Video $record) => self::statusColor(
+                                        self::determineStatusLabel($record),
+                                    ))
                                     ->icon(fn (Video $record) => self::statusIcon(self::determineStatusLabel($record))),
 
                                 TextEntry::make('available_assignments_count')
@@ -233,7 +235,9 @@ class VideoResource extends Resource
                     ->label(__('filament.video_resource.view.fields.status'))
                     ->badge()
                     ->state(fn (Video $record) => self::determineStatusLabel($record))
-                    ->color(fn (Video $record) => self::statusColor(self::determineStatusLabel($record)))
+                    ->color(fn (Video $record) => self::statusColor(
+                        self::determineStatusLabel($record),
+                    ))
                     ->icon(fn (Video $record) => self::statusIcon(self::determineStatusLabel($record)))
                     ->sortable(query: fn (
                         Builder $query,

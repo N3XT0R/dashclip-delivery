@@ -31,16 +31,26 @@ return [
         ],
         'form' => [
             'about_title' => 'Vorteile der freiwilligen Registrierung',
-            'about_intro' => 'Mit einer kostenlosen Registrierung als Kanalbetreiber erhältst du zusätzliche Sicherheit und Kontrolle für deine Kanalangebote – ohne dass sich am bisherigen Ablauf etwas ändert.',
+            'about_intro' => 'Mit einer kostenlosen Registrierung als Kanalbetreiber erhältst du zusätzliche'
+                .' Sicherheit und Kontrolle für deine Kanalangebote – ohne dass sich am'
+                .' bisherigen Ablauf etwas ändert.',
             'about_benefit_security_title' => 'Mehr Sicherheit',
-            'about_benefit_security' => 'Nur registrierte und eingeloggte Kanalbetreiber können exklusive Angebotslinks nutzen. So sind deine Inhalte noch besser vor fremden Zugriffen geschützt.',
+            'about_benefit_security' => 'Nur registrierte und eingeloggte Kanalbetreiber können exklusive'
+                .' Angebotslinks nutzen. So sind deine Inhalte noch besser vor fremden'
+                .' Zugriffen geschützt.',
             'about_benefit_control_title' => 'Volle Kontrolle',
-            'about_benefit_control' => 'Dein Benutzerkonto ist direkt mit deinem Kanal verknüpft. Du kannst alle Angebote einfach und sicher verwalten.',
+            'about_benefit_control' => 'Dein Benutzerkonto ist direkt mit deinem Kanal verknüpft. Du kannst'
+                .' alle Angebote einfach und sicher verwalten.',
             'about_benefit_portal_title' => 'Alles auf einen Blick',
-            'about_benefit_portal' => 'Alle dir zugeteilten Videos findest du nicht nur in deinen E-Mail-Angeboten, sondern auch jederzeit übersichtlich in deinem persönlichen Portal. Dort kannst du alle Clips verwalten, herunterladen oder den aktuellen Status einsehen.',
+            'about_benefit_portal' => 'Alle dir zugeteilten Videos findest du nicht nur in deinen'
+                .' E-Mail-Angeboten, sondern auch jederzeit übersichtlich in deinem'
+                .' persönlichen Portal. Dort kannst du alle Clips verwalten,'
+                .' herunterladen oder den aktuellen Status einsehen.',
             'about_benefit_remain_title' => 'Freiwillig & Flexibel',
-            'about_benefit_remain' => 'Die Registrierung ist freiwillig und deine bisherigen Zugriffswege per E-Mail-Link bleiben weiterhin vollständig verfügbar.',
-            'about_footer' => 'Die Freischaltung erfolgt nach kurzer Prüfung. Anschließend hast du Zugriff auf alle aktuellen und zukünftigen Angebote in deinem Kanal.',
+            'about_benefit_remain' => 'Die Registrierung ist freiwillig und deine bisherigen Zugriffswege per'
+                .' E-Mail-Link bleiben weiterhin vollständig verfügbar.',
+            'about_footer' => 'Die Freischaltung erfolgt nach kurzer Prüfung. Anschließend hast du Zugriff auf'
+                .' alle aktuellen und zukünftigen Angebote in deinem Kanal.',
             'request_other_channel' => 'Mein Kanal ist nicht in der Liste',
             'channel_label' => 'Vorhandenen Kanal auswählen',
             'new_channel_section_label' => 'Angaben für neuen Kanal',
@@ -54,11 +64,13 @@ return [
             'new_channel_youtube_name_placeholder' => 'YouTube-Kanal-Name (optional)',
             'note_label' => 'Begründung',
             'reject_reason_label' => 'Ablehnungsgrund',
-            'note_placeholder' => 'Geben Sie hier einen kurzen Grund an, warum Sie Zugang zu den Videos dieses Kanals benötigen.',
+            'note_placeholder' => 'Geben Sie hier einen kurzen Grund an, warum Sie Zugang zu den Videos dieses'
+                .' Kanals benötigen.',
             'submit' => 'Bewerbung absenden',
             'status_title' => 'Antrag bereits gestellt für :channel',
             'status_message' => 'Du hast bereits eine Bewerbung für diesen Kanal gestellt. Status: :status',
-            'status_note' => 'Bitte warte, bis die Bewerbung bearbeitet wurde. Wir kontaktieren dich sobald wie möglich.',
+            'status_note' => 'Bitte warte, bis die Bewerbung bearbeitet wurde. Wir kontaktieren dich sobald'
+                .' wie möglich.',
             'submitted_at' => 'Eingereicht am:',
             'choose_channel' => 'Kanal auswählen',
         ],
@@ -132,7 +144,8 @@ return [
                 'bundle_key' => 'Bundle',
                 'preferred_channel' => 'Wunschkanal',
                 'blurred' => 'Kennzeichen',
-                'blurred_state' => 'Unkenntlich gemacht, das Original bleibt erhalten. Automatische Erkennung bietet keine Garantie.',
+                'blurred_state' => 'Unkenntlich gemacht, das Original bleibt erhalten. Automatische Erkennung'
+                    .' bietet keine Garantie.',
                 'created_at' => 'Upload am',
                 'available_assignments_count' => 'Verfügbare Angebote',
                 'expired_assignments_count' => 'Abgelaufene Angebote',
@@ -150,14 +163,16 @@ return [
                 'table_description' => 'Hier siehst du alle Videos, die du selbst für andere Kanäle hochgeladen hast.',
                 'version_switched' => 'Ab jetzt wird die :version ausgeliefert.',
                 'version_not_switchable' => 'Für dieses Video gibt es keine zweite Fassung mehr.',
-                'not_deletable' => 'Das Video kann nicht mehr gelöscht werden, weil es inzwischen einem Kanal angeboten wurde.',
+                'not_deletable' => 'Das Video kann nicht mehr gelöscht werden, weil es inzwischen einem Kanal'
+                    .' angeboten wurde.',
             ],
         ],
     ],
     'video_upload' => [
         'navigation_label' => 'Video Upload',
         'navigation_group' => __('nav.media'),
-        'subheading' => 'Lade hier deine Videos hoch. Wir benachrichtigen dich, sobald die Verarbeitung abgeschlossen ist.',
+        'subheading' => 'Lade hier deine Videos hoch. Wir benachrichtigen dich, sobald die Verarbeitung'
+            .' abgeschlossen ist.',
         'title' => 'Video hochladen',
         'form' => [
             'fields' => [
@@ -166,21 +181,30 @@ return [
                 'start_sec' => 'Startzeit (mm:ss)',
                 'end_sec' => 'Endzeit (mm:ss)',
                 'upload_hint' => 'Upload-Hinweis',
-                'upload_hint_state' => 'Die Zeitfelder werden automatisch freigeschaltet, sobald ein Video hochgeladen wurde.',
+                'upload_hint_state' => 'Die Zeitfelder werden automatisch freigeschaltet, sobald ein Video'
+                    .' hochgeladen wurde.',
                 'note' => 'Notiz',
                 'bundle_key' => 'Bundle ID',
-                'bundle_key_helper_text' => 'Optional: Verwende dieselbe Bundle-ID für Videos, die zusammengehören. Sie werden gemeinsam an denselben Kanal gesendet, damit z. B. mehrere Perspektiven oder Teile einer zusammenhängenden Story kombiniert werden können.',
+                'bundle_key_helper_text' => 'Optional: Verwende dieselbe Bundle-ID für Videos, die'
+                    .' zusammengehören. Sie werden gemeinsam an denselben Kanal gesendet,'
+                    .' damit z. B. mehrere Perspektiven oder Teile einer zusammenhängenden'
+                    .' Story kombiniert werden können.',
                 'role' => 'Rolle',
-                'role_helper_text' => 'Optional: Gibt die Kameraposition oder Perspektive des Videos an, z. B. Front (F) oder Rear (R)',
+                'role_helper_text' => 'Optional: Gibt die Kameraposition oder Perspektive des Videos an, z. B.'
+                    .' Front (F) oder Rear (R)',
                 'preferred_channel' => 'Wunschkanal',
-                'preferred_channel_helper_text' => 'Optional: Wähle den Kanal, dem wir dein Video zuerst anbieten sollen. Klappt das nicht, weil der Kanal gerade keine Videos annimmt oder sein Wochenlimit erreicht hat, läuft die normale Verteilung.',
+                'preferred_channel_helper_text' => 'Optional: Wähle den Kanal, dem wir dein Video zuerst'
+                    .' anbieten sollen. Klappt das nicht, weil der Kanal gerade keine'
+                    .' Videos annimmt oder sein Wochenlimit erreicht hat, läuft die normale'
+                    .' Verteilung.',
                 'censor_hint' => 'Erkannte Kennzeichen werden vor der Weitergabe automatisch unkenntlich gemacht. '
                     . 'Das Original bleibt erhalten. Wer das Team besitzt, kann das im Profil unter '
                     . '„Einstellungen“ abschalten.',
             ],
             'messages' => [
                 'success' => [
-                    'process_started' => 'Die Verarbeitung kann je nach Video-Größe einige Minuten dauern. Du erhältst eine Benachrichtigung, sobald der Upload abgeschlossen ist.',
+                    'process_started' => 'Die Verarbeitung kann je nach Video-Größe einige Minuten dauern. Du'
+                        .' erhältst eine Benachrichtigung, sobald der Upload abgeschlossen ist.',
                 ],
             ],
             'components' => [
@@ -288,7 +312,8 @@ return [
         ],
         'messages' => [
             'config_save_failed_title' => 'Speichern fehlgeschlagen',
-            'config_save_failed_body' => 'Die Konfiguration konnte nicht gespeichert werden. Bitte prüfen Sie Ihre Eingaben.',
+            'config_save_failed_body' => 'Die Konfiguration konnte nicht gespeichert werden. Bitte prüfen Sie'
+                .' Ihre Eingaben.',
             'empty_email_content' => 'Kein Inhalt vorhanden',
             'password_helper' => 'Wenn du nichts angibst, wird ein zufälliges Passwort generiert.',
             'password_reset_to' => 'Passwort zurückgesetzt auf ":password"',

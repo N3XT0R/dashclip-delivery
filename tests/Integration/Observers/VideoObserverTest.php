@@ -60,7 +60,7 @@ final class VideoObserverTest extends DatabaseTestCase
         $video = Video::factory()->create(['path' => '', 'source_path' => null]);
 
         self::assertTrue($video->forceDelete());
-        $this->assertDatabaseMissing('videos', ['id' => $video->id]);
+        $this->assertDatabaseMissing('videos', ['id' => $video->getKey()]);
     }
 
     protected function tearDown(): void

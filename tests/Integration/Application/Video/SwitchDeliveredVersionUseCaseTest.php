@@ -135,7 +135,9 @@ final class SwitchDeliveredVersionUseCaseTest extends DatabaseTestCase
     public function testThePreviewsAreMadeAgainFromTheFileThatIsHandedOut(): void
     {
         $video = $this->blurredVideo();
-        $clip = Clip::factory()->forVideo($video)->create(['preview_path' => 'previews/old.mp4', 'start_sec' => 0, 'end_sec' => 1]);
+        $clip = Clip::factory()->forVideo($video)->create(['preview_path' => 'previews/old.mp4',
+             'start_sec' => 0,
+             'end_sec' => 1]);
 
         app(SwitchDeliveredVersionUseCase::class)->handle($video);
 

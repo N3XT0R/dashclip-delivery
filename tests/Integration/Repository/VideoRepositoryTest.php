@@ -27,14 +27,24 @@ class VideoRepositoryTest extends DatabaseTestCase
         \App\Models\Assignment::factory()->forVideo($held)->create(['status' => 'notified']);
 
         self::assertSame([], $this->videoRepository->filterDeletableVideoIds(collect(), now())->all());
-        self::assertSame([$free->id], $this->videoRepository->filterDeletableVideoIds(collect([$free->id, $held->id]), now())->all());
+        self::assertSame(
+            [$free->getKey()],
+            $this->videoRepository->filterDeletableVideoIds(
+                collect([$free->getKey(),
+             $held->getKey()]),
+                now()
+            )->all()
+        );
         self::assertSame([], $this->videoRepository->fetchOriginalNames(collect())->all());
-        self::assertSame([$free->original_name], $this->videoRepository->fetchOriginalNames(collect([$free->id]))->values()->all());
+        self::assertSame(
+            [$free->original_name],
+            $this->videoRepository->fetchOriginalNames(collect([$free->getKey()]))->values()->all()
+        );
         self::assertSame(0, $this->videoRepository->deleteVideosByIds(collect()));
-        self::assertSame(1, $this->videoRepository->deleteVideosByIds(collect([$free->id])));
+        self::assertSame(1, $this->videoRepository->deleteVideosByIds(collect([$free->getKey()])));
         $this->assertSoftDeleted($free);
         self::assertTrue($this->videoRepository->forceDelete($free));
-        $this->assertDatabaseMissing('videos', ['id' => $free->id]);
+        $this->assertDatabaseMissing('videos', ['id' => $free->getKey()]);
     }
 
     public function testHashRecoveryAndTeamQueriesReturnTheMatchingVideos(): void
@@ -45,8 +55,17 @@ class VideoRepositoryTest extends DatabaseTestCase
         $complete = Video::factory()->create();
 
         self::assertSame(1, $this->videoRepository->getVideosCountForTeam($team));
-        self::assertEqualsCanonicalizing([$missing->id, $empty->id], $this->videoRepository->getVideosWhereHashIsEmpty()->pluck('id')->all());
-        self::assertEqualsCanonicalizing([$missing->id, $empty->id, $complete->id], $this->videoRepository->getLazyAll()->pluck('id')->all());
+        self::assertEqualsCanonicalizing(
+            [$missing->getKey(),
+             $empty->getKey()],
+            $this->videoRepository->getVideosWhereHashIsEmpty()->pluck('id')->all()
+        );
+        self::assertEqualsCanonicalizing(
+            [$missing->getKey(),
+             $empty->getKey(),
+             $complete->getKey()],
+            $this->videoRepository->getLazyAll()->pluck('id')->all()
+        );
     }
 
     public function testGetVideosByIdsReturnsVideosForExistingIds(): void
@@ -54,11 +73,11 @@ class VideoRepositoryTest extends DatabaseTestCase
         $v1 = Video::factory()->create();
         $v2 = Video::factory()->create();
 
-        $result = $this->videoRepository->getVideosByIds([$v1->id, $v2->id]);
+        $result = $this->videoRepository->getVideosByIds([$v1->getKey(), $v2->getKey()]);
 
         $this->assertCount(2, $result);
-        $this->assertTrue($result->contains('id', $v1->id));
-        $this->assertTrue($result->contains('id', $v2->id));
+        $this->assertTrue($result->contains('id', $v1->getKey()));
+        $this->assertTrue($result->contains('id', $v2->getKey()));
     }
 
     public function testGetVideosByIdsReturnsEmptyCollectionWhenNoIdsMatch(): void
@@ -72,10 +91,10 @@ class VideoRepositoryTest extends DatabaseTestCase
     {
         $v1 = Video::factory()->create();
 
-        $result = $this->videoRepository->getVideosByIds([$v1->id, 999999]);
+        $result = $this->videoRepository->getVideosByIds([$v1->getKey(), 999999]);
 
         $this->assertCount(1, $result);
-        $this->assertTrue($result->contains('id', $v1->id));
+        $this->assertTrue($result->contains('id', $v1->getKey()));
     }
 
     public function testGetVideosByIdsHandlesDifferentIterableTypes(): void
@@ -83,13 +102,13 @@ class VideoRepositoryTest extends DatabaseTestCase
         $v1 = Video::factory()->create();
         $v2 = Video::factory()->create();
 
-        $iterable = collect([$v1->id, $v2->id]);
+        $iterable = collect([$v1->getKey(), $v2->getKey()]);
 
         $result = $this->videoRepository->getVideosByIds($iterable);
 
         $this->assertCount(2, $result);
-        $this->assertTrue($result->contains('id', $v1->id));
-        $this->assertTrue($result->contains('id', $v2->id));
+        $this->assertTrue($result->contains('id', $v1->getKey()));
+        $this->assertTrue($result->contains('id', $v2->getKey()));
     }
 
     public function testGetVideosByIdsFromPoolReturnsOnlyMatchingVideos(): void

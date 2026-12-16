@@ -51,7 +51,10 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
         self::assertSame('videos/clip.mp4', $video->source_path);
         self::assertSame(DeliveredVersionEnum::BLURRED, $video->delivered_version);
         self::assertTrue((bool)$video->censor_requested);
-        $this->censorProcess->assertTransformed(Storage::disk('local')->path($video->source_path), Storage::disk('local')->path($video->path));
+        $this->censorProcess->assertTransformed(
+            Storage::disk('local')->path($video->source_path),
+            Storage::disk('local')->path($video->path)
+        );
     }
 
     public function testAChannelThatDownloadedItIsTold(): void
@@ -132,7 +135,10 @@ final class BlurVideoNowUseCaseTest extends DatabaseTestCase
             'processing_status' => ProcessingStatusEnum::Completed,
         ]);
         Clip::factory()->forVideo($video)->create(['start_sec' => 0, 'end_sec' => 1]);
-        Storage::disk('local')->put($video->path, file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4')));
+        Storage::disk('local')->put(
+            $video->path,
+            file_get_contents(base_path('tests/Fixtures/Inbox/Videos/standalone.mp4'))
+        );
 
         return $video;
     }

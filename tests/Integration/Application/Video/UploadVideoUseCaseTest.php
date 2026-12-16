@@ -9,6 +9,8 @@ use App\Enum\Team\TeamSettingEnum;
 use App\Events\Video\VideoQueuedForIngest;
 use App\Models\User;
 use App\Models\Video;
+use App\Pipelines\Ingest\Context\IngestContext;
+use App\Pipelines\Ingest\Step\CensorVideoStep;
 use App\Repository\TeamRepository;
 use App\Repository\TeamSettingRepository;
 use App\Services\VideoService;
@@ -49,11 +51,19 @@ final class UploadVideoUseCaseTest extends DatabaseTestCase
         $settings->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, $requested);
         Event::fake([VideoQueuedForIngest::class]);
 
-        $video = $this->app->make(UploadVideoUseCase::class)->handle(UploadedFile::fake()->create('clip.mp4'), 0, 1, $user);
+        $video = $this->app->make(UploadVideoUseCase::class)->handle(
+            UploadedFile::fake()->create('clip.mp4'),
+            0,
+            1,
+            $user
+        );
         $settings->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, !$requested);
 
         self::assertSame($requested, $video->refresh()->censor_requested);
-        self::assertSame($requested, $this->app->make(\App\Pipelines\Ingest\Step\CensorVideoStep::class)->isApplicable(new \App\Pipelines\Ingest\Context\IngestContext($video)));
+        self::assertSame(
+            $requested,
+            $this->app->make(CensorVideoStep::class)->isApplicable(new IngestContext($video))
+        );
         Event::assertDispatched(VideoQueuedForIngest::class);
     }
 
@@ -67,7 +77,7 @@ final class UploadVideoUseCaseTest extends DatabaseTestCase
         $settings->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, $requested);
         $video = Video::factory()->create(['team_id' => null]);
         self::assertNull($video->censor_requested);
-        $video->clips()->create(['user_id' => $user->id, 'start_sec' => 0, 'end_sec' => 1]);
+        $video->clips()->create(['user_id' => $user->getKey(), 'start_sec' => 0, 'end_sec' => 1]);
 
         $service = $this->app->make(VideoService::class);
         $stale = $video->fresh();

@@ -88,7 +88,10 @@ final class PythonVideoCensorTest extends DatabaseTestCase
         $target = $this->censorProcess->disk->path('output.mp4');
 
         try {
-            $this->app->make(VideoCensorInterface::class)->censor($this->censorProcess->disk->path('input.mp4'), $target);
+            $this->app->make(VideoCensorInterface::class)->censor(
+                $this->censorProcess->disk->path('input.mp4'),
+                $target
+            );
             self::fail('Ongoing media processing must be stopped by the database timeout.');
         } catch (VideoCensorException $exception) {
             self::assertSame('Blurring took too long and was stopped.', $exception->getMessage());
@@ -114,7 +117,12 @@ final class PythonVideoCensorTest extends DatabaseTestCase
         $result = $processor->censor($source, $target);
 
         $arguments = json_decode(file_get_contents($target.'.arguments.json'), true, flags: JSON_THROW_ON_ERROR);
-        foreach (['frame-step' => '5', 'columns' => '4', 'rows' => '3', 'confidence' => '0.4', 'margin' => '0.5', 'threads' => '3'] as $name => $value) {
+        foreach (['frame-step' => '5',
+             'columns' => '4',
+             'rows' => '3',
+             'confidence' => '0.4',
+             'margin' => '0.5',
+             'threads' => '3'] as $name => $value) {
             self::assertSame($value, $arguments[$name]);
         }
         self::assertSame($source, $arguments['input']);

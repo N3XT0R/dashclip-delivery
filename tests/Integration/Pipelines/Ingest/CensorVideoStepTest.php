@@ -83,7 +83,10 @@ final class CensorVideoStepTest extends DatabaseTestCase
         self::assertStringContainsString('_blurred', (string)$video->path);
         Storage::disk('local')->assertExists($video->source_path);
         Storage::disk('local')->assertExists($video->path);
-        $this->censorProcess->assertTransformed(Storage::disk('local')->path($video->source_path), Storage::disk('local')->path($video->path));
+        $this->censorProcess->assertTransformed(
+            Storage::disk('local')->path($video->source_path),
+            Storage::disk('local')->path($video->path)
+        );
     }
 
     public function testTheWishIsDecidedOnceAndKeptOnTheVideo(): void

@@ -25,7 +25,12 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
         parent::setUp();
         $this->root = storage_path('framework/testing/storage-migration-'.Str::uuid());
         foreach (['dropbox', 'hetzner'] as $disk) {
-            config()->set("filesystems.disks.$disk", ['driver' => 'local', 'root' => $this->root.'/'.$disk, 'throw' => false]);
+            config()->set(
+                "filesystems.disks.$disk",
+                ['driver' => 'local',
+                 'root' => $this->root.'/'.$disk,
+                 'throw' => false]
+            );
             Storage::forgetDisk($disk);
         }
         $this->migration = $this->app->make(VideoStorageMigrationService::class);
@@ -64,7 +69,7 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
         } catch (VideoStorageMigrationException $exception) {
             self::assertSame('dropbox', $video->refresh()->disk);
             self::assertSame('video-content', Storage::disk('dropbox')->get($video->path));
-            self::assertStringContainsString((string) $video->id, $exception->getMessage());
+            self::assertStringContainsString((string) $video->getKey(), $exception->getMessage());
         }
     }
 
@@ -88,7 +93,11 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
         $result = $this->migration->migrate($video, 'hetzner');
 
         $this->assertSame(VideoStorageMigrationResultEnum::Switched, $result);
-        $this->assertSame('VIDEO-CONTENT', Storage::disk('hetzner')->get($video->path), 'An equally sized copy is reused.');
+        $this->assertSame(
+            'VIDEO-CONTENT',
+            Storage::disk('hetzner')->get($video->path),
+            'An equally sized copy is reused.'
+        );
         $this->assertSame('hetzner', $video->refresh()->disk);
     }
 
@@ -105,7 +114,14 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
     {
         $video = $this->video();
 
-        $this->assertSame(VideoStorageMigrationResultEnum::WouldCopy, $this->migration->migrate($video, 'hetzner', dryRun: true));
+        $this->assertSame(
+            VideoStorageMigrationResultEnum::WouldCopy,
+            $this->migration->migrate(
+                $video,
+                'hetzner',
+                dryRun: true
+            )
+        );
         $this->assertFalse(Storage::disk('hetzner')->exists($video->path));
         $this->assertSame('dropbox', $video->refresh()->disk);
     }
@@ -119,7 +135,7 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
             $this->migration->migrate($video, 'hetzner');
             $this->fail('A missing source must not be migrated.');
         } catch (VideoStorageMigrationException $exception) {
-            $this->assertStringContainsString((string) $video->id, $exception->getMessage());
+            $this->assertStringContainsString((string) $video->getKey(), $exception->getMessage());
         }
         $this->assertSame('dropbox', $video->refresh()->disk);
     }
@@ -131,7 +147,14 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
         Storage::disk('dropbox')->put('original.mp4', 'original-content');
         Storage::disk('hetzner')->put($video->path, 'video-content');
 
-        self::assertSame(VideoStorageMigrationResultEnum::WouldCopy, $this->migration->migrate($video, 'hetzner', true));
+        self::assertSame(
+            VideoStorageMigrationResultEnum::WouldCopy,
+            $this->migration->migrate(
+                $video,
+                'hetzner',
+                true
+            )
+        );
         self::assertFalse(Storage::disk('hetzner')->exists('original.mp4'));
         self::assertSame('dropbox', $video->refresh()->disk);
         self::assertSame(VideoStorageMigrationResultEnum::Copied, $this->migration->migrate($video, 'hetzner'));

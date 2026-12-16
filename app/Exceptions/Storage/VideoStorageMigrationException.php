@@ -14,7 +14,12 @@ final class VideoStorageMigrationException extends StorageException
 {
     public static function sourceMissing(Video $video): self
     {
-        return new self(sprintf('Video %d is missing on disk "%s" at "%s".', $video->getKey(), $video->disk, $video->path));
+        return new self(sprintf(
+            'Video %d is missing on disk "%s" at "%s".',
+            $video->getKey(),
+            $video->disk,
+            $video->path
+        ));
     }
 
     public static function unreadable(Video $video): self
@@ -25,7 +30,14 @@ final class VideoStorageMigrationException extends StorageException
     /** Report an incomplete transfer, preserving the storage error when available. */
     public static function incompleteCopy(Video $video, string $target, ?Throwable $previous = null): self
     {
-        return new self(sprintf('Video %d was not copied completely to disk "%s".', $video->getKey(), $target), previous: $previous);
+        return new self(
+            sprintf(
+                'Video %d was not copied completely to disk "%s".',
+                $video->getKey(),
+                $target
+            ),
+            previous: $previous
+        );
     }
 
     public static function unreachable(string $disk, Throwable $previous): self

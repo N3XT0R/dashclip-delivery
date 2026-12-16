@@ -72,7 +72,10 @@ final class VideoResourceTest extends DatabaseTestCase
         $video->clips()->update(['bundle_key' => 'Journey 42']);
         $table = Livewire::test(ListVideos::class)->instance()->getTable();
 
-        self::assertSame(__('status.processing_status.unknown'), $table->getColumn('processing_status')->record($video)->formatState(null));
+        self::assertSame(
+            __('status.processing_status.unknown'),
+            $table->getColumn('processing_status')->record($video)->formatState(null)
+        );
         self::assertSame('Journey 42', $table->getColumn('bundle')->record($video)->getState());
     }
 

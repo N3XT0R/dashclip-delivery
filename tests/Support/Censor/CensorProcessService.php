@@ -55,7 +55,19 @@ final class CensorProcessService
         Assert::assertGreaterThan(0, filesize($target));
         $decode = static function (string $path): string {
             $process = new Process([config('laravel-ffmpeg.ffmpeg.binaries'), '-v', 'error',
-                '-threads', '1', '-i', $path, '-frames:v', '1', '-threads', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+                '-threads',
+                     '1',
+                     '-i',
+                     $path,
+                     '-frames:v',
+                     '1',
+                     '-threads',
+                     '1',
+                     '-f',
+                     'rawvideo',
+                     '-pix_fmt',
+                     'rgb24',
+                     '-']);
             $process->mustRun();
 
             return $process->getOutput();

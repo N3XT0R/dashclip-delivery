@@ -22,9 +22,18 @@ final class FailureFilesystemAdapter extends FilesystemAdapter
     /** Register real temporary-disk construction without changing production configuration. */
     public static function register(): void
     {
-        Storage::extend('failure-io', static fn ($app, array $config) => $app->makeWith(FailureFilesystemAdapter::class, [
+        Storage::extend(
+            'failure-io',
+            static fn (
+                $app,
+                array $config
+            ) => $app->makeWith(
+                FailureFilesystemAdapter::class,
+                [
             'filesystem' => Storage::createLocalDriver($config), 'failure' => $config['failure'] ?? null,
-        ]));
+        ]
+            )
+        );
     }
 
     /** Return the real stream except when testing an unreadable source or a build interleaving. */

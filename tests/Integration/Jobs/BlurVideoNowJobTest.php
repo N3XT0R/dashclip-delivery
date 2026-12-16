@@ -31,7 +31,7 @@ final class BlurVideoNowJobTest extends DatabaseTestCase
             'disk' => 'blur-job', 'path' => 'input.mp4', 'processing_status' => ProcessingStatusEnum::Completed,
         ]);
         $actor = $withActor ? User::factory()->create() : null;
-        $job = new BlurVideoNowJob($video->id, $actor?->id);
+        $job = new BlurVideoNowJob($video->getKey(), $actor?->getKey());
 
         try {
             $this->app->call([$job, 'handle']);
@@ -40,7 +40,7 @@ final class BlurVideoNowJobTest extends DatabaseTestCase
             if ($available) {
                 $this->censorProcess->assertTransformed($disk->path($video->source_path), $disk->path($video->path));
             }
-            self::assertSame(app()->environment().':blur_video_'.$video->id, $job->uniqueId());
+            self::assertSame(app()->environment().':blur_video_'.$video->getKey(), $job->uniqueId());
             if ($actor !== null) {
                 self::assertSame(1, $actor->notifications()->count());
                 self::assertSame(

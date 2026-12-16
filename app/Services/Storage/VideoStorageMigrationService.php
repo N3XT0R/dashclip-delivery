@@ -49,7 +49,9 @@ final readonly class VideoStorageMigrationService
         }
 
         if ($dryRun) {
-            return $alreadyCopied ? VideoStorageMigrationResultEnum::WouldSwitch : VideoStorageMigrationResultEnum::WouldCopy;
+            return $alreadyCopied
+                ? VideoStorageMigrationResultEnum::WouldSwitch
+                : VideoStorageMigrationResultEnum::WouldCopy;
         }
 
         $video->forceFill(['disk' => $target])->save();

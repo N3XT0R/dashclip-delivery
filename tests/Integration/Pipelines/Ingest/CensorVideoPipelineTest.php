@@ -33,7 +33,10 @@ final class CensorVideoPipelineTest extends DatabaseTestCase
     #[TestWith(['unavailable'])]
     public function testRequestedProcessingFailsWithoutCompletionOrOfferAndCanRetry(string $failure): void
     {
-        $this->configureCensorProcess(available: $failure !== 'unavailable', mode: $failure === 'timeout' ? 'timeout' : 'normal');
+        $this->configureCensorProcess(
+            available: $failure !== 'unavailable',
+            mode: $failure === 'timeout' ? 'timeout' : 'normal'
+        );
         $disk = $this->censorProcess->disk;
         $root = $disk->path('');
         $fixture = $this->censorProcess->fixture();
@@ -58,7 +61,7 @@ final class CensorVideoPipelineTest extends DatabaseTestCase
                 self::assertSame(ProcessingStatusEnum::Failed, $video->refresh()->processing_status);
                 self::assertNull($video->source_path);
                 self::assertSame('input.mp4', $video->path);
-                self::assertSame(0, Assignment::query()->where('video_id', $video->id)->count());
+                self::assertSame(0, Assignment::query()->where('video_id', $video->getKey())->count());
                 Event::assertDispatched(VideoFailed::class);
                 Event::assertNotDispatched(VideoCompleted::class);
             }

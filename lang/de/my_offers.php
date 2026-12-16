@@ -85,7 +85,9 @@ return [
             'duration' => 'Länge',
             'filename' => 'Dateiname',
             'blurred' => 'Bearbeitet',
-            'blurred_hint' => 'Erkannte Kennzeichen wurden vor der Weitergabe automatisch unkenntlich gemacht. Das ist eine Hilfe und keine Garantie, einzelne Kennzeichen können durchgerutscht sein.',
+            'blurred_hint' => 'Erkannte Kennzeichen wurden vor der Weitergabe automatisch unkenntlich gemacht.'
+                .' Das ist eine Hilfe und keine Garantie, einzelne Kennzeichen können'
+                .' durchgerutscht sein.',
         ],
         'note' => [
             'heading' => 'Nachricht an den Einsender',
@@ -116,7 +118,9 @@ return [
     'export' => [
         'gone' => [
             'title' => 'Download abgelaufen',
-            'body' => 'Dieser Download steht nicht mehr bereit. Vorbereitete Downloads werden nach einem Tag entfernt. Starten Sie den Download unter „Meine Angebote“ einfach neu.',
+            'body' => 'Dieser Download steht nicht mehr bereit. Vorbereitete Downloads werden nach einem Tag'
+                .' entfernt. Starten Sie den Download unter „Meine Angebote“ einfach'
+                .' neu.',
             'back' => 'Zu meinen Angeboten',
         ],
         'submit' => 'Download vorbereiten',
@@ -125,7 +129,8 @@ return [
         'completed' => [
             'title' => 'Download bereit',
             'ready' => ':ready Video ist bereit.|:ready von :total Videos sind bereit.',
-            'skipped' => ':count Video war nicht verfügbar und wurde übersprungen.|:count Videos waren nicht verfügbar und wurden übersprungen.',
+            'skipped' => ':count Video war nicht verfügbar und wurde übersprungen.|:count Videos waren nicht'
+                .' verfügbar und wurden übersprungen.',
         ],
         'failed' => [
             'title' => 'Download nicht möglich',

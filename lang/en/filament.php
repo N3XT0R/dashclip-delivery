@@ -31,16 +31,26 @@ return [
         ],
         'form' => [
             'about_title' => 'Benefits of Optional Registration',
-            'about_intro' => 'By registering for free as a channel operator, you gain extra security and control for your channel offers—without changing your current workflow.',
+            'about_intro' => 'By registering for free as a channel operator, you gain extra security and'
+                .' control for your channel offers—without changing your current'
+                .' workflow.',
             'about_benefit_security_title' => 'More Security',
-            'about_benefit_security' => 'Only registered and logged-in channel operators can use exclusive offer links, providing even better protection against unauthorized access.',
+            'about_benefit_security' => 'Only registered and logged-in channel operators can use exclusive'
+                .' offer links, providing even better protection against unauthorized'
+                .' access.',
             'about_benefit_control_title' => 'Full Control',
-            'about_benefit_control' => 'Your user account is directly linked to your channel. You can securely manage all offers and keep track of every action.',
+            'about_benefit_control' => 'Your user account is directly linked to your channel. You can securely'
+                .' manage all offers and keep track of every action.',
             'about_benefit_portal_title' => 'Everything at a Glance',
-            'about_benefit_portal' => 'All videos assigned to you are not only sent by email offers, but are also clearly and conveniently available at any time in your personal portal. There you can manage, download, and check the status of all your clips.',
+            'about_benefit_portal' => 'All videos assigned to you are not only sent by email offers, but are'
+                .' also clearly and conveniently available at any time in your personal'
+                .' portal. There you can manage, download, and check the status of all'
+                .' your clips.',
             'about_benefit_remain_title' => 'Voluntary & Flexible',
-            'about_benefit_remain' => 'Registration is voluntary, and your previous access via email link remains fully available.',
-            'about_footer' => 'Access is granted after a short review. You will then have access to all current and future offers for your channel.',
+            'about_benefit_remain' => 'Registration is voluntary, and your previous access via email link'
+                .' remains fully available.',
+            'about_footer' => 'Access is granted after a short review. You will then have access to all'
+                .' current and future offers for your channel.',
             'request_other_channel' => 'My channel is not in the list',
             'channel_label' => 'Select an existing channel',
             'new_channel_section_label' => 'Details for new channel',
@@ -58,7 +68,8 @@ return [
             'submit' => 'Submit application',
             'status_title' => 'Application already submitted for :channel',
             'status_message' => 'You have already submitted an application for this channel. Status: :status',
-            'status_note' => 'Please wait until your application is processed. We will contact you as soon as possible.',
+            'status_note' => 'Please wait until your application is processed. We will contact you as soon as'
+                .' possible.',
             'submitted_at' => 'Submitted on:',
             'choose_channel' => 'Choose a channel',
         ],
@@ -150,7 +161,8 @@ return [
                 'table_description' => 'This table shows all videos that have been uploaded and assigned to you.',
                 'version_switched' => 'The :version is handed out from now on.',
                 'version_not_switchable' => 'This video has no second version any more.',
-                'not_deletable' => 'The video can no longer be deleted because it has meanwhile been offered to a channel.',
+                'not_deletable' => 'The video can no longer be deleted because it has meanwhile been offered'
+                    .' to a channel.',
             ],
         ],
     ],
@@ -169,18 +181,25 @@ return [
                 'upload_hint_state' => 'The time fields will automatically unlock once a video has been uploaded.',
                 'note' => 'Note',
                 'bundle_key' => 'Bundle ID',
-                'bundle_key_helper_text' => 'Optional: Use the same bundle ID for videos that belong together. They will be sent to the same channel as a group, so multiple perspectives or parts of one connected story can be combined.',
+                'bundle_key_helper_text' => 'Optional: Use the same bundle ID for videos that belong together.'
+                    .' They will be sent to the same channel as a group, so multiple'
+                    .' perspectives or parts of one connected story can be combined.',
                 'role' => 'Role',
-                'role_helper_text' => 'Optional: Specifies the camera position or perspective of the video, e.g., Front (F) or Rear (R).',
+                'role_helper_text' => 'Optional: Specifies the camera position or perspective of the video,'
+                    .' e.g., Front (F) or Rear (R).',
                 'preferred_channel' => 'Preferred channel',
-                'preferred_channel_helper_text' => 'Optional: pick the channel we should offer your video to first. If that does not work out, because the channel is not accepting videos or has reached its weekly limit, the regular distribution takes over.',
+                'preferred_channel_helper_text' => 'Optional: pick the channel we should offer your video to'
+                    .' first. If that does not work out, because the channel is not'
+                    .' accepting videos or has reached its weekly limit, the regular'
+                    .' distribution takes over.',
                 'censor_hint' => 'Number plates that are found are blurred before the video is passed on. '
                     . 'The original is kept. Whoever owns the team can switch this off in the profile '
                     . 'under "Settings".',
             ],
             'messages' => [
                 'success' => [
-                    'process_started' => 'Video upload process has started! You will receive an email notification once the processing is complete.',
+                    'process_started' => 'Video upload process has started! You will receive an email'
+                        .' notification once the processing is complete.',
                 ],
             ],
             'components' => [

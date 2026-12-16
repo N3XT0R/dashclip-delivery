@@ -14,8 +14,11 @@ return [
         'description' => 'Beschreibung',
     ],
     'censor' => [
-        'switched_off' => 'Die Unkenntlichmachung ist derzeit abgeschaltet. Setze „Kennzeichen unkenntlich machen" auf an, damit neue Videos wieder bearbeitet werden.',
-        'not_installed' => 'Die Unkenntlichmachung ist auf diesem Server nicht eingerichtet. Diese Werte werden gespeichert, wirken sich aber erst aus, sobald die Werkzeuge installiert und freigeschaltet sind.',
+        'switched_off' => 'Die Unkenntlichmachung ist derzeit abgeschaltet. Setze „Kennzeichen unkenntlich'
+            .' machen" auf an, damit neue Videos wieder bearbeitet werden.',
+        'not_installed' => 'Die Unkenntlichmachung ist auf diesem Server nicht eingerichtet. Diese Werte'
+            .' werden gespeichert, wirken sich aber erst aus, sobald die Werkzeuge'
+            .' installiert und freigeschaltet sind.',
     ],
     'keys' => [
         CensorConfigEntry::ENABLED => 'Kennzeichen unkenntlich machen (schaltet die gesamte Verarbeitung an und aus)',
@@ -25,8 +28,10 @@ return [
         CensorConfigEntry::CONFIDENCE => 'Erkennungsschwelle (0,01 bis 1; kleiner erkennt mehr)',
         CensorConfigEntry::MARGIN => 'Zusätzlicher Rand je Fund (0 bis 1; 0,25 entspricht 25 %)',
         CensorConfigEntry::TIMEOUT => 'Zeitlimit je Video in Sekunden (1 bis 3600)',
-        CensorConfigEntry::THREADS => 'Rechenfäden für die Erkennung (1 bis 16; einen Kern für die Videoausgabe frei lassen)',
-        PrivacyConfigEntry::STORAGE_PROVIDER_NAME => 'Datenschutz: Name des Speicher-Anbieters (Auftragsverarbeiter), z. B. mit Serverstandort',
+        CensorConfigEntry::THREADS => 'Rechenfäden für die Erkennung (1 bis 16; einen Kern für die'
+            .' Videoausgabe frei lassen)',
+        PrivacyConfigEntry::STORAGE_PROVIDER_NAME => 'Datenschutz: Name des Speicher-Anbieters'
+            .' (Auftragsverarbeiter), z. B. mit Serverstandort',
         EmailConfigEntry::ADMIN_EMAIL => 'Admin-Mail-Adresse',
         EmailConfigEntry::YOUR_NAME => 'Dein angezeigter Name',
         EmailConfigEntry::GET_BCC_NOTIFICATIONS => 'Channel-Notification Emails als BCC empfangen',

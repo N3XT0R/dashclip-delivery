@@ -135,7 +135,7 @@ final class MyOffersTest extends DatabaseTestCase
 
     private function previewSectionOf(Assignment $assignment): Section
     {
-        $section = collect((new MyOffers())->getDetailsInfolist($assignment)->getComponents(withHidden: true))
+        $section = collect(new MyOffers()->getDetailsInfolist($assignment)->getComponents(withHidden: true))
             ->first(
                 fn (mixed $component): bool => $component instanceof Section
                     && $component->getHeading() === __('my_offers.modal.preview.heading')
@@ -301,8 +301,14 @@ final class MyOffersTest extends DatabaseTestCase
 
         $this->assertSame(__('my_offers.offer'), $table->getModelLabel());
         $this->assertSame(__('my_offers.offers'), $table->getPluralModelLabel());
-        $this->assertStringContainsString(__('my_offers.offers'), (string) $table->getBulkAction('download_selected')->getModalHeading());
-        $this->assertStringNotContainsString('Assignment', (string) $table->getBulkAction('download_selected')->getModalHeading());
+        $this->assertStringContainsString(
+            __('my_offers.offers'),
+            (string) $table->getBulkAction('download_selected')->getModalHeading()
+        );
+        $this->assertStringNotContainsString(
+            'Assignment',
+            (string) $table->getBulkAction('download_selected')->getModalHeading()
+        );
     }
 
     public function testRowDownloadExportsExactlyItsOffer(): void

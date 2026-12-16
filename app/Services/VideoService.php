@@ -82,7 +82,8 @@ readonly class VideoService
 
                     return $this->videoRepository->update($video, [
                         'team_id' => $team->getKey(),
-                        'censor_requested' => $current->censor_requested ?? app(CensorRequestService::class)->forTeam($team),
+                        'censor_requested' => $current->censor_requested
+                            ?? app(CensorRequestService::class)->forTeam($team),
                     ]);
                 });
             }

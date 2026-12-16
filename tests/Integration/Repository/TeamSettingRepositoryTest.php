@@ -104,7 +104,7 @@ final class TeamSettingRepositoryTest extends DatabaseTestCase
         $setting = $this->repository->set($team, TeamSettingEnum::CENSOR_LICENSE_PLATES, true);
 
         self::assertTrue($setting->team->is($team));
-        self::assertSame([$setting->id], $team->settings()->pluck('id')->all());
+        self::assertSame([$setting->getKey()], $team->settings()->pluck('id')->all());
     }
 
     private function team(): Team

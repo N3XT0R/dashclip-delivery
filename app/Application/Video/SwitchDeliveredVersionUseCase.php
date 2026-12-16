@@ -47,7 +47,10 @@ readonly class SwitchDeliveredVersionUseCase
             try {
                 $bytes = $current->getDisk()->size($current->getAttribute('source_path'));
             } catch (Throwable $exception) {
-                throw new VersionNotSwitchableException('The target video size could not be read.', previous: $exception);
+                throw new VersionNotSwitchableException(
+                    'The target video size could not be read.',
+                    previous: $exception
+                );
             }
 
             $switched = $current->delivered_version->other();

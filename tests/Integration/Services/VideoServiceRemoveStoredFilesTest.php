@@ -29,7 +29,12 @@ final class VideoServiceRemoveStoredFilesTest extends DatabaseTestCase
     {
         $root = storage_path('framework/testing/removal-'.\Illuminate\Support\Str::uuid());
         FailureFilesystemAdapter::register();
-        config()->set('filesystems.disks.failed-removal', ['driver' => 'failure-io', 'root' => $root, 'failure' => $failure]);
+        config()->set(
+            'filesystems.disks.failed-removal',
+            ['driver' => 'failure-io',
+             'root' => $root,
+             'failure' => $failure]
+        );
         Storage::forgetDisk('failed-removal');
         $video = Video::factory()->create(['disk' => $preview ? 'local' : 'failed-removal']);
         $path = $preview ? 'preview.mp4' : $video->path;
