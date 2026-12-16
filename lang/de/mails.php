@@ -117,12 +117,14 @@ return [
         'subject' => 'Dein Upload :archive wurde nicht übernommen',
         'headline' => 'Upload nicht übernommen',
         'greeting' => 'Hallo :name,',
-        'intro' => 'dein ZIP-Archiv „:archive“ wurde nicht übernommen, weil die CSV-Datei darin Fehler enthält. Es wurden keine Videos daraus angelegt.',
+        'intro' => 'dein ZIP-Archiv „:archive“ wurde nicht übernommen, weil die CSV-Datei darin Fehler'
+            .' enthält. Es wurden keine Videos daraus angelegt.',
         'problems' => 'Folgendes ist uns aufgefallen:',
         'retry' => 'Korrigiere bitte die CSV-Datei, packe das ZIP-Archiv neu und lade es noch einmal hoch.',
         'button' => 'Beispiel-CSV herunterladen',
         'signature' => 'Viele Grüße<br>Dein :app-Team',
         'notification_title' => 'Upload nicht übernommen',
-        'notification_body' => 'Die CSV-Datei in **:archive** enthält :count Fehler. Die Details haben wir dir per E-Mail geschickt.',
+        'notification_body' => 'Die CSV-Datei in **:archive** enthält :count Fehler. Die Details haben wir dir'
+            .' per E-Mail geschickt.',
     ],
 ];
