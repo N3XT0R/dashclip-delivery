@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="security">**Error reports**: Failing database queries no longer put the values they searched for, such as email addresses or tokens, into error messages and logs.</change>
+</feature>
