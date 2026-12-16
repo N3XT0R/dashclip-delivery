@@ -76,6 +76,25 @@ Feature tests verify behavior from the outside, the way a user or API client see
 - Typical targets: API endpoints, Filament pages and resources, middleware, console commands, complete
   request and response cycles.
 
+### Characterization tests (`tests/Characterization/`)
+
+Characterization tests pin the current behavior of existing code before it is restructured (ADR 0023).
+They are kept apart from the regular layers, so that a reviewer sees at a glance which tests secure a
+refactoring and must stay unchanged while it runs.
+
+- The folder mirrors the namespace of the characterized code below `app/`, for example
+  `tests/Characterization/Console/Commands/VideoProcessing/RequeueStaleVideosCommandsTest.php` for
+  `App\Console\Commands\VideoProcessing\*`. The namespace is `Tests\Characterization\...`.
+- Each test still follows the rules of the layer it works in: a characterization test that sends a
+  request is written like a feature test, one that needs the database like an integration test, and it
+  uses the same base class.
+- The class PHPDoc names the refactoring it secures, for example "before the requeue commands share
+  their query".
+- They are permanent regression tests. After the refactoring they stay where they are and keep their
+  assertions; they are only changed later like any other test, through a deliberate behavior change.
+- Tests that already existed before a refactoring stay in their layer; only tests written for the
+  refactoring go here.
+
 ### Test doubles
 
 - PHPUnit's own doubles (`$this->createMock()`, `$this->getMockBuilder()`, `$this->createStub()`)
@@ -155,6 +174,8 @@ refreshes the database for every test.
 | Base class           | `PHPUnit\Framework\TestCase` | `Tests\TestCase`  | `Tests\DatabaseTestCase` | `Tests\DatabaseTestCase`     |
 | Test doubles         | Mockery, concrete fakes      | Mockery, fakes    | Laravel fakes, fakes     | Laravel fakes                |
 | Unit under test      | One class                    | One class + app   | Class + infrastructure   | Endpoint, page, command      |
+
+Characterization tests (`tests/Characterization/`) take the column of the layer they work in.
 
 ### Tooling
 

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Architecture decisions**: Tests that secure existing behavior before a restructuring now have their own place in the test suite, so reviews can tell them apart at a glance.</change>
+</feature>
