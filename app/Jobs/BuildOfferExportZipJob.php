@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use AnourValar\EloquentSerialize\Facades\EloquentSerializeFacade;
+use App\Exceptions\Zip\StaleOfferExportException;
 use App\Exceptions\Zip\ZipEmptyException;
 use App\Exceptions\Zip\ZipBuildException;
 use App\Repository\AssignmentRepository;
@@ -92,7 +93,7 @@ class BuildOfferExportZipJob implements ShouldQueue
                     $items,
                     $this->jobId()
                 );
-                $published = $versions->whileCurrent(
+                $versions->whileCurrent(
                     $this->export,
                     function () use ($files, $packed, $temporary): bool {
                         $stream = Storage::disk('local')->readStream($temporary);
@@ -116,10 +117,9 @@ class BuildOfferExportZipJob implements ShouldQueue
                     },
                     $packed->pluck('video_id')->unique()->values()->all()
                 );
-                if ($published === false) {
-                    $packed = collect();
-                }
             }
+        } catch (StaleOfferExportException) {
+            $packed = collect();
         } catch (ZipEmptyException) {
             // every skipped offer was already logged one by one
         } catch (Throwable $exception) {

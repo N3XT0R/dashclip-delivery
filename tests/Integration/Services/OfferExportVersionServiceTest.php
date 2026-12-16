@@ -7,7 +7,9 @@ namespace Tests\Integration\Services;
 use App\Application\Video\SwitchDeliveredVersionUseCase;
 use App\Enum\Video\DeliveredVersionEnum;
 use App\Filament\Standard\Exports\OfferExporter;
+use App\Exceptions\Zip\StaleOfferExportException;
 use App\Models\Assignment;
+use Closure;
 use App\Models\User;
 use App\Models\Video;
 use App\Services\OfferExportVersionService;
@@ -48,7 +50,7 @@ final class OfferExportVersionServiceTest extends DatabaseTestCase
 
         $this->app->make(SwitchDeliveredVersionUseCase::class)->handle($video);
 
-        self::assertFalse($versions->whileCurrent($export, function (): never {
+        $this->assertStale(fn () => $versions->whileCurrent($export, function (): never {
             self::fail('A stale build must never publish its archive.');
         }));
         self::assertTrue($versions->whileCurrent($unaffected, fn () => true));
@@ -69,18 +71,55 @@ final class OfferExportVersionServiceTest extends DatabaseTestCase
 
         self::assertTrue($versions->whileCurrent($export, fn () => true, [$packed->video_id]));
         self::assertTrue($versions->whileCurrent($export->refresh(), fn () => true));
-        self::assertFalse($versions->whileCurrent($export, fn () => true, [$skipped->video_id]));
+        $this->assertStale(fn () => $versions->whileCurrent($export, fn () => true, [$skipped->video_id]));
     }
 
     public function testLegacyArchivesAndArchivesOfRemovedVideosAreRejected(): void
     {
         $versions = $this->app->make(OfferExportVersionService::class);
         $export = $this->export();
-        self::assertFalse($versions->whileCurrent($export, fn () => true));
+        $this->assertStale(fn () => $versions->whileCurrent($export, fn () => true));
         $offer = Assignment::factory()->create();
         $versions->capture($export, collect([$offer]));
         $offer->video->forceDelete();
 
-        self::assertFalse($versions->whileCurrent($export, fn () => true));
+        $this->assertStale(fn () => $versions->whileCurrent($export, fn () => true));
+    }
+
+    public function testCurrentActionCanReturnFalseWithoutExpiringTheArchive(): void
+    {
+        $export = $this->export();
+        $versions = $this->app->make(OfferExportVersionService::class);
+        $versions->capture($export, collect([Assignment::factory()->create()]));
+
+        self::assertFalse($versions->whileCurrent($export, fn () => false));
+    }
+
+    public function testActionFailuresPropagateUnchanged(): void
+    {
+        $export = $this->export();
+        $versions = $this->app->make(OfferExportVersionService::class);
+        $versions->capture($export, collect([Assignment::factory()->create()]));
+        $failure = new \LogicException('Action failure');
+
+        try {
+            $versions->whileCurrent($export, static fn () => throw $failure);
+            self::fail('The action failure must propagate.');
+        } catch (\LogicException $actual) {
+            self::assertSame($failure, $actual);
+        }
+    }
+
+    private function assertStale(Closure $action): void
+    {
+        try {
+            $action();
+            self::fail('A stale export must raise the specific domain exception.');
+        } catch (StaleOfferExportException $exception) {
+            self::assertSame(
+                'The offer export no longer matches the current video revisions.',
+                $exception->getMessage(),
+            );
+        }
     }
 }

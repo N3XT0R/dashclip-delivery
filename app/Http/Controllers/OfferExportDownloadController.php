@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\Zip\StaleOfferExportException;
 use App\Filament\Standard\Exports\OfferExporter;
 use App\Filament\Standard\Exports\OfferExportZipDownloader;
 use App\Repository\AssignmentRepository;
@@ -58,15 +59,17 @@ final class OfferExportDownloadController extends Controller
             return $this->expired();
         }
 
-        $response = $this->versions->whileCurrent($export, function () use ($export, $request): BinaryFileResponse {
-            foreach ($this->assignmentRepository->findByIds($this->files->packedIds($export)) as $assignment) {
-                $this->assignments->markDownloaded($assignment, (string) $request->ip(), $request->userAgent());
-            }
+        try {
+            return $this->versions->whileCurrent($export, function () use ($export, $request): BinaryFileResponse {
+                foreach ($this->assignmentRepository->findByIds($this->files->packedIds($export)) as $assignment) {
+                    $this->assignments->markDownloaded($assignment, (string) $request->ip(), $request->userAgent());
+                }
 
-            return ($this->downloader)($export);
-        });
-
-        return $response === false ? $this->expired() : $response;
+                return ($this->downloader)($export);
+            });
+        } catch (StaleOfferExportException) {
+            return $this->expired();
+        }
     }
 
     private function panelFor(string $guard): ?Panel

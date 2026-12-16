@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Zip\StaleOfferExportException;
 use App\Models\Assignment;
 use App\Models\Video;
 use Closure;
@@ -41,20 +42,21 @@ final class OfferExportVersionService
      * Legacy archives without a manifest expire rather than being silently grandfathered in.
      * @param Closure(): mixed $action executed only while every captured revision is current
      * @param list<int>|null $packedVideoIds restrict publication to the videos actually packed
-     * @return mixed false for a stale archive, otherwise the action result
+     * @return mixed the action result, including false
+     * @throws StaleOfferExportException when the archive cannot match the current video revisions
      */
     public function whileCurrent(Export $export, Closure $action, ?array $packedVideoIds = null): mixed
     {
         $manifest = $export->getAttribute('video_versions');
         if ($manifest === null) {
-            return false;
+            throw new StaleOfferExportException('The offer export no longer matches the current video revisions.');
         }
         /** @var array<int|string, int> $versions */
         $versions = json_decode($manifest, true, flags: JSON_THROW_ON_ERROR);
 
         if ($packedVideoIds !== null) {
             if (array_diff($packedVideoIds, array_keys($versions)) !== []) {
-                return false;
+                throw new StaleOfferExportException('The offer export no longer matches the current video revisions.');
             }
             $versions = array_intersect_key($versions, array_fill_keys($packedVideoIds, true));
         }
@@ -63,11 +65,11 @@ final class OfferExportVersionService
             $videos = Video::withTrashed()->whereIn('id', array_keys($versions))
                 ->orderBy('id')->lockForUpdate()->get();
             if ($videos->count() !== count($versions)) {
-                return false;
+                throw new StaleOfferExportException('The offer export no longer matches the current video revisions.');
             }
             foreach ($videos as $video) {
                 if ((int) $video->delivery_revision !== $versions[$video->getKey()]) {
-                    return false;
+                    throw new StaleOfferExportException('The offer export no longer matches the current video revisions.');
                 }
             }
 
