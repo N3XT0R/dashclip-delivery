@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contracts;
 
 use App\Exceptions\IO\FileNotFoundException;
+use App\DTO\Zip\ZipArchiveContentsDto;
 use App\Services\Zip\Dto\UnzipStats;
 
 interface UnzipServiceInterface
@@ -24,4 +25,12 @@ interface UnzipServiceInterface
      * @throws FileNotFoundException if $absoluteZipPath does not exist
      */
     public function extractSingle(string $absoluteZipPath, string $absoluteTargetDir): bool;
+
+    /**
+     * Read the top-level files of a ZIP archive without extracting it, including the contents of its CSV/TXT files.
+     * Returns empty contents when the archive cannot be opened.
+     *
+     * @throws FileNotFoundException if $absoluteZipPath does not exist
+     */
+    public function readTopLevelContents(string $absoluteZipPath): ZipArchiveContentsDto;
 }

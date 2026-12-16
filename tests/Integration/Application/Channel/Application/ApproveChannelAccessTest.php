@@ -8,35 +8,30 @@ use App\Application\Channel\Application\ApproveChannelAccess;
 use App\Enum\Guard\GuardEnum;
 use App\Enum\Users\RoleEnum;
 use App\Models\ChannelApplication;
+use App\Notifications\ChannelAccessApprovedNotification;
+use App\Repository\ChannelRepository;
 use App\Repository\RoleRepository;
-use App\Services\Channel\ChannelOperatorService;
-use App\Services\NotificationService;
+use Illuminate\Support\Facades\Notification;
 use Tests\DatabaseTestCase;
 
 final class ApproveChannelAccessTest extends DatabaseTestCase
 {
     public function testHandleApprovesChannelAndSendsNotification(): void
     {
+        Notification::fake();
         $channelApplication = ChannelApplication::factory()
             ->forExistingChannel()
             ->create();
+        $user = $channelApplication->user;
+        $channelRepository = $this->app->make(ChannelRepository::class);
+        $channelRepository->assignUserToChannel($user, $channelApplication->channel);
 
-        $notificationService = $this->createMock(NotificationService::class);
-        $notificationService->expects($this->once())
-            ->method('notifyChannelAccessApproved')
-            ->with($channelApplication);
+        $this->app->make(ApproveChannelAccess::class)->handle($channelApplication);
 
-        $channelOperatorService = $this->createMock(ChannelOperatorService::class);
-        $channelOperatorService->expects($this->once())
-            ->method('approveUserChannelAccess')
-            ->with($channelApplication->user, $channelApplication->channel);
-
-        $roleRepository = $this->createMock(RoleRepository::class);
-        $roleRepository->expects($this->once())
-            ->method('giveRoleToUser')
-            ->with($channelApplication->user, RoleEnum::CHANNEL_OPERATOR, GuardEnum::STANDARD);
-
-        $useCase = new ApproveChannelAccess($notificationService, $channelOperatorService, $roleRepository);
-        $useCase->handle($channelApplication);
+        $this->assertTrue($channelRepository->isUserVerifiedForChannel($user, $channelApplication->channel));
+        $this->assertTrue(
+            $this->app->make(RoleRepository::class)->hasRole($user, RoleEnum::CHANNEL_OPERATOR, GuardEnum::STANDARD)
+        );
+        Notification::assertSentTo($user, ChannelAccessApprovedNotification::class);
     }
 }

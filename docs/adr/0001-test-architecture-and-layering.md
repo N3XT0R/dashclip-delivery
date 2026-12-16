@@ -4,144 +4,211 @@
 
 Accepted
 
+Revised: the first version described a Filament plugin package with a `workbench/` application and
+forbade every kind of test double. Neither matches this application, whose suite uses Mockery and
+concrete fakes in `tests/Support/`. This version describes the suite as it is meant to be.
+
 ## Context
 
-This is a Laravel Filament plugin package. Its test suite must verify real behavior across distinct
-architectural layers without relying on PHPUnit mocks, stubs, or abstract fixtures.
+The application has tests of different kinds, but without a binding definition of what each kind is
+for, the same problems keep appearing:
 
-The package ships with a `workbench/` directory — a self-contained Laravel application used as the
-host environment during testing. It provides real models, providers, factories, routes, and Filament
-panel configuration. Any concrete helper class needed exclusively for testing is built inside
-`workbench/` as a real, production-style implementation rather than a test double.
+- unit tests that touch the database and become slow and fragile
+- integration tests that mock away exactly the database collaboration they are meant to verify
+- feature tests that know too many infrastructure details and break on every refactor
+- reviews without a shared expectation of which kind of test a class needs
 
-The three layers of behavior the suite must cover are:
+A clear split into three test layers gives consistent expectations, fast feedback and a suite that
+stays maintainable.
 
-- **Feature** — real HTTP request flows through the package endpoint
-- **Integration** — real collaboration with framework and runtime boundaries (filesystem, Gate,
-  Eloquent, SabreDAV node behavior)
-- **Unit** — isolated class behavior exercised without crossing runtime boundaries
+Tests run inside the `sharing` container, for example
+`docker compose exec sharing php artisan test --compact <path>`. CI runs the suite with
+`php artisan test --parallel` against SQLite.
 
 ## Decision
 
-The test suite is organized by behavior layer. Every test exercises real code paths. PHPUnit mocks
-and stubs are never used. Where a collaborator needs test-specific behavior, a concrete workbench
-implementation is built instead.
+The suite is organized into three binding layers. Each layer has its own folder, base class and
+rules for collaborators.
 
-### Feature tests
+### Atomicity
 
-Tests in `tests/Feature/` must execute a real Laravel HTTP request against the package endpoint.
+Every test checks exactly one behavior: one cause, one effect. Several assertions in one test are
+fine when together they describe that single behavior (for example status code and body of one
+response). Tests are independent of each other and never rely on state left by another test.
 
-Rules:
+### Unit tests (`tests/Unit/`)
 
-- use real request dispatch through Laravel test helpers such as `$this->call()`, `$this->get()`,
-  or JSON helpers where applicable
-- use real package services for the request pipeline
-- do not use PHPUnit mocks or stubs
-- where the production runtime cannot be exercised inside the PHPUnit process (e.g. `SabreServerRunner`
-  terminates via `exit`), replace only that final edge with a concrete workbench implementation while
-  keeping the rest of the pipeline real
+Unit tests cover isolated logic without database access and without other I/O.
 
-### Integration tests
+Base class, in order of preference:
 
-Tests in `tests/Integration/` must exercise real collaboration with external or framework boundaries.
+1. `PHPUnit\Framework\TestCase`: the default. It does not boot the application and is used whenever
+   the code under test needs no container, config, facades or filesystem.
+2. `Tests\TestCase`: only when the code under test really needs the application (container bindings,
+   `config()`, facades, storage).
 
-Examples in this package:
+Rule of thumb: if the test works without `$this->app`, `config()` and facades, it extends
+`PHPUnit\Framework\TestCase`.
 
-- Gate authorization
-- real filesystem interaction through storage disks
-- real Eloquent persistence
-- configuration-driven service resolution
+Typical targets: DTOs and value objects, enums, pipeline steps, resolvers and builders, small services
+whose collaborators can be replaced.
 
-Rules:
+### Integration tests (`tests/Integration/`)
 
-- use real framework services, real filesystem disks, and real persisted records
-- do not use PHPUnit mocks or stubs
-- if a collaborator needs test-specific behavior, provide a small concrete implementation inside
-  `workbench/` rather than an in-memory fixture class
-- instantiate container-registered classes through `$this->app->make()` rather than `new`; this
-  exercises the full dependency chain, respects application-level overrides via `bindIf()`, and
-  keeps integration tests consistent with how the class is resolved at runtime
+Integration tests verify how a class works together with real infrastructure.
 
-### Unit tests
+- They extend `Tests\DatabaseTestCase`, which refreshes the database and runs the
+  `DatabaseSeeder` before each test.
+- Test data comes from model factories.
+- They use real framework services: Eloquent, the queue, notifications, `Storage::fake()` disks.
+- No outgoing HTTP calls: external APIs are replaced with `Http::fake()` or a fake implementation.
+- Typical targets: repositories, services with queries, jobs, listeners, notifications, mailables.
 
-Tests in `tests/Unit/` cover isolated class behavior.
+### Feature tests (`tests/Feature/`)
 
-Rules:
+Feature tests verify behavior from the outside, the way a user or API client sees it.
 
-- prefer plain `PHPUnit\Framework\TestCase` whenever Laravel infrastructure is not needed
-- only use the package `tests/TestCase.php` when container, config, or filesystem integration is
-  genuinely required
-- do not use PHPUnit mocks or stubs
-- use concrete workbench classes as collaborators when needed
+- They send real requests through the application (`$this->get()`, `$this->postJson()`, ...) or drive
+  Filament pages and Livewire components through their public test helpers.
+- They extend `Tests\DatabaseTestCase` when they need data, `Tests\TestCase` otherwise.
+- External HTTP dependencies are faked with `Http::fake()`; queues, events, mail and notifications
+  with the matching Laravel fakes where the test is about the dispatch, not the effect.
+- Typical targets: API endpoints, Filament pages and resources, middleware, console commands, complete
+  request and response cycles.
 
-Typical unit-test targets in this package:
+### Characterization tests (`tests/Characterization/`)
 
-- DTOs and value objects
-- request/context orchestration classes
-- validators and authenticators exercised with concrete workbench collaborators
-- configuration-free adapter logic
+Characterization tests pin the current behavior of existing code before it is restructured (ADR 0023).
+They are kept apart from the regular layers, so that a reviewer sees at a glance which tests secure a
+refactoring and must stay unchanged while it runs.
 
-### Workbench as the test application
+- The folder mirrors the namespace of the characterized code below `app/`, for example
+  `tests/Characterization/Console/Commands/VideoProcessing/RequeueStaleVideosCommandsTest.php` for
+  `App\Console\Commands\VideoProcessing\*`. The namespace is `Tests\Characterization\...`.
+- Each test still follows the rules of the layer it works in: a characterization test that sends a
+  request is written like a feature test, one that needs the database like an integration test, and it
+  uses the same base class.
+- The class PHPDoc names the refactoring it secures, for example "before the requeue commands share
+  their query".
+- They are permanent regression tests. After the refactoring they stay where they are and keep their
+  assertions; they are only changed later like any other test, through a deliberate behavior change.
+- Tests that already existed before a refactoring stay in their layer; only tests written for the
+  refactoring go here.
 
-`workbench/` is the single source of concrete test-support code. It is a real Laravel application
-and must be treated as one: classes there follow the same quality standards as production source.
+### Test doubles
 
-Workbench provides:
+- PHPUnit's own doubles (`$this->createMock()`, `$this->getMockBuilder()`, `$this->createStub()`)
+  are forbidden.
+- A collaborator is replaced either with **Mockery** or with a **concrete fake**: a small, real
+  implementation of the interface that records its input or returns prepared output.
+- Concrete fakes live in `tests/Support/` (for example `FakeUnzipService`) and follow the same quality
+  standards as production code.
+- Laravel's own fakes (`Storage::fake()`, `Queue::fake()`, `Event::fake()`, `Mail::fake()`,
+  `Notification::fake()`, `Http::fake()`) are the first choice for framework boundaries.
 
-- a real `User` model and factory (`workbench/app/Models/User.php`,
-  `workbench/database/factories/UserFactory.php`)
-- a real Filament panel configuration (`workbench/app/Providers/Filament/AdminPanelProvider.php`)
-- a real service provider for package registration in tests
-  (`workbench/app/Providers/WorkbenchServiceProvider.php`)
-- real routes and bootstrap used by the test HTTP kernel
+### Test conventions
 
-When a test requires a concrete collaborator that does not yet exist in `workbench/`, it is built
-there as a real class — not as a mock and not as a fixture in `tests/`.
+#### Time-dependent tests
+
+A test that depends on the current time (expiry, scheduling, "within the last 30 days") never takes
+the time implicitly from `now()`. It fixes the time with `Carbon::setTestNow()` in `setUp()` and resets
+it in `tearDown()`, or uses `$this->travelTo()`.
+
+```php
+protected function setUp(): void
+{
+    parent::setUp();
+    Carbon::setTestNow('2026-01-15 12:00:00');
+}
+
+protected function tearDown(): void
+{
+    Carbon::setTestNow();
+    parent::tearDown();
+}
+```
+
+A test based on the real clock gives different results depending on when it runs, especially near
+time windows, midnight or the end of a month.
+
+#### Resolving from the container
+
+Tests resolve classes with `$this->app->make()`, not with the global `app()` helper.
+
+```php
+// Wrong
+$service = app(InfoCsvValidationService::class);
+
+// Right
+$service = $this->app->make(InfoCsvValidationService::class);
+```
+
+`$this->app->make()` makes the dependency on the test's own application explicit and keeps overrides
+registered with `$this->app->instance()` visible at the call site.
+
+#### Test data only from factories
+
+Model factories are the only source of test data. They offer two kinds of methods, and both are used
+consistently:
+
+- **State methods** describe *what* a model is: `User::factory()->admin(GuardEnum::STANDARD)`,
+  `Channel::factory()->paused()`.
+- **Relation methods** describe *what it is linked to*: `User::factory()->withOwnTeam()`,
+  `Video::factory()->withClips(1, $user)`.
+
+Before passing a foreign key as an attribute or using `->for()`, check whether a matching relation
+method exists. If it does, it must be used.
+
+Seeded records are not used as test data. A test that looks up a record created by a seeder and
+changes it for its own purpose couples itself to the seeder and changes state other tests may rely
+on. Such records are created with a factory as well. No cleanup is needed: `DatabaseTestCase`
+refreshes the database for every test.
+
+### Overview
+
+| Criterion            | Unit (plain)                 | Unit (app)        | Integration              | Feature                      |
+|----------------------|------------------------------|-------------------|--------------------------|------------------------------|
+| Database             | No                           | No                | Yes (factories)          | Yes (factories)              |
+| Outgoing HTTP        | No                           | No                | No (faked)               | No (`Http::fake()`)          |
+| Application boots    | **No**                       | Yes               | Yes                      | Yes                          |
+| Base class           | `PHPUnit\Framework\TestCase` | `Tests\TestCase`  | `Tests\DatabaseTestCase` | `Tests\DatabaseTestCase`     |
+| Test doubles         | Mockery, concrete fakes      | Mockery, fakes    | Laravel fakes, fakes     | Laravel fakes                |
+| Unit under test      | One class                    | One class + app   | Class + infrastructure   | Endpoint, page, command      |
+
+Characterization tests (`tests/Characterization/`) take the column of the layer they work in.
 
 ### Tooling
 
-The project uses PHPUnit for test execution.
+- Tests are written for PHPUnit; Pest is not used.
+- How much a change must be covered is defined in ADR 0010.
+- How to keep tests deterministic is defined in ADR 0017.
 
-Rules:
+## Rules
 
-- write PHPUnit tests only
-- do not introduce Pest tests
-- local and CI execution invoke `vendor/bin/phpunit` or the existing Composer script wrappers
+1. **Every test has an obvious layer.** A test that touches the database is not a unit test. A test
+   that mocks the database collaboration it is supposed to verify is not an integration test.
+2. **No PHPUnit doubles.** Mockery or a concrete fake in `tests/Support/` replaces a collaborator.
+3. **Fixed time.** Time-dependent tests fix the clock.
+4. **`$this->app->make()` in tests.** The global `app()` helper is not used in tests.
+5. **Factories first.** State and relation methods of the factory are used before raw attributes;
+   seeded records are not reused as test data.
 
 ## Consequences
 
 Positive consequences:
 
-- test names, folders, and execution style match the actual architectural layer being verified
-- feature tests provide confidence in the real HTTP entrypoint and request pipeline
-- integration tests verify real framework and filesystem behavior
-- unit tests stay small, fast, and easy to understand
-- the suite reflects the package's contract-driven architecture; behavior is always verified through
-  real code paths
+- reviews have a clear expectation: every test has an obvious place
+- unit tests without an application boot are as fast and deterministic as possible
+- one double library across the suite instead of a mix with PHPUnit doubles
+- integration tests verify exactly what they are for: real collaboration with the database and the
+  framework
+- feature tests give confidence in the behavior as users and API clients see it
 
 Trade-offs:
 
-- concrete workbench implementations take more upfront effort than a quick mock
-- integration tests that use real filesystem or database services require more setup
-- strict layer discipline requires moving tests when implementation boundaries become clearer
-
-Operational consequence:
-
-- new tests are reviewed not only for correctness, but also for correct layer placement and for
-  whether they use real code paths instead of mocks
-
-## Application repository adaptation (draft for PR review)
-
-For this application repository, the existing Laravel application is the real test host.
-Concrete filesystem adapters may live in `tests/Support/` under `Tests\Support`, using the
-existing development autoloader. They operate on real temporary files through the production
-storage contract, delegate unaffected operations to the real filesystem, and fail only the I/O
-boundary under test. Resolve registered services through the container. This does not permit
-mocks, stubs, in-memory-only fixtures, new dependencies, or coverage exclusions.
-
-This bounded adaptation was accepted through NXT-42 / NXT-43 and remains subject to the CTO's
-full ADR review of the implementation PR. It does not change the package-oriented Workbench
-rules for repositories that actually provide a Workbench application.
+- placing a new test needs a moment of thought
+- existing tests that mix layers, call `app()` (currently around 90 files) or reuse seeded records are adjusted when they are touched (Boy Scout Rule), not in
+  a dedicated rewrite
 
 ## Censor process-contract adaptation (accepted in NXT-69)
 

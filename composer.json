@@ -35,7 +35,7 @@
     "internachi/modular": "^3.0",
     "laravel/framework": "^13.0",
     "laravel/horizon": "^5.45",
-    "laravel/passport": "~13.7.3",
+    "laravel/passport": "~13.13.0",
     "laravel/reverb": "^1.0",
     "laravel/tinker": "^3.0.0",
     "league/flysystem-sftp-v3": "^3.0",

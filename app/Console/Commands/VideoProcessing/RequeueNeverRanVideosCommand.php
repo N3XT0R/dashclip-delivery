@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\VideoProcessing;
 
 use App\Enum\ProcessingStatusEnum;
-use App\Repository\VideoRepository;
-use Illuminate\Support\LazyCollection;
+use App\ValueObjects\StaleVideoRequeueRuleValueObject;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(
@@ -14,21 +13,15 @@ use Symfony\Component\Console\Attribute\AsCommand;
     description: <<<'DESCRIPTION'
 Requeue videos that have never been processed (i.e. never ran) and are likely to be stale
 DESCRIPTION
-
 )]
-class RequeueNeverRanVideosCommand extends AbstractRequeueVideosCommand
+class RequeueNeverRanVideosCommand extends AbstractRequeueStaleVideosCommand
 {
-    protected function getVideos(VideoRepository $videoRepository): LazyCollection
+    protected function getRequeueRule(): StaleVideoRequeueRuleValueObject
     {
-        return $videoRepository->getLazyForRequeue(
-            now()->subHours(6),
-            ProcessingStatusEnum::Pending,
-            chunkSize: 50,
+        return new StaleVideoRequeueRuleValueObject(
+            status: ProcessingStatusEnum::Pending,
+            staleAfterMinutes: 360,
+            errorLogMessage: 'Error requeuing never ran videos',
         );
-    }
-
-    protected function getErrorLogMessage(): string
-    {
-        return 'Error requeuing never ran videos';
     }
 }

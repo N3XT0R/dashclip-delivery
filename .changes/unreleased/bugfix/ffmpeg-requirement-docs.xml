@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Setup documentation**: The README and the setup guide now name FFmpeg 9.x as a requirement and explain how existing installations with Debian's FFmpeg 7.1 keep generating previews (FFMPEG_VERIFY_VERSION=false or a FFmpeg 9 build).</change>
+</feature>

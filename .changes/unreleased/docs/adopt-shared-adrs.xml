@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Architecture decisions**: The test strategy now describes the application's real test layers, and new decision records cover REST status codes, coding conventions, branch names, data changes, flaky tests, logging without personal data, view components, query scopes and builders, and refactoring with characterization tests.</change>
+</feature>
