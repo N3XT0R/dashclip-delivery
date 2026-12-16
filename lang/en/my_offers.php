@@ -3,6 +3,16 @@
 declare(strict_types=1);
 
 return [
+    'usage' => [
+        'heading' => 'Used in',
+        'reference' => 'Reference',
+        'video_url' => 'Video URL',
+        'edit' => 'Edit usage reference',
+        'reference_too_long' => 'The reference must not exceed 255 characters.',
+        'url_too_long' => 'The video URL must not exceed 2048 characters.',
+        'invalid_url' => 'Enter an absolute HTTPS URL with a host, without credentials or whitespace.',
+        'not_editable' => 'Only downloaded offers can be edited.',
+    ],
     'title' => 'My Offers',
     'navigation_label' => 'My Offers',
     'navigation_group' => 'Media',
@@ -115,7 +125,8 @@ return [
     'export' => [
         'gone' => [
             'title' => 'Download expired',
-            'body' => 'This download is no longer available. Prepared downloads are removed after one day. Just start the download again in your offers.',
+            'body' => 'This download is no longer available. Prepared downloads are removed after one day.'
+                .' Just start the download again in your offers.',
             'back' => 'Go to my offers',
         ],
         'submit' => 'Prepare download',
@@ -124,7 +135,8 @@ return [
         'completed' => [
             'title' => 'Download ready',
             'ready' => ':ready video is ready.|:ready of :total videos are ready.',
-            'skipped' => ':count video was not available and was skipped.|:count videos were not available and were skipped.',
+            'skipped' => ':count video was not available and was skipped.|:count videos were not available and'
+                .' were skipped.',
         ],
         'failed' => [
             'title' => 'Download not possible',
