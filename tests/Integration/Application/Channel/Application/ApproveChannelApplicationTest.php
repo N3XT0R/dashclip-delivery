@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
 use Spatie\Activitylog\Models\Activity;
+use Mockery;
 use Tests\DatabaseTestCase;
 
 final class ApproveChannelApplicationTest extends DatabaseTestCase
@@ -41,7 +42,7 @@ final class ApproveChannelApplicationTest extends DatabaseTestCase
 
         Event::assertDispatched(
             ChannelAccessRequested::class,
-            static fn(ChannelAccessRequested $event) => $event->channelApplication->is($application)
+            static fn (ChannelAccessRequested $event) => $event->channelApplication->is($application)
         );
     }
 
@@ -127,12 +128,10 @@ final class ApproveChannelApplicationTest extends DatabaseTestCase
 
         $initialChannelCount = Channel::count();
 
-        $channelRepository = $this->getMockBuilder(ChannelRepository::class)
-            ->onlyMethods(['assignUserToChannel'])
-            ->getMock();
-        $channelRepository->expects($this->once())
-            ->method('assignUserToChannel')
-            ->willReturn(false);
+        $channelRepository = Mockery::mock(ChannelRepository::class)->makePartial();
+        $channelRepository->shouldReceive('assignUserToChannel')
+            ->once()
+            ->andReturn(false);
 
         $this->app->instance(ChannelRepository::class, $channelRepository);
         $channelService = $this->app->make(ChannelService::class);

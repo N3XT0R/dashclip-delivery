@@ -186,6 +186,5 @@ Positive consequences:
 Trade-offs:
 
 - placing a new test needs a moment of thought
-- existing tests that mix layers, use PHPUnit doubles (currently 4 files), call `app()` (currently
-  around 90 files) or reuse seeded records are adjusted when they are touched (Boy Scout Rule), not in
+- existing tests that mix layers, call `app()` (currently around 90 files) or reuse seeded records are adjusted when they are touched (Boy Scout Rule), not in
   a dedicated rewrite

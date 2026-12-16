@@ -52,7 +52,7 @@
         <x-filament::button
             tag="a"
             :href="asset(__('webdav.guide.example_file'))"
-            download
+            :download="basename(__('webdav.guide.example_file'))"
             icon="heroicon-o-arrow-down-tray"
             color="gray"
         >

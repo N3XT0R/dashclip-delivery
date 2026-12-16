@@ -13,7 +13,8 @@ used, or not used as intended:
 - **Values in error messages.** `Illuminate\Database\QueryException` builds its message by putting the
   query bindings into the SQL text for readability. Emails, tokens or ids of users then end up in logs
   and error reports, although the query itself used bindings correctly. Laravel offers the connection
-  option `mask_bindings_in_exception_messages` for this; it is not set in `config/database.php` yet.
+  option `mask_bindings_in_exception_messages` for this, which every connection in
+  `config/database.php` sets.
 - **Assumptions about inherited framework methods.** A subclass of a framework class that relies on
   an assumed return type of an inherited method can silently disable the protection it was meant to
   add. Such a defect is only found by a test of the unchanged path.
@@ -73,9 +74,8 @@ used, or not used as intended:
    - For every framework or package upgrade, the release notes are read as part of the pull request.
      New security-relevant options are checked and either set or explicitly rejected.
 
-This ADR changes no code. Existing deviations are fixed in their own follow-up pull requests; at the
-time of writing that is the missing `mask_bindings_in_exception_messages` option on the database
-connections.
+Existing deviations are fixed in their own pull requests. `tests/Integration/Database/QueryExceptionMaskingTest.php`
+keeps the masking of rule 2 in place for every configured connection.
 
 ## Consequences
 

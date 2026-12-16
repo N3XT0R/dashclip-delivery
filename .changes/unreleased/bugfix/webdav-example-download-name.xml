@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**WebDAV upload guide**: The example CSV now downloads as info-beispiel.csv or info-example.csv instead of a file called download without an extension.</change>
+</feature>
