@@ -44,6 +44,7 @@ removal of provably dead code. The exemption is justified briefly in the pull re
 1. **Characterization tests before the refactoring.** Existing code is not restructured while its
    observable behavior is not covered by sufficient automated tests. Missing tests are written
    **before** the first refactoring step.
+   They live in `tests/Characterization/`, mirroring the namespace of the characterized code (ADR 0001).
 2. **Actual behavior, not intended behavior.** Characterization tests capture what the code does today,
    not what it should do. They are written against the unchanged code: run the code, observe the
    result, then put the assertion on the observed result. Odd or wrong current behavior is still
