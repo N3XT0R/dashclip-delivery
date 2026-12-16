@@ -62,9 +62,10 @@ ADR 0003: they filter data, they decide nothing about the domain.
 ### Existing code
 
 Existing scopes that break rules 1 to 6 are moved: filter logic into a repository or service with typed
-inputs, permission logic into a policy or service. Known case: `User::scopeIsOwnTeam()` (instance
-state as fallback). Pure filter scopes stay on the model and are converted to `#[Scope]` the next time
-they are changed (Boy Scout Rule), together with their callers and `@method` annotations.
+inputs, permission logic into a policy or service. The only known case, `User::scopeIsOwnTeam()`
+(instance state as fallback), had no callers and was removed. Pure filter scopes stay on the model and
+are converted to `#[Scope]` the next time they are changed (Boy Scout Rule), together with their callers
+and `@method` annotations.
 
 ## Consequences
 
