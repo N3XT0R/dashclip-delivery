@@ -8,7 +8,6 @@ use App\Constants\Config\FFMPEGConfigEntry;
 use App\Exceptions\InvalidTimeRangeException;
 use App\Exceptions\PreviewGenerationException;
 use App\Facades\Cfg;
-use App\Facades\DynamicStorage;
 use App\Facades\PathBuilder;
 use App\Models\Clip;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -21,67 +20,6 @@ use Throwable;
 
 class PreviewService
 {
-    /**
-     * Generate a video preview for the given time range.
-     * @param Filesystem $disk
-     * @param string $relativePath
-     * @param int|null $id
-     * @param int|null $startSec
-     * @param int|null $endSec
-     * @param bool $autoCompression
-     * @return string
-     * @deprecated use generatePreviewForClip instead.
-     */
-    public function generatePreviewByDisk(
-        Filesystem $disk,
-        string $relativePath,
-        ?int $id,
-        ?int $startSec = 0,
-        ?int $endSec = null,
-        bool $autoCompression = false
-    ): string {
-        if ($endSec !== null && !$this->isValidRange($startSec, $endSec)) {
-            throw new InvalidTimeRangeException($startSec, $endSec);
-        }
-
-        $targetDisk = config('preview.default_disk', 'public');
-        $duration = $endSec !== null ? $endSec - $startSec : null;
-
-        $previewDisk = Storage::disk($targetDisk);
-
-        if ($id && $endSec) {
-            $previewPath = PathBuilder::forPreview($id, $startSec, $endSec);
-        } else {
-            $fileHash = DynamicStorage::getHashForFilePath($disk, $relativePath);
-            $previewPath = PathBuilder::forPreviewByHash($fileHash);
-        }
-
-
-        if ($previewDisk->exists($previewPath)) {
-            return $previewDisk->url($previewPath);
-        }
-
-        $this->applyConfiguredBinary();
-
-        try {
-            $arguments = $autoCompression
-                ? $this->adaptiveCompressionArguments($disk, $relativePath)
-                : $this->ffmpegParams();
-
-            $this->previewExport($disk, $relativePath, $startSec, $duration, $arguments)
-                ->toDisk($targetDisk)
-                ->save($previewPath);
-
-            return $previewDisk->url($previewPath);
-        } catch (Throwable $e) {
-            throw PreviewGenerationException::fromDisk(
-                $relativePath,
-                $disk->path($relativePath),
-                $e
-            );
-        }
-    }
-
     /**
      * Generate a video preview for the given clip.
      * @param Clip $clip
