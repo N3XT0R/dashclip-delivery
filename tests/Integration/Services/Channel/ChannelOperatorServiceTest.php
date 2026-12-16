@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Repository\ChannelRepository;
 use App\Repository\RoleRepository;
 use App\Services\Channel\ChannelOperatorService;
+use Mockery;
 use Tests\DatabaseTestCase;
 
 final class ChannelOperatorServiceTest extends DatabaseTestCase
@@ -47,14 +48,10 @@ final class ChannelOperatorServiceTest extends DatabaseTestCase
         $user = User::factory()->create();
         $channel = Channel::factory()->create();
 
-        $roleRepo = $this->getMockBuilder(RoleRepository::class)
-            ->onlyMethods(['giveRoleToUser'])
-            ->enableOriginalConstructor()
-            ->getMock();
-
-        $roleRepo->expects($this->once())
-            ->method('giveRoleToUser')
-            ->willThrowException(new \Exception('Simulated failure'));
+        $roleRepo = Mockery::mock(RoleRepository::class)->makePartial();
+        $roleRepo->shouldReceive('giveRoleToUser')
+            ->once()
+            ->andThrow(new \Exception('Simulated failure'));
 
         $this->app->instance(RoleRepository::class, $roleRepo);
 
