@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Constants\Config\FFMPEGConfigEntry;
 use App\Exceptions\InvalidTimeRangeException;
 use App\Exceptions\PreviewGenerationException;
 use App\Facades\Cfg;
@@ -60,9 +61,7 @@ class PreviewService
             return $previewDisk->url($previewPath);
         }
 
-        if ($bin = Cfg::get('ffmpeg_bin', 'ffmpeg', null)) {
-            config(['laravel-ffmpeg.ffmpeg.binaries' => $bin]);
-        }
+        $this->applyConfiguredBinary();
 
         try {
             $arguments = $autoCompression
@@ -119,6 +118,8 @@ class PreviewService
             return $previewPath;
         }
 
+        $this->applyConfiguredBinary();
+
         try {
             $arguments = $this->adaptiveCompressionArguments($sourceDisk, $relativePath);
 
@@ -147,6 +148,17 @@ class PreviewService
     {
         $previewPath = PathBuilder::forPreviewByClip($clip);
         return $previewDisk->exists($previewPath);
+    }
+
+    /**
+     * Use the FFmpeg binary set in the application settings, if one is set.
+     */
+    private function applyConfiguredBinary(): void
+    {
+        $binary = Cfg::get(FFMPEGConfigEntry::BINARY, 'ffmpeg', null);
+        if ($binary) {
+            config(['laravel-ffmpeg.ffmpeg.binaries' => $binary]);
+        }
     }
 
     /**
