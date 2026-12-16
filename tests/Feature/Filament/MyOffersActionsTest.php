@@ -15,10 +15,8 @@ use Filament\Forms\Components\Textarea;
 use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\User;
-use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Role;
 use Tests\DatabaseTestCase;
 
 final class MyOffersActionsTest extends DatabaseTestCase
@@ -124,12 +122,13 @@ final class MyOffersActionsTest extends DatabaseTestCase
      */
     private function actingOperator(): array
     {
-        $user = User::factory()->create();
-        Role::findOrCreate(RoleEnum::CHANNEL_OPERATOR->value, GuardEnum::STANDARD->value);
-        $user->syncRoles([RoleEnum::CHANNEL_OPERATOR->value]);
-        $team = $this->app->make(TeamRepository::class)->createOwnTeamForUser($user);
         $channel = Channel::factory()->create();
-        $channel->channelUsers()->attach($user, ['is_user_verified' => true]);
+        $user = User::factory()
+            ->withRole(RoleEnum::CHANNEL_OPERATOR, GuardEnum::STANDARD->value)
+            ->withOwnTeam()
+            ->haveAccessToChannel($channel)
+            ->create();
+        $team = $user->teams()->where('owner_id', $user->getKey())->firstOrFail();
         Filament::setTenant($team, true);
         Filament::auth()->login($user);
         $this->actingAs($user, GuardEnum::STANDARD->value);

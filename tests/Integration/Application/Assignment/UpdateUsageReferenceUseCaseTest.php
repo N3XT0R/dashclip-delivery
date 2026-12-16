@@ -17,7 +17,6 @@ use App\Models\Download;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
-use Spatie\Permission\Models\Role;
 use Tests\DatabaseTestCase;
 
 final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
@@ -162,11 +161,11 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
 
     private function editableAssignment(): array
     {
-        $user = User::factory()->create();
-        Role::findOrCreate(RoleEnum::CHANNEL_OPERATOR->value, GuardEnum::STANDARD->value);
-        $user->syncRoles([RoleEnum::CHANNEL_OPERATOR->value]);
         $channel = Channel::factory()->create();
-        $channel->channelUsers()->attach($user, ['is_user_verified' => true]);
+        $user = User::factory()
+            ->withRole(RoleEnum::CHANNEL_OPERATOR, GuardEnum::STANDARD->value)
+            ->haveAccessToChannel($channel)
+            ->create();
         $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value,
              'note' => 'keep-note']);
         Download::factory()->forAssignment($assignment)->create();
