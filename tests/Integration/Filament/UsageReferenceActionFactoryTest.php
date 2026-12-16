@@ -26,6 +26,7 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-01-15 12:00:00');
         config()->set('auth.defaults.guard', GuardEnum::STANDARD->value);
         Filament::setCurrentPanel(PanelEnum::STANDARD->value);
     }
@@ -84,7 +85,7 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
             ->assertSchemaStateSet(['note' => 'unsaved note draft']);
 
         $this->assertDatabaseHas('assignments', [
-            'id' => $assignment->id,
+            'id' => $assignment->getKey(),
             'usage_reference' => 'updated reference',
             'usage_video_url' => 'https://example.com/updated',
             'note' => 'persisted note',
@@ -106,7 +107,13 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
             ->assertHasErrors(['mountedActions.0.data.usage_video_url' => __('my_offers.usage.invalid_url')]);
 
         $this->assertNull($assignment->fresh()->usage_reference);
-        $this->assertSame(0, \App\Models\Activity::query()->where('description', 'Assignment usage reference updated by channel')->count());
+        $this->assertSame(
+            0,
+            \App\Models\Activity::query()->where(
+                'description',
+                'Assignment usage reference updated by channel'
+            )->count()
+        );
     }
 
     public function testUsageActionRechecksVerificationAfterDialogWasOpened(): void
@@ -117,7 +124,7 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
         $page = Livewire::test(MyOffers::class)->set('activeTab', 'downloaded')
             ->mountTableAction('edit_usage_reference', $assignment)
             ->setTableActionData(['usage_reference' => 'denied', 'usage_video_url' => null]);
-        $channel->channelUsers()->updateExistingPivot($user->id, ['is_user_verified' => false]);
+        $channel->channelUsers()->updateExistingPivot($user->getKey(), ['is_user_verified' => false]);
 
         $page->callMountedTableAction()->assertForbidden();
 
@@ -160,7 +167,13 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
 
         $this->assertNull($assignment->fresh()->usage_reference);
         $this->assertNull($assignment->fresh()->usage_video_url);
-        $this->assertSame(0, Activity::query()->where('description', 'Assignment usage reference updated by channel')->count());
+        $this->assertSame(
+            0,
+            Activity::query()->where(
+                'description',
+                'Assignment usage reference updated by channel'
+            )->count()
+        );
     }
 
     /**

@@ -26,6 +26,7 @@ final class MyOffersActionsTest extends DatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-01-15 12:00:00');
         config()->set('auth.defaults.guard', GuardEnum::STANDARD->value);
         Filament::setCurrentPanel(PanelEnum::STANDARD->value);
     }
@@ -94,8 +95,8 @@ final class MyOffersActionsTest extends DatabaseTestCase
         $this->assertSame('Folge 401', $assignment->fresh()->usage_reference);
         $this->assertSame('https://example.com/video', $assignment->fresh()->usage_video_url);
         $activity = Activity::query()->where('description', 'Assignment note updated by channel')->sole();
-        $this->assertSame($user->id, $activity->causer_id);
-        $this->assertSame($assignment->id, $activity->subject_id);
+        $this->assertSame($user->getKey(), $activity->causer_id);
+        $this->assertSame($assignment->getKey(), $activity->subject_id);
         $page->assertNotified(__('my_offers.notifications.note_updated.title'));
     }
 
@@ -114,8 +115,8 @@ final class MyOffersActionsTest extends DatabaseTestCase
 
         $this->assertSame(StatusEnum::REJECTED->value, $assignment->fresh()->status);
         $activity = Activity::query()->where('description', 'Assignment rejected by channel')->sole();
-        $this->assertSame($user->id, $activity->causer_id);
-        $this->assertSame($assignment->id, $activity->subject_id);
+        $this->assertSame($user->getKey(), $activity->causer_id);
+        $this->assertSame($assignment->getKey(), $activity->subject_id);
     }
 
     /**

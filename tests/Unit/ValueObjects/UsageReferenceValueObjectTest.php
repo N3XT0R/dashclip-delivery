@@ -13,8 +13,12 @@ use PHPUnit\Framework\TestCase;
 final class UsageReferenceValueObjectTest extends TestCase
 {
     #[DataProvider('validReferences')]
-    public function testNormalizesIndependentFields(?string $text, ?string $url, ?string $expectedText, ?string $expectedUrl): void
-    {
+    public function testNormalizesIndependentFields(
+        ?string $text,
+        ?string $url,
+        ?string $expectedText,
+        ?string $expectedUrl
+    ): void {
         $usage = new UsageReferenceValueObject($text, $url);
 
         $this->assertSame($expectedText, $usage->reference);

@@ -34,26 +34,26 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
         $this->freezeTime();
         $useCase = $this->app->make(UpdateUsageReferenceUseCase::class);
 
-        $useCase->handle($assignment->id, ' Folge 401 ', ' https://example.com/video ');
+        $useCase->handle($assignment->getKey(), ' Folge 401 ', ' https://example.com/video ');
 
         $this->assertSame('Folge 401', $assignment->fresh()->usage_reference);
         $this->assertSame('https://example.com/video', $assignment->fresh()->usage_video_url);
         $this->assertSame('keep-note', $assignment->fresh()->note);
         $activity = $this->usageEvents()->firstOrFail();
-        $this->assertSame($user->id, $activity->causer_id);
+        $this->assertSame($user->getKey(), $activity->causer_id);
         $this->assertSame(Assignment::class, $activity->subject_type);
-        $this->assertSame($assignment->id, $activity->subject_id);
+        $this->assertSame($assignment->getKey(), $activity->subject_id);
         $this->assertSame($assignment->channel_id, $activity->properties['channel_id']);
-        $this->assertSame($assignment->id, $activity->properties['assignment_id']);
+        $this->assertSame($assignment->getKey(), $activity->properties['assignment_id']);
         $this->assertSame(now()->toDateTimeString(), $activity->properties['usage_updated_at']);
         $this->assertSame(now()->toDateTimeString(), $activity->created_at->toDateTimeString());
 
-        $useCase->handle($assignment->id, 'Folge 401', 'https://example.com/video');
+        $useCase->handle($assignment->getKey(), 'Folge 401', 'https://example.com/video');
         $this->assertSame(1, $this->usageEvents()->count());
-        $useCase->handle($assignment->id, 'changed', null);
+        $useCase->handle($assignment->getKey(), 'changed', null);
         $this->assertSame('changed', $assignment->fresh()->usage_reference);
         $this->assertNull($assignment->fresh()->usage_video_url);
-        $useCase->handle($assignment->id, ' ', ' ');
+        $useCase->handle($assignment->getKey(), ' ', ' ');
         $this->assertNull($assignment->fresh()->usage_reference);
         $this->assertNull($assignment->fresh()->usage_video_url);
         $this->assertSame(3, $this->usageEvents()->count());
@@ -63,7 +63,11 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
     {
         [$assignment] = $this->editableAssignment();
         try {
-            $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->id, 'new text', 'http://example.com');
+            $this->app->make(UpdateUsageReferenceUseCase::class)->handle(
+                $assignment->getKey(),
+                'new text',
+                'http://example.com'
+            );
             $this->fail('Invalid URL accepted.');
         } catch (InvalidUsageReferenceException) {
             $this->assertNull($assignment->fresh()->usage_reference);
@@ -91,10 +95,10 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
     {
         [$assignment, $user] = $this->editableAssignment();
         $useCase = $this->app->make(UpdateUsageReferenceUseCase::class);
-        $useCase->handle($assignment->id, 'before', null);
-        $assignment->channel->channelUsers()->updateExistingPivot($user->id, ['is_user_verified' => false]);
+        $useCase->handle($assignment->getKey(), 'before', null);
+        $assignment->channel->channelUsers()->updateExistingPivot($user->getKey(), ['is_user_verified' => false]);
         $this->assertDenied($assignment);
-        $assignment->channel->channelUsers()->updateExistingPivot($user->id, ['is_user_verified' => true]);
+        $assignment->channel->channelUsers()->updateExistingPivot($user->getKey(), ['is_user_verified' => true]);
         $user->syncRoles([]);
         $this->assertDenied($assignment);
         $this->assertSame('before', $assignment->fresh()->usage_reference);
@@ -112,7 +116,7 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
     {
         [$assignment] = $this->editableAssignment();
         $other = Channel::factory()->create();
-        $assignment->channel_id = $other->id;
+        $assignment->channel_id = $other->getKey();
         $assignment->save();
         $this->assertDenied($assignment);
     }
@@ -122,7 +126,7 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
         [$assignment] = $this->editableAssignment();
         $assignment->downloads()->delete();
         $this->expectException(UsageReferenceNotEditableException::class);
-        $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->id, 'text', null);
+        $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->getKey(), 'text', null);
     }
 
     public function testReturnedAssignmentCannotBeEditedEvenWithDownload(): void
@@ -130,7 +134,7 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
         [$assignment] = $this->editableAssignment();
         $assignment->update(['status' => StatusEnum::REJECTED->value]);
         $this->expectException(UsageReferenceNotEditableException::class);
-        $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->id, 'text', null);
+        $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->getKey(), 'text', null);
     }
 
     public function testAuditFailureRollsBackBothFields(): void
@@ -143,7 +147,11 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
         });
 
         try {
-            $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->id, 'text', 'https://example.com');
+            $this->app->make(UpdateUsageReferenceUseCase::class)->handle(
+                $assignment->getKey(),
+                'text',
+                'https://example.com'
+            );
             $this->fail('Audit failure was ignored.');
         } catch (UsageReferenceNotEditableException) {
             $this->assertNull($assignment->fresh()->usage_reference);
@@ -159,7 +167,8 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
         $user->syncRoles([RoleEnum::CHANNEL_OPERATOR->value]);
         $channel = Channel::factory()->create();
         $channel->channelUsers()->attach($user, ['is_user_verified' => true]);
-        $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value, 'note' => 'keep-note']);
+        $assignment = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value,
+             'note' => 'keep-note']);
         Download::factory()->forAssignment($assignment)->create();
         $this->actingAs($user, GuardEnum::STANDARD->value);
 
@@ -171,7 +180,7 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
         $before = $assignment->fresh()->usage_reference;
         $count = $this->usageEvents()->count();
         try {
-            $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->id, 'unauthorized', null);
+            $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->getKey(), 'unauthorized', null);
             $this->fail('Unauthorized write accepted.');
         } catch (AuthorizationException) {
             $this->assertSame($before, $assignment->fresh()->usage_reference);

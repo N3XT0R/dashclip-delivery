@@ -39,11 +39,15 @@ final readonly class UsageReferenceActionFactory
                     $record->refresh();
                 } catch (InvalidUsageReferenceException $exception) {
                     throw ValidationException::withMessages([
-                        $action->getLivewire()->getSchema($action->getLivewire()->getMountedActionSchemaName())->getStatePath().'.'.$exception->field => __($exception->translationKey),
+                        $action->getLivewire()
+                            ->getSchema($action->getLivewire()->getMountedActionSchemaName())
+                            ->getStatePath().'.'.$exception->field => __($exception->translationKey),
                     ]);
                 } catch (UsageReferenceNotEditableException) {
                     throw ValidationException::withMessages([
-                        $action->getLivewire()->getSchema($action->getLivewire()->getMountedActionSchemaName())->getStatePath().'.usage_reference' => __('my_offers.usage.not_editable'),
+                        $action->getLivewire()
+                            ->getSchema($action->getLivewire()->getMountedActionSchemaName())
+                            ->getStatePath().'.usage_reference' => __('my_offers.usage.not_editable'),
                     ]);
                 }
             });

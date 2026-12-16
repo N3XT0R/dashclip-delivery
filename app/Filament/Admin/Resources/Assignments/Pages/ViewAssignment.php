@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\Assignments\Pages;
 
 use App\Filament\Admin\Resources\Assignments\AssignmentResource;
+use App\Models\Assignment;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Section;
@@ -22,7 +23,8 @@ class ViewAssignment extends ViewRecord
                 ->schema([
                     ViewEntry::make('usage_reference')
                         ->hiddenLabel()
-                        ->view('filament.components.assignment-usage-reference'),
+                        ->view('filament.components.assignment-usage-entry')
+                        ->viewData(fn (Assignment $record): array => ['assignment' => $record]),
                 ]),
         ]);
     }
