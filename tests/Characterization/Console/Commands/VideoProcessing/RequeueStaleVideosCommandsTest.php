@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Integration\Commands\VideoProcessing;
+namespace Tests\Characterization\Console\Commands\VideoProcessing;
 
 use App\Enum\ProcessingStatusEnum;
 use App\Events\Video\VideoQueuedForIngest;
@@ -18,7 +18,7 @@ use RuntimeException;
 use Tests\DatabaseTestCase;
 
 /**
- * Characterizes which videos each status based requeue command picks up (ADR 0023).
+ * Characterizes which videos each status based requeue command picks up, before they share their query (ADR 0023).
  */
 final class RequeueStaleVideosCommandsTest extends DatabaseTestCase
 {
