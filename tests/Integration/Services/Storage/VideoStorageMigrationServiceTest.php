@@ -126,6 +126,36 @@ final class VideoStorageMigrationServiceTest extends DatabaseTestCase
         $this->assertSame('dropbox', $video->refresh()->disk);
     }
 
+    public function testDryRunWithBothCompleteTargetVersionsChangesNothing(): void
+    {
+        $video = $this->video();
+        $video->update(['source_path' => 'original.mp4', 'delivery_revision' => 7]);
+        Storage::disk('dropbox')->put($video->source_path, 'original-content');
+        $sourceContents = [$video->path => 'video-content', $video->source_path => 'original-content'];
+        $targetContents = [$video->path => 'VIDEO-CONTENT', $video->source_path => 'ORIGINAL-CONTENT'];
+        foreach ($targetContents as $path => $content) {
+            Storage::disk('hetzner')->put($path, $content);
+        }
+        $attributes = $video->refresh()->getRawOriginal();
+
+        self::assertSame(
+            VideoStorageMigrationResultEnum::WouldSwitch,
+            $this->migration->migrate($video, 'hetzner', dryRun: true)
+        );
+
+        self::assertSame($attributes, $video->refresh()->getRawOriginal());
+        foreach (['dropbox' => $sourceContents, 'hetzner' => $targetContents] as $disk => $contents) {
+            $paths = array_keys($contents);
+            $actualPaths = Storage::disk($disk)->allFiles();
+            sort($paths);
+            sort($actualPaths);
+            self::assertSame($paths, $actualPaths);
+            foreach ($contents as $path => $content) {
+                self::assertSame($content, Storage::disk($disk)->get($path));
+            }
+        }
+    }
+
     public function testMissingSourceIsReportedWithoutSwitching(): void
     {
         $video = $this->video();
