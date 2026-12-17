@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\DatabaseTestCase;
+use Tests\Support\FailureFilesystemAdapter;
 use ZipArchive;
 
 final class BuildOfferExportZipJobTest extends DatabaseTestCase
@@ -74,11 +75,65 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
             export: $export,
             query: EloquentSerializeFacade::serialize(Assignment::query()),
             columnMap: ['id' => 'ID'],
-            options: ['channel_id' => $this->channel->id],
+            options: ['channel_id' => $this->channel->getKey()],
             records: $offers,
         );
         $this->app->call([$job, 'handle']);
         $export->refresh();
+    }
+
+    public function testABuildThatFinishesAfterAVersionChangeIsNeverPublished(): void
+    {
+        FailureFilesystemAdapter::register();
+        config()->set('filesystems.disks.remote-source', ['driver' => 'failure-io', 'root' => $this->root.'/remote']);
+        $offer = $this->offer('old.mp4');
+        $offer->video->update(['disk' => 'remote-source']);
+        Storage::disk('remote-source')->put($offer->video->path, 'old-file');
+        Storage::disk('remote-source')->beforeRead = function () use ($offer): void {
+            $offer->video->increment('delivery_revision');
+        };
+        $export = $this->export(1);
+
+        $this->runJob($export, [$offer]);
+
+        self::assertSame(0, $export->successful_rows);
+        self::assertFalse($this->app->make(OfferExportFileService::class)->hasZip($export));
+        self::assertSame([], Storage::disk('local')->allFiles('offer-export-builds'));
+    }
+
+    public function testPublicationFailureDoesNotExposeAPreparedArchive(): void
+    {
+        FailureFilesystemAdapter::register();
+        config()->set(
+            'filesystems.disks.rejected-export',
+            ['driver' => 'failure-io',
+             'root' => $this->root.'/rejected',
+             'failure' => 'publish']
+        );
+        $offer = $this->offer('clip.mp4');
+        $export = $this->export(1);
+        $export->forceFill(['file_disk' => 'rejected-export'])->save();
+
+        try {
+            $this->runJob($export, [$offer]);
+            self::fail('A failed publication must not be reported as a completed download.');
+        } catch (\App\Exceptions\Zip\ZipBuildException) {
+            self::assertFalse($this->app->make(OfferExportFileService::class)->hasZip($export));
+            self::assertSame(0, $export->refresh()->successful_rows);
+            self::assertSame([], Storage::disk('local')->allFiles('offer-export-builds'));
+        }
+    }
+
+    public function testADeletedChannelCannotProduceAnArchive(): void
+    {
+        $offer = $this->offer('clip.mp4');
+        $export = $this->export(1);
+        $this->channel->delete();
+
+        $this->runJob($export, [$offer]);
+
+        self::assertSame(0, $export->successful_rows);
+        self::assertFalse($this->app->make(OfferExportFileService::class)->hasZip($export));
     }
 
     public function testSelectedOffersArePackedWithTheirInfoCsv(): void
@@ -95,12 +150,14 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
         $this->assertSame('first.mp4-content', $zip->getFromName('first.mp4'));
         $this->assertSame('second.mp4-content', $zip->getFromName('second.mp4'));
         $this->assertSame(
-            $this->app->make(CsvService::class)->buildInfoCsv(Assignment::with('video.clips')->findMany([$first->id, $second->id])),
+            $this->app->make(CsvService::class)->buildInfoCsv(Assignment::with('video.clips')->findMany([
+                    $first->getKey(),
+                 $second->getKey()])),
             $zip->getFromName('info.csv'),
         );
         $zip->close();
         $this->assertSame([2, 2, 2], [$export->total_rows, $export->processed_rows, $export->successful_rows]);
-        $this->assertEqualsCanonicalizing([$first->id, $second->id], $files->packedIds($export));
+        $this->assertEqualsCanonicalizing([$first->getKey(), $second->getKey()], $files->packedIds($export));
     }
 
     public function testOffersOnRemoteStorageArePackedAsWell(): void
@@ -118,7 +175,9 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
 
         $this->assertSame(1, $export->successful_rows);
         $zip = new ZipArchive();
-        $this->assertTrue($zip->open($this->app->make(OfferExportFileService::class)->absoluteZipPath($export)) === true);
+        $this->assertTrue($zip->open(
+            $this->app->make(OfferExportFileService::class)->absoluteZipPath($export),
+        ) === true);
         $this->assertSame('remote-content', $zip->getFromName('remote.mp4'));
         $zip->close();
     }
@@ -134,15 +193,22 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
         $this->runJob($export, [$good, $missing, $expired]);
 
         $this->assertSame([3, 1], [$export->total_rows, $export->successful_rows]);
-        $this->assertSame([$good->id], $this->app->make(OfferExportFileService::class)->packedIds($export));
+        $this->assertSame([$good->getKey()], $this->app->make(OfferExportFileService::class)->packedIds($export));
         $reasons = [];
-        Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context = []) use (&$reasons): bool {
+        Log::shouldHaveReceived('warning')->withArgs(function (
+            string $message,
+            array $context = []
+        ) use (&$reasons): bool {
             if (str_starts_with($message, 'Offered video')) {
                 $reasons[$context['assignment_id']] = $context['reason'];
             }
             return true;
         });
-        $this->assertSame([$missing->id => 'file_missing', $expired->id => 'offer_unavailable'], $this->sorted($reasons));
+        $this->assertSame(
+            [$missing->getKey() => 'file_missing',
+             $expired->getKey() => 'offer_unavailable'],
+            $this->sorted($reasons)
+        );
     }
 
     public function testNothingPackableLeavesNoArchiveAndNoDownloadButton(): void
@@ -167,7 +233,7 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
         $completion = app(ExportCompletion::class, [
             'export' => $export,
             'columnMap' => ['id' => 'ID'],
-            'formats' => (new OfferExporter($export, ['id' => 'ID'], []))->getFormats(),
+            'formats' => new OfferExporter($export, ['id' => 'ID'], [])->getFormats(),
             'options' => [],
             'authGuard' => 'standard',
         ]);
@@ -176,8 +242,18 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
 
         $notification = $export->user->notifications()->sole();
         $this->assertSame(__('my_offers.export.completed.title'), $notification->data['title']);
-        $this->assertStringContainsString(trans_choice('my_offers.export.completed.skipped', 1, ['count' => 1]), $notification->data['body']);
-        $this->assertStringContainsString('/offers/exports/'.$export->id.'/download', $notification->data['actions'][0]['url']);
+        $this->assertStringContainsString(
+            trans_choice(
+                'my_offers.export.completed.skipped',
+                1,
+                ['count' => 1]
+            ),
+            $notification->data['body']
+        );
+        $this->assertStringContainsString(
+            '/offers/exports/'.$export->getKey().'/download',
+            $notification->data['actions'][0]['url']
+        );
     }
 
     public function testFailedBuildLogsEveryOfferOnce(): void
@@ -188,21 +264,25 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
         $export = $this->export(2);
         $job = new BuildOfferExportZipJob(
             export: $export,
-            query: EloquentSerializeFacade::serialize(Assignment::query()->whereKey([$first->id, $second->id])),
+            query: EloquentSerializeFacade::serialize(Assignment::query()->whereKey([$first->getKey(),
+                 $second->getKey()])),
             columnMap: ['id' => 'ID'],
-            options: ['channel_id' => $this->channel->id],
+            options: ['channel_id' => $this->channel->getKey()],
             records: null,
         );
 
         $job->failed(new RuntimeException('disk full'));
 
         $contexts = [];
-        Log::shouldHaveReceived('warning')->withArgs(function (string $message, array $context = []) use (&$contexts): bool {
+        Log::shouldHaveReceived('warning')->withArgs(function (
+            string $message,
+            array $context = []
+        ) use (&$contexts): bool {
             $contexts[] = $context;
             return true;
         });
         $this->assertSame(['zip_failed', 'zip_failed'], array_column($contexts, 'reason'));
-        $this->assertSame([$first->id, $second->id], array_column($contexts, 'assignment_id'));
+        $this->assertSame([$first->getKey(), $second->getKey()], array_column($contexts, 'assignment_id'));
     }
 
     /** @param array<int, string> $values @return array<int, string> */

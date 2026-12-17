@@ -51,6 +51,83 @@ final class CreateVideoTest extends DatabaseTestCase
             ->assertStatus(200);
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith([true])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false])]
+    public function testUploadStoresTheWishBeforeTheTeamSwitchChanges(bool $requested): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $settings = $this->app->make(\App\Repository\TeamSettingRepository::class);
+        $settings->set($this->tenant, \App\Enum\Team\TeamSettingEnum::CENSOR_LICENSE_PLATES, $requested);
+
+        $this->createVideoThroughForm();
+        $settings->set($this->tenant, \App\Enum\Team\TeamSettingEnum::CENSOR_LICENSE_PLATES, !$requested);
+
+        $video = \App\Models\Video::query()->latest('id')->firstOrFail();
+        self::assertSame($requested, $video->censor_requested);
+        Event::assertDispatched(VideoQueuedForIngest::class);
+    }
+
+    public function testClipEndOutsideTheVideoDurationIsRejected(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $file = UploadedFile::fake()->create('clip.mp4', 64, 'video/mp4');
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.file.'.str()->uuid()->toString(), $file)
+            ->fillForm(['clip.duration' => 3, 'clip.start_sec' => '00:00', 'clip.end_sec' => '00:05'])
+            ->call('create')
+            ->assertHasFormErrors(['clip.end_sec']);
+
+        Event::assertNotDispatched(VideoQueuedForIngest::class);
+    }
+
+    public function testUploadNavigationNamesAndDurationAutofillAreConsistent(): void
+    {
+        self::assertSame(__('filament.video_upload.navigation_group'), CreateVideo::getNavigationGroup());
+        self::assertSame(__('filament.video_upload.navigation_label'), CreateVideo::getNavigationLabel());
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.clip.end_sec', null)
+            ->set('data.clip.duration', 90)
+            ->assertSet('data.clip.end_sec', '01:30');
+    }
+
+    public function testAClipStartingAfterItsEndIsRejected(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $file = UploadedFile::fake()->create('clip.mp4', 64, 'video/mp4');
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.file.'.str()->uuid()->toString(), $file)
+            ->fillForm(['clip.duration' => 30, 'clip.start_sec' => '00:10', 'clip.end_sec' => '00:05'])
+            ->call('create')
+            ->assertHasFormErrors(['clip.start_sec']);
+
+        Event::assertNotDispatched(VideoQueuedForIngest::class);
+    }
+
+    public function testNumericClipBoundariesCannotEndBeforeTheyStart(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $file = UploadedFile::fake()->create('clip.mp4', 64, 'video/mp4');
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.file.'.str()->uuid()->toString(), $file)
+            ->fillForm(['clip.duration' => 30, 'clip.start_sec' => 10, 'clip.end_sec' => 5])
+            ->call('create')
+            ->assertHasFormErrors(['clip.start_sec', 'clip.end_sec']);
+
+        Event::assertNotDispatched(VideoQueuedForIngest::class);
+    }
+
+    public function testHydratingAnEmptyEndUsesTheKnownDuration(): void
+    {
+        $schema = Livewire::test(CreateVideo::class)->instance()->getSchema('form');
+        $schema->fill(['clip' => ['duration' => 30, 'end_sec' => null]]);
+
+        self::assertSame('00:30', $schema->getComponent('clip.end_sec')->getState());
+    }
+
     public function testPreferredChannelSelectOffersChannelsThatAcceptVideos(): void
     {
         $active = Channel::factory()->create(['name' => 'Active Channel']);

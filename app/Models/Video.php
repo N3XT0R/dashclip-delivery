@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enum\ProcessingStatusEnum;
+use App\Enum\Video\DeliveredVersionEnum;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -35,9 +36,18 @@ class Video extends Model
         'disk',
         'team_id',
         'processing_status',
+        'censor_requested',
+        'source_path',
+        'delivered_version',
+        'version_switched_at',
+        'delivery_revision',
     ];
     protected $casts = [
         'meta' => 'array',
+        'delivery_revision' => 'integer',
+        'censor_requested' => 'boolean',
+        'delivered_version' => DeliveredVersionEnum::class,
+        'version_switched_at' => 'datetime',
         'processing_status' => ProcessingStatusEnum::class,
     ];
 
@@ -90,6 +100,26 @@ class Video extends Model
     }
 
     /**
+     * Whether the file that is handed out had its number plates blurred, which is the case once
+     * the untouched original was put aside.
+     * @return bool
+     */
+    public function hasBlurredPlates(): bool
+    {
+        return $this->getAttribute('delivered_version') === DeliveredVersionEnum::BLURRED;
+    }
+
+    /**
+     * Whether both the untouched original and the blurred copy are there, so the submitter can
+     * choose between them.
+     * @return bool
+     */
+    public function hasBothVersions(): bool
+    {
+        return $this->getAttribute('source_path') !== null;
+    }
+
+    /**
      * Only videos whose files are still stored; a deleted video keeps them until the purge run.
      * @param Builder<Video> $query
      * @return Builder<Video>
@@ -105,6 +135,15 @@ class Video extends Model
     public function getDisk(): Filesystem
     {
         return Storage::disk($this->getAttribute('disk'));
+    }
+
+    /**
+     * Files owned by this video on its disk, including the retained original when present.
+     * @return list<string>
+     */
+    public function storedFilePaths(): array
+    {
+        return array_values(array_unique(array_filter([$this->path, $this->source_path])));
     }
 
     protected function humanReadableSize(): Attribute
