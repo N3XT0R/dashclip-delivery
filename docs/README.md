@@ -5,6 +5,7 @@ Abläufe und Entscheidungen rund um das Projekt.
 
 ## Inhalt
 
+- [REST API](../README.md#rest-api)
 - [Setup](setup.md)
 - [Werkzeuge](tool.md)
 - [Workflow](workflow.md)
