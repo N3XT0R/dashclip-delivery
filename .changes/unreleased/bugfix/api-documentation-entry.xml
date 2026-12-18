@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature>
-  <change type="fixed">**API documentation**: The README and documentation overview now point to the existing authenticated REST API, its access requirements and the three documentation pages, with development and release availability distinguished.</change>
+  <change type="fixed">**API documentation**: The README and documentation overview now point to the
+      existing authenticated REST API, its access requirements and the three documentation pages,
+      with development and release availability distinguished.</change>
 </feature>
