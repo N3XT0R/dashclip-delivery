@@ -33,7 +33,8 @@ automated delivery pipeline that serves both submitters and channel operators:
 
 Dashclip-Delivery is ideal for **multi-channel submitters**, **YouTube channel operators**, and anyone who needs a
 structured, automated, and privacy-conscious distribution workflow.  
-A public API is planned to enable external automations and custom integrations.
+This development branch includes an authenticated REST API for external automations and custom integrations.
+See the [API entry point](#rest-api) for access requirements and documentation.
 
 ---
 
@@ -107,6 +108,26 @@ Detailed explanations of structure and usage can be found in the [`docs`](docs) 
 - [Tools](docs/tool.md)
 - [Workflow](docs/workflow.md)
 - [Deployment](docs/deployment.md)
+
+## REST API
+
+The `4.x-dev` branch provides versioned endpoints under `/api/v1` for videos, offers, channels,
+and teams. This describes the implementation on this branch; for a released installation, consult
+its matching tag and documentation rather than assuming all development endpoints are available.
+
+API requests require authentication (`auth:api`) with a valid access token. Endpoints also require
+the appropriate token scopes, such as `videos:read` or `offers:download`, and the applicable user
+permissions and resource authorization. A token alone does not grant access to every operation.
+
+Open the following documentation paths on your Dashclip-Delivery installation's base URL:
+
+- Authentication: `/api/documentation/authentication`
+- Submitter API (videos and teams): `/api/documentation/submitter`
+- Channel Operator API (channels and offers): `/api/documentation/channel-operator`
+
+These paths are configured in [`config/l5-swagger.php`](config/l5-swagger.php); the implemented
+v1 routes and their authentication, scope and permission middleware are in
+[`routes/api.php`](routes/api.php).
 
 ## Tests
 
