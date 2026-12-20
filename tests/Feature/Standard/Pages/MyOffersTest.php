@@ -332,6 +332,7 @@ final class MyOffersTest extends DatabaseTestCase
 
         $export = Export::query()->sole();
         $this->assertSame(OfferExporter::class, $export->exporter);
+        self::assertSame($channel->getKey(), $export->offer_channel_id);
         $this->assertTrue($export->user->is($user));
         $this->assertSame(1, $export->total_rows);
     }

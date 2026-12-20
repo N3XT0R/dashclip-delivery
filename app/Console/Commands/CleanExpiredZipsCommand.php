@@ -17,7 +17,7 @@ class CleanExpiredZipsCommand extends Command
 
     /**
      * Retain files beyond the one-day signed download window to allow retries,
-     * and remove offer exports once their one-day download period has passed.
+     * and remove offer archives after one day. Keep only the retry information for one more day.
      */
     public function handle(): int
     {
@@ -31,10 +31,12 @@ class CleanExpiredZipsCommand extends Command
 
         Export::query()
             ->where('exporter', OfferExporter::class)
-            ->where('created_at', '<', now()->subDay())
+            ->where('created_at', '<=', now()->subDay())
             ->each(function (Export $export): void {
                 $export->deleteFileDirectory();
-                $export->delete();
+                if ($export->offer_channel_id === null || $export->created_at->lte(now()->subDays(2))) {
+                    $export->delete();
+                }
             });
 
         return self::SUCCESS;
