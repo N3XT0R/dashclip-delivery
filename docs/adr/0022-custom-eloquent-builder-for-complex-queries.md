@@ -65,10 +65,10 @@ ADR 0021 (rule 7).
 
 ### Existing code
 
-New models and new complex queries follow this ADR immediately. Existing models are converted when
-their scopes or repository queries are changed anyway. `Assignment` already meets rule 1 (seven local
-scopes) and is the first candidate. Converting a model is its own `refactor/` pull request and not part
-of a feature change.
+New models and new complex queries follow this ADR immediately. Existing models are converted when their
+scopes or repository queries are changed anyway. `Assignment` met rule 1 (seven local scopes) and was
+converted first; its scopes are now in `App\Builders\AssignmentBuilder`. Converting a model is its own
+`refactor/` pull request and not part of a feature change.
 
 ## Consequences
 
