@@ -135,7 +135,7 @@ final class MyOffersTest extends DatabaseTestCase
 
     private function previewSectionOf(Assignment $assignment): Section
     {
-        $section = collect((new MyOffers())->getDetailsInfolist($assignment)->getComponents(withHidden: true))
+        $section = collect(new MyOffers()->getDetailsInfolist($assignment)->getComponents(withHidden: true))
             ->first(
                 fn (mixed $component): bool => $component instanceof Section
                     && $component->getHeading() === __('my_offers.modal.preview.heading')
@@ -261,6 +261,19 @@ final class MyOffersTest extends DatabaseTestCase
         return [$user, $channel, $assignment];
     }
 
+    #[\PHPUnit\Framework\Attributes\TestWith(['notified', false])]
+    #[\PHPUnit\Framework\Attributes\TestWith(['expired', true])]
+    public function testOfferDetailsDisableNotesAfterTheOfferExpires(string $status, bool $disabled): void
+    {
+        [, , $assignment] = $this->operatorWithOffer($status);
+        $page = Livewire::test(MyOffers::class)->instance();
+
+        $schema = $page->getDetailsInfolist($assignment);
+        self::assertSame($disabled, $schema->getComponent('note')->isDisabled());
+        self::assertSame(__('my_offers.navigation_label'), MyOffers::getNavigationLabel());
+        self::assertSame(__('nav.channel_owner'), MyOffers::getNavigationGroup());
+    }
+
     public function testBulkDownloadStartsAnOfferExportForTheSelection(): void
     {
         Bus::fake();
@@ -288,8 +301,14 @@ final class MyOffersTest extends DatabaseTestCase
 
         $this->assertSame(__('my_offers.offer'), $table->getModelLabel());
         $this->assertSame(__('my_offers.offers'), $table->getPluralModelLabel());
-        $this->assertStringContainsString(__('my_offers.offers'), (string) $table->getBulkAction('download_selected')->getModalHeading());
-        $this->assertStringNotContainsString('Assignment', (string) $table->getBulkAction('download_selected')->getModalHeading());
+        $this->assertStringContainsString(
+            __('my_offers.offers'),
+            (string) $table->getBulkAction('download_selected')->getModalHeading()
+        );
+        $this->assertStringNotContainsString(
+            'Assignment',
+            (string) $table->getBulkAction('download_selected')->getModalHeading()
+        );
     }
 
     public function testRowDownloadExportsExactlyItsOffer(): void

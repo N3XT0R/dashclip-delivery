@@ -209,3 +209,27 @@ Trade-offs:
 - placing a new test needs a moment of thought
 - existing tests that mix layers, call `app()` (currently around 90 files) or reuse seeded records are adjusted when they are touched (Boy Scout Rule), not in
   a dedicated rewrite
+
+## Censor process-contract adaptation (accepted in NXT-69)
+
+For PR #454, only the external ONNX CLI may be substituted by a concrete CLI in
+`tests/Support/Censor`. The production container binding, Symfony Process, persisted settings,
+argument construction, timeout, exit-code handling and output validation stay real. The support
+CLI accepts the complete argument contract and actually transforms real video fixtures with
+FFmpeg full-frame blur into decodable media. Frame counts come from decoding the output;
+regions count full-frame filters applied, never detected plates. Received settings that do not
+control FFmpeg are logged separately and verified across subsequent database changes.
+
+Test support configures files, database settings and the process; it does not implement
+VideoCensorInterface. No inline programs, constant reports, text media, unchanged copies or
+unconditional failures are allowed. Invalid media exercises processing failure; missing real
+script/model configuration exercises unavailability. Only after successful media processing may
+named protocol/filesystem fault modes corrupt its report or remove/truncate its output.
+Timeout tests perform ongoing media processing and prove both startup and termination. A pipe
+supervisor terminates FFmpeg and removes temporary media if the CLI is killed by the production
+timeout. Tests verify a decoded image changes, settings reception, errors and cleanup.
+
+This decision approves the boundary design, not PR #454. No dependencies, workflows, hooks or
+coverage exclusions change. Existing Actions alone execute these tests. They establish process
+and orchestration contracts, never ONNX, CPUExecutionProvider, plate detection or feature
+acceptance. Full CTO review remains required before QA; Ilya confirms this ADR with the merge.
