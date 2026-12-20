@@ -21,8 +21,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ChannelResource extends Resource
 {
-    protected static ?string $model = Channel::class;
     use HasChannelAuthorizationTrait;
+    protected static ?string $model = Channel::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
@@ -48,11 +48,25 @@ class ChannelResource extends Resource
                 Forms\Components\TextInput::make('youtube_name')
                     ->label(__('common.youtube_name')),
                 Forms\Components\Toggle::make('is_video_reception_paused')
-                    ->label(__('common.is_video_reception_paused'))
+                    ->label(__('channel-workspace.channel_resource.indefinite_pause'))
+                    ->helperText(__('channel-workspace.channel_resource.indefinite_hint'))
                     ->required(),
                 Forms\Components\Toggle::make('show_on_homepage')
                     ->label(__('channel-workspace.channel_resource.show_on_homepage'))
                     ->helperText(__('channel-workspace.channel_resource.show_on_homepage_hint')),
+                Forms\Components\DateTimePicker::make('reception_pause_starts_at')
+                    ->label(__('channel-workspace.channel_resource.pause_start', ['zone' => config('app.timezone')]))
+                    ->timezone(config('app.timezone'))
+                    ->seconds(false)
+                    ->requiredWith('reception_pause_ends_at')
+                    ->helperText(__('channel-workspace.channel_resource.schedule_hint')),
+                Forms\Components\DateTimePicker::make('reception_pause_ends_at')
+                    ->label(__('channel-workspace.channel_resource.pause_end', ['zone' => config('app.timezone')]))
+                    ->timezone(config('app.timezone'))
+                    ->seconds(false)
+                    ->requiredWith('reception_pause_starts_at')
+                    ->after('reception_pause_starts_at')
+                    ->helperText(__('channel-workspace.channel_resource.cancel_hint')),
                 Forms\Components\FileUpload::make('logo_path')
                     ->label(__('channel-workspace.channel_resource.logo'))
                     ->helperText(__('channel-workspace.channel_resource.logo_hint'))
@@ -81,7 +95,7 @@ class ChannelResource extends Resource
                 Infolists\Components\TextEntry::make('email')
                     ->label(__('common.email')),
                 Infolists\Components\TextEntry::make('youtube_name')
-                    ->formatStateUsing(fn($state) => $state ? '@' . $state : '-')
+                    ->formatStateUsing(fn ($state) => $state ? '@' . $state : '-')
                     ->url(function (Channel $record) {
                         if ($record->youtube_name) {
                             return 'https://www.youtube.com/@' . $record->youtube_name;
@@ -92,7 +106,16 @@ class ChannelResource extends Resource
                     ->placeholder('-'),
                 Infolists\Components\IconEntry::make('is_video_reception_paused')
                     ->label(__('common.is_video_reception_paused'))
+                    ->state(fn (Channel $record): bool => $record->isReceptionPaused())
                     ->boolean(),
+                Infolists\Components\TextEntry::make('reception_pause_starts_at')
+                    ->label(__('channel-workspace.channel_resource.pause_start', ['zone' => config('app.timezone')]))
+                    ->dateTime('d.m.Y, H:i', config('app.timezone'))
+                    ->placeholder('–'),
+                Infolists\Components\TextEntry::make('reception_pause_ends_at')
+                    ->label(__('channel-workspace.channel_resource.pause_end', ['zone' => config('app.timezone')]))
+                    ->dateTime('d.m.Y, H:i', config('app.timezone'))
+                    ->placeholder('–'),
                 Infolists\Components\IconEntry::make('show_on_homepage')
                     ->label(__('channel-workspace.channel_resource.show_on_homepage'))
                     ->boolean(),
@@ -120,7 +143,7 @@ class ChannelResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('youtube_name')
                     ->label(__('common.youtube_name'))
-                    ->formatStateUsing(fn($state) => $state ? '@' . $state : '-')
+                    ->formatStateUsing(fn ($state) => $state ? '@' . $state : '-')
                     ->url(function (Channel $record) {
                         if ($record->youtube_name) {
                             return 'https://www.youtube.com/@' . $record->youtube_name;
@@ -134,6 +157,7 @@ class ChannelResource extends Resource
                     ->disk('public'),
                 Tables\Columns\IconColumn::make('is_video_reception_paused')
                     ->label(__('common.is_video_reception_paused'))
+                    ->state(fn (Channel $record): bool => $record->isReceptionPaused())
                     ->boolean(),
                 Tables\Columns\IconColumn::make('show_on_homepage')
                     ->label(__('channel-workspace.channel_resource.show_on_homepage'))

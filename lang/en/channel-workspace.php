@@ -4,6 +4,12 @@ declare(strict_types=1);
 return [
     'title' => 'Channel Settings',
     'channel_resource' => [
+        'indefinite_pause' => 'Pause video reception indefinitely',
+        'indefinite_hint' => 'This pause stays active after the scheduled end until you switch it off.',
+        'pause_start' => 'Pause starts (:zone)',
+        'pause_end' => 'Pause ends (:zone)',
+        'schedule_hint' => 'You will receive no new offers during the pause. Existing offers and their deadlines stay unchanged.',
+        'cancel_hint' => 'Clear both dates and save to cancel the scheduled pause.',
         'creator_name' => 'Creator Name',
         'show_on_homepage' => 'Show on the homepage',
         'show_on_homepage_hint' => 'While this is active, your channel appears in the public channel list on the homepage.',
