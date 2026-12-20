@@ -54,7 +54,7 @@ readonly class AssignmentDistributor
 
         $batch = $batchService->startBatch(BatchTypeEnum::ASSIGN);
         // 1) Kandidaten einsammeln (neu, unzugewiesen, requeue)
-        $poolVideos = $this->collectPoolOrAbort($batch);
+        $poolVideos = $batchService->collectVideosForAssign();
 
         $videoRepo = app(VideoRepository::class);
         $uploaderPools = $videoRepo->partitionByTeamOrUploader($poolVideos);
@@ -64,10 +64,6 @@ readonly class AssignmentDistributor
 
         /** @var UploaderPoolInfo $uploaderPool */
         foreach ($uploaderPools as $uploaderPool) {
-            if ($uploaderPool->videos->isEmpty()) {
-                continue;
-            }
-
             // 2) Bundles vollständig machen
             /**
              * @var Collection<Video> $videosOfUploader
@@ -146,18 +142,6 @@ readonly class AssignmentDistributor
             ->flatMap(fn (Video $video) => $blockedByVideo[$video->getKey()] ?? collect())
             ->unique()
             ->all();
-    }
-
-    public function collectPoolOrAbort(Batch $batch): Collection
-    {
-        $poolVideos = $this->batchService->collectVideosForAssign();
-
-        if ($poolVideos->isEmpty()) {
-            $this->batchService->finishAssignBatch($batch, new DistributionRunResult());
-            throw new RuntimeException('nothing to assign');
-        }
-
-        return $poolVideos;
     }
 
     public function prepareChannelsOrAbort(

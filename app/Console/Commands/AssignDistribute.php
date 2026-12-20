@@ -10,17 +10,21 @@ use RuntimeException;
 
 class AssignDistribute extends Command
 {
+    public const int PARTIAL_FAILURE = 3;
+
     protected $signature = 'assign:distribute {--quota=}';
-    protected $description = 'Fairly distributes new and expired videos across channels (round-robin, weighted, weekly quota).';
+    protected $description = 'Distribute new and expired videos using channel weights and weekly quotas.';
 
     public function __construct(private AssignmentDistributor $distributor)
     {
         parent::__construct();
     }
 
+    /**
+     * Distinguish a failed distribution from one with offers that can still be sent.
+     */
     public function handle(): int
     {
-        $exitCode = self::SUCCESS;
         try {
             $quota = $this->option('quota');
             $stats = $this->distributor->distribute($quota !== null ? (int)$quota : null);
@@ -30,8 +34,14 @@ class AssignDistribute extends Command
             );
         } catch (RuntimeException $e) {
             $this->warn($e->getMessage());
-            $exitCode = self::FAILURE;
+
+            return self::FAILURE;
         }
-        return $exitCode;
+
+        if ($stats['failed'] === 0) {
+            return self::SUCCESS;
+        }
+
+        return $stats['assigned'] > 0 ? self::PARTIAL_FAILURE : self::FAILURE;
     }
 }
