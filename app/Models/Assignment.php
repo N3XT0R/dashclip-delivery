@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Builders\AssignmentBuilder;
 use App\Constants\Config\DefaultConfigEntry;
 use App\Enum\StatusEnum;
 use App\Facades\Cfg;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
+#[UseEloquentBuilder(AssignmentBuilder::class)]
 class Assignment extends Model
 {
     use HasFactory;
@@ -53,108 +55,6 @@ class Assignment extends Model
                 'expires_at',
                 'via_preferred_channel',
             ]);
-    }
-
-
-    /**
-     * Scope a query to only include assignments where the associated video has clips by the specified user.
-     * @param Builder $query
-     * @param User $user
-     * @return Builder
-     */
-    public function scopeHasUsersClips(Builder $query, User $user): Builder
-    {
-        return $query->whereHas('video', function (Builder $q) use ($user) {
-            $q->whereHas('clips', function ($q) use ($user) {
-                $q->where('user_id', $user->id);
-            });
-        });
-    }
-
-    /**
-     * Scope a query to only include assignments with specified channel IDs.
-     * @param Builder $query
-     * @param array $channelIds
-     * @return Builder
-     */
-    public function scopeHasChannelIds(Builder $query, array $channelIds): Builder
-    {
-        return $query->whereIn('channel_id', $channelIds);
-    }
-
-    /**
-     * Scope a query to only include available assignments.
-     * @param Builder $query
-     * @return Builder
-     */
-    public function scopeAvailable(Builder $query): Builder
-    {
-        return $query
-            ->whereHas('video')
-            ->whereIn('status', [
-                StatusEnum::QUEUED->value,
-                StatusEnum::NOTIFIED->value,
-            ])
-            ->where(function (Builder $query) {
-                $query
-                    ->whereNull('expires_at')
-                    ->orWhere('expires_at', '>', now());
-            });
-    }
-
-    /**
-     * Scope a query to only include downloaded assignments.
-     * @param Builder $query
-     * @return Builder
-     */
-    public function scopeDownloaded(Builder $query): Builder
-    {
-        return $query
-            ->where('status', StatusEnum::PICKEDUP->value)
-            ->whereHas('downloads')
-            ->orderByLatestDownload();
-    }
-
-    /**
-     * Order assignments by their most recent download without duplicating rows per download.
-     * @param Builder $query
-     * @param string $direction
-     * @return Builder
-     */
-    public function scopeOrderByLatestDownload(Builder $query, string $direction = 'desc'): Builder
-    {
-        return $query->orderBy(
-            Download::query()
-                ->select('downloaded_at')
-                ->whereColumn('downloads.assignment_id', 'assignments.id')
-                ->latest('downloaded_at')
-                ->limit(1),
-            $direction
-        );
-    }
-
-    /**
-     * Scope a query to only include expired assignments.
-     * @param Builder $query
-     * @return Builder
-     */
-    public function scopeExpired(Builder $query): Builder
-    {
-        return $query
-            ->where('status', StatusEnum::EXPIRED->value)
-            ->latest('updated_at');
-    }
-
-    /**
-     * Scope a query to only include returned assignments.
-     * @param Builder $query
-     * @return Builder
-     */
-    public function scopeReturned(Builder $query): Builder
-    {
-        return $query
-            ->where('status', StatusEnum::REJECTED->value)
-            ->latest('updated_at');
     }
 
 

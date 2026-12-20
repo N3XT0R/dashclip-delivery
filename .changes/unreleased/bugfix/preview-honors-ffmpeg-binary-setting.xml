@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Video previews**: The FFmpeg program set in the settings is used again when previews are generated for uploaded videos.</change>
+</feature>

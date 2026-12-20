@@ -21,33 +21,6 @@ class PathBuilderService
     }
 
     /**
-     * Get the preview path by video ID and time range.
-     * @param  int  $id
-     * @param  int  $start
-     * @param  int  $end
-     * @return string
-     * @deprecated use forPreviewByClip instead
-     */
-    public function forPreview(int $id, int $start, int $end): string
-    {
-        $hash = hash('sha256', $id.'_'.$start.'_'.$end);
-        return sprintf('previews/%s.mp4', $hash);
-    }
-
-    /**
-     * Get the preview path by video file hash.
-     * @param  string  $fileHash
-     * @return string
-     * @note This is used to get the preview path based on the video file hash, it will replace forPreview in the future.
-     * @deprecated use forPreviewByClip instead
-     */
-    public function forPreviewByHash(string $fileHash): string
-    {
-        $sub = substr($fileHash, 0, 2).'/'.substr($fileHash, 2, 2);
-        return sprintf('previews/%s/%s.mp4', $sub, $fileHash);
-    }
-
-    /**
      * Get the preview path by clip data.
      * @param  Clip  $clip
      * @return string
