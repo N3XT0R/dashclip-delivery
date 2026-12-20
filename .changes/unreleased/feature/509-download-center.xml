@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Download center**: Channel operators can find their own ZIP requests, inspect packed and skipped videos, download ready archives for one day and retry failed or expired requests while the request is still listed.</change>
+</feature>
