@@ -113,12 +113,15 @@ class PreferredChannelDistributionTest extends DatabaseTestCase
         $this->assertSame(0, $result['assigned']);
         $this->assertSame(1, $result['deferred']);
         $this->assertDatabaseMissing('assignments', ['video_id' => $video->getKey()]);
+        self::assertSame('deferred', $video->refresh()->distribution_wait_reason);
 
         // Next run with quota freed up → lands on the wished channel.
         $wanted->update(['weekly_quota' => 10]);
         $second = $this->distributor->distribute();
 
         $this->assertSame(1, $second['assigned']);
+        self::assertNull($video->refresh()->distribution_wait_reason);
+        self::assertNull($video->distribution_checked_at);
         $this->assertDatabaseHas('assignments', [
             'video_id' => $video->getKey(),
             'channel_id' => $wanted->getKey(),

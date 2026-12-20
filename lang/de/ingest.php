@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'wait' => [
+        'heading' => 'Verarbeitung abgeschlossen · Warten auf das erste Angebot',
+        'since' => 'Dein Video wartet seit dem :time Uhr auf die Verteilung.',
+        'checked' => 'Zuletzt geprüft am :time Uhr.',
+        'waiting' => 'Beim letzten Lauf waren alle Plätze vergeben.',
+        'deferred' => 'Dein Wunschkanal konnte das Video beim letzten Lauf nicht annehmen.',
+        'skipped' => 'Beim letzten Lauf konnte kein passender Kanal das Video annehmen.',
+        'failed' => 'Die Verteilung konnte dein Video beim letzten Lauf nicht berücksichtigen.',
+        'unknown' => 'Für dein Video liegt noch kein Wartegrund vor.',
+        'next' => 'Der nächste reguläre Lauf ist für den :time geplant. Ein Angebot ist dabei nicht garantiert.',
+    ],
+
     'problems' => [
         'all' => 'Alle Videos',
         'failed' => 'Fehlgeschlagen',
