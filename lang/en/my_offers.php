@@ -3,6 +3,19 @@
 declare(strict_types=1);
 
 return [
+    'review' => [
+        'start' => 'Review offers',
+        'position' => 'Offer :position of :total',
+        'previous' => 'Previous',
+        'next' => 'Next',
+        'play' => 'Play / pause',
+        'space' => 'Space',
+        'select' => 'Select for ZIP',
+        'remove' => 'Remove from selection',
+        'return' => 'Return offer',
+        'zip' => 'Request ZIP',
+        'close' => 'Finish review',
+    ],
     'title' => 'My Offers',
     'navigation_label' => 'My Offers',
     'navigation_group' => 'Media',
