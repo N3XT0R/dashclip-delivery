@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Video history**: Submitters can follow uploads, processing steps, offer rounds, downloads, returns and expirations on the video details page. The latest dated event is highlighted and missing timestamps are marked as unknown.</change>
+</feature>
