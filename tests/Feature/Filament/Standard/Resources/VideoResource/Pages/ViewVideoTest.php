@@ -14,6 +14,7 @@ use App\Models\Clip;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Video;
+use App\Repository\AssignmentRepository;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -109,6 +110,53 @@ final class ViewVideoTest extends DatabaseTestCase
         Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
             ->assertStatus(200)
             ->assertDontSeeText('Wunschkanal');
+    }
+
+    public function testHistoryShowsTheLatestStepFirstAndKeepsClientDetailsPrivate(): void
+    {
+        $this->freezeSecond();
+        $video = Video::factory()->for($this->tenant)->withClips(1, $this->user)->create();
+        $this->travel(1)->minute();
+        $assignment = Assignment::factory()
+            ->forVideo($video)
+            ->forChannel(Channel::factory()->create(['name' => 'Clip TV']))
+            ->withDownloadToken('private-token')
+            ->create();
+        $this->travel(1)->minute();
+        $this->app->make(AssignmentRepository::class)->markDownloaded($assignment, '192.0.2.1', 'private-client');
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
+            ->assertOk()
+            ->assertSeeTextInOrder([
+                'Videoverlauf',
+                'Zuletzt dokumentiert – Video heruntergeladen',
+                now()->format('d.m.Y, H:i:s'),
+                'Video heruntergeladen',
+                'Clip TV',
+                'Runde 1',
+                'Video angeboten',
+                'Video hochgeladen',
+            ])
+            ->assertDontSee('private-token')
+            ->assertDontSee('private-client')
+            ->assertDontSee('192.0.2.1');
+    }
+
+    public function testHistoryMarksAnUndatedReturnWithoutRedatingTheOffer(): void
+    {
+        $video = Video::factory()->for($this->tenant)->withClips(1, $this->user)->create();
+        Assignment::factory()->forVideo($video)->create(['status' => StatusEnum::REJECTED->value]);
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
+            ->assertOk()
+            ->assertSeeTextInOrder(['Video angeboten', 'Zeitpunkt unbekannt', 'Video zurückgegeben']);
+    }
+
+    public function testVideoOfAnotherSubmitterInSameTeamIsOutsideTheResourceScope(): void
+    {
+        $video = Video::factory()->for($this->tenant)->withClips()->create();
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])->assertNotFound();
     }
 
     private function grantVideoPermissions(): void

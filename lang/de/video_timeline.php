@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'heading' => 'Videoverlauf',
-    'latest' => 'Letzter dokumentierter Schritt',
+    'latest' => 'Zuletzt dokumentiert – :event',
     'unknown' => 'Zeitpunkt unbekannt',
     'round' => 'Runde :number',
     'upload' => 'Video hochgeladen',

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'heading' => 'Video history',
-    'latest' => 'Latest recorded step',
+    'latest' => 'Latest recorded step – :event',
     'unknown' => 'Time unknown',
     'round' => 'Round :number',
     'upload' => 'Video uploaded',
