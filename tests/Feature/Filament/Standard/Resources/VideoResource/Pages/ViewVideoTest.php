@@ -6,6 +6,7 @@ namespace Tests\Feature\Filament\Standard\Resources\VideoResource\Pages;
 
 use App\Enum\Guard\GuardEnum;
 use App\Enum\PanelEnum;
+use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
 use App\Filament\Standard\Resources\VideoResource\Pages\ViewVideo;
 use App\Models\Assignment;
@@ -42,6 +43,42 @@ final class ViewVideoTest extends DatabaseTestCase
         Filament::auth()->login($this->user);
         $this->actingAs($this->user, GuardEnum::STANDARD->value);
         $this->grantVideoPermissions();
+    }
+
+    public function testOnlyProcessedVideosWithoutAnOfferExplainTheWait(): void
+    {
+        $this->travelTo('2026-12-15 09:00:00');
+        $video = Video::factory()->for($this->tenant)->withClips(1, $this->user)
+            ->create(['processing_status' => ProcessingStatusEnum::Running]);
+        $record = ['record' => $video->getKey()];
+
+        Livewire::test(ViewVideo::class, $record)
+            ->assertOk()
+            ->assertDontSeeText('Warten auf das erste Angebot');
+
+        $video->update(['processing_status' => ProcessingStatusEnum::Completed]);
+        Livewire::test(ViewVideo::class, $record)
+            ->assertOk()
+            ->assertSeeText('Warten auf das erste Angebot')
+            ->assertSeeText('Für dein Video liegt noch kein Wartegrund vor.')
+            ->assertDontSeeText('Dein Video wartet seit')
+            ->assertSeeText('21.12.2026, 08:00 CET')
+            ->assertSeeText('Ein Angebot ist dabei nicht garantiert.');
+
+        $video->distribution_wait_reason = 'waiting';
+        $video->distribution_checked_at = now()->toDateTimeString();
+        $video->meta = ['ingest' => ['steps' => [
+            'validate_input_file' => ['status' => 'completed', 'finished_at' => '2026-12-15 08:04:00'],
+        ]]];
+        $video->save();
+        $page = Livewire::test(ViewVideo::class, $record)
+            ->assertSeeText('Dein Video wartet seit dem 15.12.2026, 08:04 Uhr auf die Verteilung.')
+            ->assertSeeText('Beim letzten Lauf waren alle Plätze vergeben.')
+            ->assertSeeText('Zuletzt geprüft am 15.12.2026, 09:00 Uhr.');
+        $page->call('$refresh')->assertSeeText('Warten auf das erste Angebot');
+
+        Assignment::factory()->forVideo($video)->create();
+        $page->call('$refresh')->assertDontSeeText('Warten auf das erste Angebot');
     }
 
     public function testViewVideoShowsFormattedDurationAndStatus(): void

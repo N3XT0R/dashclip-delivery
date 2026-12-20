@@ -1,6 +1,18 @@
 <?php
 
 return [
+    'wait' => [
+        'heading' => 'Processing complete · Waiting for the first offer',
+        'since' => 'Your video has been waiting for distribution since :time.',
+        'checked' => 'Last checked on :time.',
+        'waiting' => 'All places were taken in the last run.',
+        'deferred' => 'Your preferred channel could not take the video in the last run.',
+        'skipped' => 'No eligible channel could take the video in the last run.',
+        'failed' => 'The last distribution run could not process your video.',
+        'unknown' => 'No reason for the wait has been recorded yet.',
+        'next' => 'The next regular run is scheduled for :time. An offer is not guaranteed.',
+    ],
+
     'problems' => [
         'all' => 'All videos',
         'failed' => 'Failed',
