@@ -29,15 +29,24 @@ final class DistributionBacklogTest extends DatabaseTestCase
 
     public function testVideosLeftOverWhenThePlacesRunOutAreCountedAsWaiting(): void
     {
+        $this->freezeSecond();
         $this->channel('Only', 1);
-        $this->video();
-        $this->video();
-        $this->video();
+        $first = $this->video();
+        $second = $this->video();
+        $third = $this->video();
+        $this->travel(1)->hour();
 
         $result = app(AssignmentDistributor::class)->distribute();
 
         self::assertSame(1, $result['assigned']);
         self::assertSame(2, $result['waiting']);
+        self::assertNull($first->refresh()->distribution_wait_reason);
+        foreach ([$second, $third] as $video) {
+            $updatedAt = $video->updated_at;
+            self::assertSame('waiting', $video->refresh()->distribution_wait_reason);
+            self::assertSame(now()->toDateTimeString(), $video->distribution_checked_at);
+            self::assertTrue($updatedAt->equalTo($video->updated_at));
+        }
     }
 
     public function testTheBatchKeepsTheNumbersOfTheRun(): void
@@ -61,11 +70,12 @@ final class DistributionBacklogTest extends DatabaseTestCase
         $paused->update(['is_video_reception_paused' => true]);
         $team = Team::factory()->forUser(User::factory()->create())->create();
         $team->channelAssignments()->create(['channel_id' => $paused->getKey(), 'quota' => 5]);
-        $this->video($team);
+        $video = $this->video($team);
 
         $result = app(AssignmentDistributor::class)->distribute();
 
         self::assertSame(1, $result['failed']);
+        self::assertSame('failed', $video->refresh()->distribution_wait_reason);
         self::assertSame(0, $result['assigned']);
     }
 
