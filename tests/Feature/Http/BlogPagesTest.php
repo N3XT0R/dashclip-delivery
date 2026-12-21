@@ -69,6 +69,45 @@ final class BlogPagesTest extends DatabaseTestCase
         }
     }
 
+    public function testArticleLinksBecomeClickableOnlyWhenTheirLocalizedTargetsArePublic(): void
+    {
+        $publishAt = now()->addHour();
+        $target = Post::factory()->create();
+        PostTranslation::factory()->for($target)->create([
+            'locale' => 'de', 'slug' => 'target', 'status' => PostStatusEnum::SCHEDULED, 'published_at' => $publishAt,
+        ]);
+        PostTranslation::factory()->for($target)->published()->create(['locale' => 'en', 'slug' => 'target']);
+        PostTranslation::factory()->published()->create([
+            'locale' => 'de', 'slug' => 'source',
+            'content' => "[**Deutsches Ziel**](/blog/target#example) [English target](/en/blog/target) "
+                ."[External](https://example.org/blog/target) [Search](/blog/search?q=clip)",
+        ]);
+        PostTranslation::factory()->published()->create([
+            'locale' => 'en', 'slug' => 'source',
+            'content' => '[German target]('.url('/blog/target').') [Missing](/en/blog/missing)',
+        ]);
+
+        $this->get('/blog/source')->assertOk()
+            ->assertSee('<strong>Deutsches Ziel</strong>', false)
+            ->assertDontSee('href="/blog/target#example"', false)
+            ->assertSee('href="/en/blog/target"', false)
+            ->assertSee('href="https://example.org/blog/target"', false)
+            ->assertSee('href="/blog/search?q=clip"', false);
+        $this->get('/en/blog/source')->assertOk()
+            ->assertSee('German target')
+            ->assertDontSee('href="'.url('/blog/target').'"', false)
+            ->assertSee('Missing')
+            ->assertDontSee('href="/en/blog/missing"', false);
+        $this->get('/blog/target')->assertNotFound();
+
+        $this->travelTo($publishAt->addMinute());
+        $this->artisan('blog:publish-scheduled')->assertSuccessful();
+
+        $this->get('/blog/target')->assertOk();
+        $this->get('/blog/source')->assertOk()->assertSee('href="/blog/target#example"', false);
+        $this->get('/en/blog/source')->assertOk()->assertSee('href="'.url('/blog/target').'"', false);
+    }
+
     public function testUrlLocaleOverridesBrowserAndSwitchesToPublishedSibling(): void
     {
         $post = Post::factory()->create();
