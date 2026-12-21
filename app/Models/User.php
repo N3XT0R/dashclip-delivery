@@ -15,7 +15,6 @@ use Filament\Models\Contracts\HasTenants;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -102,15 +101,6 @@ class User extends Authenticatable implements
                 'name',
                 'email',
             ]);
-    }
-
-
-    protected function scopeIsOwnTeam(Builder $query, ?self $user = null): Builder
-    {
-        return $query->whereHas(
-            'teams',
-            fn ($q) => $q->where('owner_id', $user->getKey() ?? $this->getKey())
-        );
     }
 
     /**

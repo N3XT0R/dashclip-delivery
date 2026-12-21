@@ -3,6 +3,19 @@
 declare(strict_types=1);
 
 return [
+    'review' => [
+        'start' => 'Angebote sichten',
+        'position' => 'Angebot :position von :total',
+        'previous' => 'Zurück',
+        'next' => 'Weiter',
+        'play' => 'Wiedergabe / Pause',
+        'space' => 'Leertaste',
+        'select' => 'Für ZIP auswählen',
+        'remove' => 'Aus Auswahl entfernen',
+        'return' => 'Zurückgeben',
+        'zip' => 'ZIP anfordern',
+        'close' => 'Sichtung beenden',
+    ],
     'title' => 'Meine Angebote',
     'navigation_label' => 'Meine Angebote',
     'navigation_group' => 'Media',

@@ -23,13 +23,17 @@ use Filament\Resources\Concerns\HasTabs;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Exposed;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Livewire\Attributes\Locked;
 use UnitEnum;
 
 class MyOffers extends AbstractChannelOwnerPage implements HasTable
@@ -45,6 +49,9 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
     protected static ?int $navigationSort = 10;
 
     public ?string $note = null;
+
+    #[Locked]
+    public ?int $reviewIndex = null;
 
 
     public static function getNavigationLabel(): string
@@ -126,7 +133,35 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
         $table = app(AssignmentTable::class)->make($table, $this, $channel);
         $table->modifyQueryUsing(fn (Builder $query): Builder => $this->modifyQueryWithActiveTab($query));
 
-        return $table;
+        return $table->header(fn (): ?View => $this->activeTab === 'available'
+            ? view('filament.standard.components.offer-review', [
+                'offers' => $this->getTableRecords(),
+                'index' => $this->reviewIndex,
+            ])
+            : null);
+    }
+
+    /**
+     * Move to a one-based position in the channel's filtered and sorted offers, or close the reviewer.
+     */
+    #[Exposed]
+    public function reviewOffer(?int $position): void
+    {
+        if ($position === null || $this->activeTab !== 'available') {
+            $this->reviewIndex = null;
+            return;
+        }
+
+        /** @var LengthAwarePaginator<int, Assignment> $offers */
+        $offers = $this->getTableRecords();
+        $offset = max(0, min($position, $offers->total()) - 1);
+        $page = intdiv($offset, $offers->perPage()) + 1;
+        if ($page !== $offers->currentPage()) {
+            $this->setPage($page);
+            $this->flushCachedTableRecords();
+        }
+
+        $this->reviewIndex = $offset % $offers->perPage();
     }
 
     public function getDetailsInfolist(Assignment $assignment): Schema

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Weekly distribution**: The weekly run now reports the failed step and stops dependent work. An empty pool succeeds. If only some uploaders fail, available offers are still sent and the run reports a partial failure (exit code 3).</change>
+</feature>

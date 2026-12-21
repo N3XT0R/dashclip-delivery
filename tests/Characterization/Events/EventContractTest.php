@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Integration\Events;
+namespace Tests\Characterization\Events;
 
 use App\Events\ActionToken\ActionTokenConsumed;
 use App\Events\Channel\ChannelVideoReceptionPaused;

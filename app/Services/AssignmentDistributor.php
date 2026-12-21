@@ -15,6 +15,7 @@ use App\Repository\AssignmentRepository;
 use App\Repository\ChannelVideoBlockRepository;
 use App\Repository\ClipRepository;
 use App\Repository\VideoRepository;
+use App\Repository\VideoWaitRepository;
 use App\ValueObjects\AssignmentRun;
 use App\ValueObjects\DistributionRunResult;
 use App\ValueObjects\VideoAssignmentContext;
@@ -54,7 +55,7 @@ readonly class AssignmentDistributor
 
         $batch = $batchService->startBatch(BatchTypeEnum::ASSIGN);
         // 1) Kandidaten einsammeln (neu, unzugewiesen, requeue)
-        $poolVideos = $this->collectPoolOrAbort($batch);
+        $poolVideos = $batchService->collectVideosForAssign();
 
         $videoRepo = app(VideoRepository::class);
         $uploaderPools = $videoRepo->partitionByTeamOrUploader($poolVideos);
@@ -64,10 +65,6 @@ readonly class AssignmentDistributor
 
         /** @var UploaderPoolInfo $uploaderPool */
         foreach ($uploaderPools as $uploaderPool) {
-            if ($uploaderPool->videos->isEmpty()) {
-                continue;
-            }
-
             // 2) Bundles vollständig machen
             /**
              * @var Collection<Video> $videosOfUploader
@@ -113,6 +110,7 @@ readonly class AssignmentDistributor
                 $total = $total->plus($this->assignGroups($run));
             } catch (\Throwable $e) {
                 $totalFailed += $videosOfUploader->count();
+                $this->recordWaitReasons(['failed' => $videosOfUploader->pluck('id')->all()]);
                 Log::warning(
                     'Error during distribution for uploader {type}#{id}: {message}',
                     [
@@ -146,18 +144,6 @@ readonly class AssignmentDistributor
             ->flatMap(fn (Video $video) => $blockedByVideo[$video->getKey()] ?? collect())
             ->unique()
             ->all();
-    }
-
-    public function collectPoolOrAbort(Batch $batch): Collection
-    {
-        $poolVideos = $this->batchService->collectVideosForAssign();
-
-        if ($poolVideos->isEmpty()) {
-            $this->batchService->finishAssignBatch($batch, new DistributionRunResult());
-            throw new RuntimeException('nothing to assign');
-        }
-
-        return $poolVideos;
     }
 
     public function prepareChannelsOrAbort(
@@ -196,16 +182,23 @@ readonly class AssignmentDistributor
         $deferred = 0;
         $waiting = 0;
         $placesLeft = true;
+        $idsByOutcome = [];
 
         foreach ($run->groups as $group) {
             if (!$placesLeft) {
                 $waiting += $group->count();
+                foreach ($group as $video) {
+                    $idsByOutcome['waiting'][] = $video->getKey();
+                }
                 continue;
             }
 
             $blockedChannelIds = $this->calculateBlockedChannels($group, $run->videoContext->blockedByVideo);
 
             $outcome = $this->placeGroup($group, $blockedChannelIds, $run);
+            foreach ($group as $video) {
+                $idsByOutcome[$outcome][] = $video->getKey();
+            }
 
             match ($outcome) {
                 'assigned' => $assigned += $group->count(),
@@ -218,12 +211,24 @@ readonly class AssignmentDistributor
             }
         }
 
+        $this->recordWaitReasons($idsByOutcome);
+
         return new DistributionRunResult(
             assigned: $assigned,
             skipped: $skipped,
             deferred: $deferred,
             waiting: $waiting,
         );
+    }
+
+    /**
+     * A failed status update must not turn successful offers into a failed distribution.
+     *
+     * @param array<string, list<int>> $idsByOutcome
+     */
+    private function recordWaitReasons(array $idsByOutcome): void
+    {
+        rescue(static fn () => app(VideoWaitRepository::class)->record($idsByOutcome));
     }
 
     /**

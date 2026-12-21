@@ -2,12 +2,12 @@
 
 
 use App\Console\Commands;
+use App\Services\DistributionScheduleService;
 use Illuminate\Support\Facades\Schedule;
 
 # general
 Schedule::command(Commands\WeeklyRun::class)
-    ->mondays()
-    ->at('08:00');
+    ->weeklyOn(DistributionScheduleService::WEEKDAY, DistributionScheduleService::TIME);
 
 Schedule::command(Commands\AssignExpire::class)
     ->dailyAt('03:00');

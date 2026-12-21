@@ -157,20 +157,6 @@ final class UserTest extends DatabaseTestCase
     }
 
 
-    public function testScopeReturnsOwnTeam(): void
-    {
-        User::unsetEventDispatcher();
-        $user = User::factory()
-            ->withOwnTeam()
-            ->create();
-        $user->refresh();
-        $team = $user->teams()->first();
-
-        $gotTeam = User::query()->isOwnTeam($user)->first();
-
-        $this->assertSame($team->getKey(), $gotTeam->getKey());
-    }
-
     public function testGetTenantsReturnsAllTeams(): void
     {
         $user = User::factory()->create();
@@ -199,11 +185,27 @@ final class UserTest extends DatabaseTestCase
 
         $roles = $user->teamRoles;
 
-        $this->assertTrue($roles->contains(fn($assignedRole) => $assignedRole->is($role)));
+        $this->assertTrue($roles->contains(fn ($assignedRole) => $assignedRole->is($role)));
         $this->assertSame(
             $user->getKey(),
             (int) $roles->firstWhere('id', $role->getKey())->pivot->model_id
         );
+    }
+
+    public function testTeamRolesCarryTheTeamOfTheAssignmentWhenTeamPermissionsAreEnabled(): void
+    {
+        config(['permission.teams' => true]);
+        $user = User::factory()->create();
+
+        $this->assertContains('team_id', $user->teamRoles()->getPivotColumns());
+    }
+
+    public function testTeamRolesCarryNoTeamWhenTeamPermissionsAreDisabled(): void
+    {
+        config(['permission.teams' => false]);
+        $user = User::factory()->create();
+
+        $this->assertNotContains('team_id', $user->teamRoles()->getPivotColumns());
     }
 
     public function testMailConfigsReturnsConfigsForUser(): void

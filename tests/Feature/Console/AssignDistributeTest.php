@@ -172,20 +172,14 @@ final class AssignDistributeTest extends DatabaseTestCase
         $this->assertSame(2, Assignment::query()->whereBelongsTo($video)->count());
     }
 
-    /**
-     * No eligible work: many distributors treat this as an error and throw,
-     * so the command returns FAILURE. We only assert that no assignments were created.
-     */
-    public function testRunsWithNoEligibleWorkReturnsFailureAndCreatesNoAssignments(): void
+    public function testEmptyPoolFinishesTheBatchSuccessfullyWithoutAssignments(): void
     {
-        // Arrange: no channels, no videos
+        $this->artisan('assign:distribute')->assertSuccessful();
 
-        // Act & Assert: command fails gracefully
-        $this->artisan('assign:distribute')
-            ->assertExitCode(Command::FAILURE);
-
-        // Assert: no assignments created at all
-        $this->assertSame(0, Assignment::query()->count());
-        // Optional/loose: do not assert on batch presence, as implementations differ
+        $batch = Batch::query()->where('type', BatchTypeEnum::ASSIGN->value)->sole();
+        self::assertNotNull($batch->finished_at);
+        self::assertSame(0, $batch->stats['assigned']);
+        self::assertSame(0, $batch->stats['failed']);
+        $this->assertDatabaseCount('assignments', 0);
     }
 }

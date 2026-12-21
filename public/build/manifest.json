@@ -4,17 +4,17 @@
     "name": "bootstrap"
   },
   "resources/css/app.css": {
-    "file": "assets/app-4YMtZ9cv.css",
+    "file": "assets/app-C3kAK_Py.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-_xdff9F9.css",
+    "file": "assets/theme-C1Jq17rs.css",
     "src": "resources/css/filament/admin/theme.css",
     "isEntry": true
   },
   "resources/css/filament/standard/theme.css": {
-    "file": "assets/theme-B0Bku3Ct.css",
+    "file": "assets/theme-YFVGnJgA.css",
     "src": "resources/css/filament/standard/theme.css",
     "isEntry": true
   },
@@ -24,12 +24,12 @@
     "isEntry": true
   },
   "resources/css/public.css": {
-    "file": "assets/public-s2L83gtB.css",
+    "file": "assets/public-Civ3GDGT.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BrXoKy2o.js",
+    "file": "assets/app-DPNuDeKn.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
