@@ -2791,16 +2791,16 @@
         },
         {
             "name": "gboquizosanchez/filament-log-viewer",
-            "version": "2.4.1",
+            "version": "2.4.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/gboquizosanchez/filament-log-viewer.git",
-                "reference": "d77b281858f853d0b334fb58eb7eeda471957450"
+                "reference": "79cb4f2c83e84444eec2c34c9805027e09c1484a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/gboquizosanchez/filament-log-viewer/zipball/d77b281858f853d0b334fb58eb7eeda471957450",
-                "reference": "d77b281858f853d0b334fb58eb7eeda471957450",
+                "url": "https://api.github.com/repos/gboquizosanchez/filament-log-viewer/zipball/79cb4f2c83e84444eec2c34c9805027e09c1484a",
+                "reference": "79cb4f2c83e84444eec2c34c9805027e09c1484a",
                 "shasum": ""
             },
             "require": {
@@ -2849,9 +2849,9 @@
             ],
             "support": {
                 "issues": "https://github.com/gboquizosanchez/filament-log-viewer/issues",
-                "source": "https://github.com/gboquizosanchez/filament-log-viewer/tree/2.4.1"
+                "source": "https://github.com/gboquizosanchez/filament-log-viewer/tree/2.4.2"
             },
-            "time": "2026-09-12T12:46:00+00:00"
+            "time": "2026-12-18T13:16:53+00:00"
         },
         {
             "name": "graham-campbell/guzzle-factory",
