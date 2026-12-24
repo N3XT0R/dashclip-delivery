@@ -39,6 +39,11 @@ final readonly class VideoTimelineService
             array_push($events, ...$this->offerEvents($assignment));
         }
 
+        $resubmission = $video->resubmission;
+        if ($resubmission !== null) {
+            $events[] = $this->event($resubmission->finished_at, __('status.distribution_status.finished'));
+            $events[] = $this->event($resubmission->created_at, __('video_timeline.resubmitted'));
+        }
         if ($video->trashed()) {
             $events[] = $this->event($video->deleted_at, __('status.distribution_status.finished'));
         }

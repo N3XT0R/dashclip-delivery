@@ -9,6 +9,7 @@ use App\Repository\AssignmentRepository;
 use App\Services\Auth\ImpersonationService;
 use App\Repository\ClipRepository;
 use App\Repository\VideoRepository;
+use App\Repository\VideoResubmissionRepository;
 use App\ValueObjects\AssignmentRun;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
@@ -115,6 +116,7 @@ readonly class AssignmentService
         bool $viaPreferred = false
     ): int {
         $count = 0;
+        $offeredVideoIds = [];
         foreach ($group as $video) {
             try {
                 $this->assignmentRepository->createAssignment($video, $channel, $run->batch, $viaPreferred);
@@ -130,7 +132,12 @@ readonly class AssignmentService
 
             $run->recordAssignment($video->getKey(), $channel->getKey());
             $run->decrementQuota($channel->getKey());
+            $offeredVideoIds[] = (int) $video->getKey();
             $count++;
+        }
+
+        if ($offeredVideoIds !== []) {
+            app(VideoResubmissionRepository::class)->markOffered($offeredVideoIds);
         }
 
         return $count;
