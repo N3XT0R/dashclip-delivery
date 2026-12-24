@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Statistics**: Submitters see for a chosen period how many of their videos were submitted, offered and downloaded, per week and per channel. Every video counts once per number, so repeated downloads do not inflate the result.</change>
+</feature>
