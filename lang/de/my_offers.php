@@ -51,6 +51,7 @@ return [
 
     'table' => [
         'filters' => [
+            'watchlist' => 'Nur Merkliste',
             'duration_min' => 'Dauer ab',
             'duration_max' => 'Dauer bis',
             'size_min' => 'Größe ab',
@@ -86,6 +87,8 @@ return [
             'no' => 'Nein',
         ],
         'actions' => [
+            'watchlist_add' => 'Merken',
+            'watchlist_remove' => 'Von Merkliste entfernen',
             'view_details' => 'Details',
             'download' => 'Herunterladen',
             'download_again' => 'Erneut laden',

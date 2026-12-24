@@ -52,6 +52,7 @@ return [
 
     'table' => [
         'filters' => [
+            'watchlist' => 'Watchlist only',
             'duration_min' => 'Duration from',
             'duration_max' => 'Duration up to',
             'size_min' => 'Size from',
@@ -87,6 +88,8 @@ return [
             'no' => 'No',
         ],
         'actions' => [
+            'watchlist_add' => 'Add to watchlist',
+            'watchlist_remove' => 'Remove from watchlist',
             'view_details' => 'Details',
             'download' => 'Download',
             'download_again' => 'Download again',

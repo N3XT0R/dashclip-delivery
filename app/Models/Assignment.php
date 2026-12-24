@@ -91,6 +91,14 @@ class Assignment extends Model
      * The most recent download of this assignment.
      * @return HasOne<Download, $this>
      */
+    /**
+     * The channel's watchlist mark of this offer, if any.
+     */
+    public function watchlistEntry(): HasOne
+    {
+        return $this->hasOne(OfferWatchlistEntry::class);
+    }
+
     public function latestDownload(): HasOne
     {
         return $this->hasOne(Download::class)->latestOfMany('downloaded_at');
