@@ -83,5 +83,57 @@
                 <p class="mt-3 text-sm text-danger-600 dark:text-danger-400">{{ __('health.hints.disk_full') }}</p>
             @endif
         </x-filament::section>
+
+        <x-filament::section :heading="__('health.forecast.heading')" :description="__('health.forecast.description', ['days' => $horizonDays])" class="md:col-span-2">
+            @forelse ($forecasts as $forecast)
+                <div class="mb-6 last:mb-0">
+                    <h3 class="mb-2 text-sm font-semibold"><code>{{ $forecast->disk }}</code></h3>
+                    <dl class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
+                        <div>
+                            <dt class="text-gray-500 dark:text-gray-400">{{ __('health.forecast.stored') }}</dt>
+                            <dd class="tabular-nums">{{ Number::fileSize($forecast->storedBytes) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500 dark:text-gray-400">{{ __('health.forecast.growth') }}</dt>
+                            <dd class="tabular-nums">{{ Number::fileSize($forecast->growthBytes) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500 dark:text-gray-400">{{ __('health.forecast.releases') }}</dt>
+                            <dd class="tabular-nums">{{ Number::fileSize($forecast->releaseBytes) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-gray-500 dark:text-gray-400">{{ __('health.forecast.projected_free') }}</dt>
+                            <dd @class(['tabular-nums', 'font-semibold text-danger-600 dark:text-danger-400' => $forecast->projectedFreeBytes !== null && $forecast->projectedFreeBytes < 0])>
+                                {{ $forecast->projectedFreeBytes === null ? __('health.unavailable') : Number::fileSize(max(0, $forecast->projectedFreeBytes)) }}
+                            </dd>
+                        </div>
+                    </dl>
+                    @if ($forecast->isShortHistory)
+                        <p class="mt-2 text-sm text-warning-600 dark:text-warning-400">{{ __('health.forecast.short_history', ['days' => $forecast->historyDays]) }}</p>
+                    @endif
+                    <table class="mt-3 w-full text-left text-sm">
+                        <thead class="text-gray-500 dark:text-gray-400">
+                            <tr>
+                                <th class="font-normal">{{ __('health.forecast.week') }}</th>
+                                <th class="text-end font-normal">{{ __('health.forecast.added') }}</th>
+                                <th class="text-end font-normal">{{ __('health.forecast.released') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($forecast->weeks as $week)
+                                <tr>
+                                    <td>{{ $week['week'] }}</td>
+                                    <td class="text-end tabular-nums">{{ Number::fileSize($week['added']) }}</td>
+                                    <td class="text-end tabular-nums">{{ Number::fileSize($week['released']) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @empty
+                <p class="text-sm">{{ __('health.forecast.empty') }}</p>
+            @endforelse
+            <p class="mt-3 text-sm text-gray-500 dark:text-gray-400">{{ __('health.forecast.basis', ['days' => $estimateDays]) }}</p>
+        </x-filament::section>
     </div>
 </x-filament-panels::page>

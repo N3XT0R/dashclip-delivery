@@ -38,4 +38,18 @@ return [
         'heading' => 'Speicher',
         'usage' => ':percent % belegt, :free von :total frei',
     ],
+    'forecast' => [
+        'heading' => 'Speicherprognose',
+        'description' => 'Erwartete Entwicklung der Videodateien in den nächsten :days Tagen.',
+        'stored' => 'Belegt durch Videos',
+        'growth' => 'Erwarteter Zuwachs',
+        'releases' => 'Wird freigegeben',
+        'projected_free' => 'Frei danach, ohne Freigaben',
+        'short_history' => 'Erst :days Tage Verlauf bekannt, die Schätzung ist noch unsicher.',
+        'week' => 'Woche ab',
+        'added' => 'Hinzugekommen',
+        'released' => 'Entfernt',
+        'empty' => 'Noch keine Videos gespeichert.',
+        'basis' => 'Der Zuwachs wird aus den Uploads der letzten :days Tage hochgerechnet. Freigaben sind Dateien gelöschter Videos, deren Aufbewahrungsfrist im Zeitraum endet; sie werden erst nach dem nächsten Aufräumlauf frei.',
+    ],
 ];
