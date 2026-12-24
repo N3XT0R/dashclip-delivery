@@ -8,10 +8,11 @@ use App\Events\Video\VideoQueuedForIngest;
 use App\Models\Video;
 use App\Repository\VideoRepository;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\LazyCollection;
 
-abstract class AbstractRequeueVideosCommand extends Command
+abstract class AbstractRequeueVideosCommand extends Command implements Isolatable
 {
     final public function handle(VideoRepository $videoRepository): int
     {

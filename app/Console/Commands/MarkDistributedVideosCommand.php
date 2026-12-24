@@ -6,8 +6,9 @@ namespace App\Console\Commands;
 
 use App\Application\Video\MarkDistributedVideosDeletedUseCase;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 
-class MarkDistributedVideosCommand extends Command
+class MarkDistributedVideosCommand extends Command implements Isolatable
 {
     protected $signature = 'videos:mark-distributed {--dry-run : Only count the videos that would be marked}';
 

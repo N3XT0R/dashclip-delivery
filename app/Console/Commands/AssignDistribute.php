@@ -6,9 +6,10 @@ namespace App\Console\Commands;
 
 use App\Services\AssignmentDistributor;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 use RuntimeException;
 
-class AssignDistribute extends Command
+class AssignDistribute extends Command implements Isolatable
 {
     public const int PARTIAL_FAILURE = 3;
 

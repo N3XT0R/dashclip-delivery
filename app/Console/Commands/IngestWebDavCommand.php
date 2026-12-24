@@ -1,13 +1,15 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Console\Commands;
 
 use App\Jobs\ProcessWebDavZipJob;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Support\Facades\Storage;
 
-final class IngestWebDavCommand extends Command
+final class IngestWebDavCommand extends Command implements Isolatable
 {
     protected $signature = 'ingest:webdav {--disk=import : Storage disk to scan}';
 

@@ -7,8 +7,9 @@ namespace App\Console\Commands;
 use App\Application\Video\AssignVideoToTeam;
 use App\Repository\VideoRepository;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 
-class AssignVideosToTeams extends Command
+class AssignVideosToTeams extends Command implements Isolatable
 {
     protected $signature = 'assign:videos-to-teams';
 
