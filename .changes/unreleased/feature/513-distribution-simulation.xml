@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Distribution trial run**: Administrators can compare the distribution with the current weekly channel quotas and with changed ones on the same data, per channel and with assigned, deferred, skipped and waiting videos. The trial run follows the rules of a real distribution and changes nothing: no offers, quotas, runs or messages.</change>
+</feature>
