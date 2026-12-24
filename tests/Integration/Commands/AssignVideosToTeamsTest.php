@@ -8,6 +8,9 @@ use App\Models\Clip;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Video;
+use App\Repository\VideoRepository;
+use Mockery;
+use RuntimeException;
 use Tests\DatabaseTestCase;
 
 final class AssignVideosToTeamsTest extends DatabaseTestCase
@@ -43,13 +46,14 @@ final class AssignVideosToTeamsTest extends DatabaseTestCase
         $this->artisan('assign:videos-to-teams')->assertExitCode(0);
     }
 
-    public function testReportsFailureWhenAVideoCannotBeAssigned(): void
+    public function testReportsFailureWhenTheVideosCannotBeLoaded(): void
     {
-        $video = Video::factory()->create(['team_id' => null]);
-        Clip::factory()->for($video, 'video')->create(['user_id' => null]);
+        $videoRepository = Mockery::mock(VideoRepository::class);
+        $videoRepository->shouldReceive('getVideosWithoutTeam')->andThrow(new RuntimeException('database unavailable'));
+        $this->app->instance(VideoRepository::class, $videoRepository);
 
         $this->artisan('assign:videos-to-teams')
-            ->expectsOutputToContain('Error assigning videos to teams')
+            ->expectsOutput('Error assigning videos to teams: database unavailable')
             ->assertExitCode(1);
     }
 }
