@@ -5,7 +5,7 @@ Diese Anleitung beschreibt die Installation der Anwendung und die Einrichtung de
 ## Voraussetzungen
 
 - nginx oder anderen Webserver
-- PHP-fpm ≥ 8.4 und Composer
+- PHP-fpm ≥ 8.5 und Composer
 - Node.js & npm
 - FFmpeg und FFprobe 9.x für die Vorschauerzeugung (siehe [FFmpeg](#ffmpeg))
 - Datenbank (z. B. MySQL/MariaDB oder SQLite)
@@ -187,7 +187,7 @@ server {
         include fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         fastcgi_param DOCUMENT_ROOT $realpath_root;
-        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
         fastcgi_index index.php;
     }
 
