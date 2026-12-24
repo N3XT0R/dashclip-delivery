@@ -8,8 +8,9 @@ use App\Constants\Config\DefaultConfigEntry;
 use App\Facades\Cfg;
 use App\Services\AssignmentExpirer;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 
-class AssignExpire extends Command
+class AssignExpire extends Command implements Isolatable
 {
     /**
      * Offers expire exactly as many days after the run that sent them, so the run that should hand

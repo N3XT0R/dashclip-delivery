@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Background tasks**: Distribution, imports, mail processing and video reprocessing no longer start a second time while the same task is still running. Skipped starts are logged, and a task that was aborted can run again after an hour.</change>
+</feature>

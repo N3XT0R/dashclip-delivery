@@ -9,9 +9,10 @@ use App\Facades\Cfg;
 use App\Models\Batch;
 use App\Services\OfferNotifier;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 use RuntimeException;
 
-class NotifyOffers extends Command
+class NotifyOffers extends Command implements Isolatable
 {
     protected $signature = 'notify:offers {--ttl-days=} {--assign-batch=}';
     protected $description = 'Sends an offer link per channel (overview + ZIP).';
@@ -49,4 +50,3 @@ class NotifyOffers extends Command
         return $exitCode;
     }
 }
-

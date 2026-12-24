@@ -7,8 +7,9 @@ namespace App\Console\Commands;
 use App\Repository\ClipRepository;
 use App\Services\ClipService;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 
-class AssignUploader extends Command
+class AssignUploader extends Command implements Isolatable
 {
     protected $signature = 'assign:uploader';
 

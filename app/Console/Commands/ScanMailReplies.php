@@ -7,9 +7,10 @@ namespace App\Console\Commands;
 use App\Exceptions\Mail\MailException;
 use App\Services\Mail\Scanner\MailReplyScanner;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Support\Facades\Log;
 
-class ScanMailReplies extends Command
+class ScanMailReplies extends Command implements Isolatable
 {
     protected $signature = 'mail:scan-replies';
     protected $description = 'Scans the mailbox for replies or bounces';

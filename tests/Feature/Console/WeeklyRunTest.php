@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Console;
 
+use App\Console\Commands\AssignUploader;
 use App\Enum\BatchTypeEnum;
 use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
@@ -12,7 +13,9 @@ use App\Models\Channel;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Video;
+use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use RuntimeException;
 use Tests\DatabaseTestCase;
@@ -117,6 +120,23 @@ final class WeeklyRunTest extends DatabaseTestCase
             ->expectsOutputToContain('Assigned=0')
             ->expectsOutputToContain('Marked 0')
             ->assertSuccessful();
+    }
+
+    public function testStepThatIsAlreadyRunningIsSkippedAndTheRunContinues(): void
+    {
+        Mail::fake();
+        Log::spy();
+        Channel::factory()->create(['weekly_quota' => 5]);
+        $this->video();
+        $this->app->make(CacheCommandMutex::class)->create($this->app->make(AssignUploader::class));
+
+        $this->artisan('weekly:run')
+            ->expectsOutputToContain('assign:uploader is already running elsewhere')
+            ->assertSuccessful();
+
+        $this->assertDatabaseHas('assignments', ['status' => StatusEnum::NOTIFIED->value]);
+        Log::shouldHaveReceived('warning')
+            ->with('Weekly run skipped a step that is already running', ['command' => 'assign:uploader']);
     }
 
     private function video(?Team $team = null): void
