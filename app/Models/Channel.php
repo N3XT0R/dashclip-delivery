@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Builders\ChannelBuilder;
 use App\Models\Pivots\ChannelUserPivot;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 
+#[UseEloquentBuilder(ChannelBuilder::class)]
 class Channel extends Model
 {
     use HasFactory;
@@ -27,6 +29,8 @@ class Channel extends Model
         'weight',
         'weekly_quota',
         'is_video_reception_paused',
+        'reception_pause_starts_at',
+        'reception_pause_ends_at',
         'approved_at',
         'show_on_homepage',
     ];
@@ -34,6 +38,8 @@ class Channel extends Model
     protected $casts = [
         'show_on_homepage' => 'boolean',
         'is_video_reception_paused' => 'boolean',
+        'reception_pause_starts_at' => 'datetime',
+        'reception_pause_ends_at' => 'datetime',
         'approved_at' => 'datetime',
     ];
 
@@ -52,17 +58,13 @@ class Channel extends Model
             ]);
     }
 
-
-    public function scopeIsActive(Builder $query): Builder
+    /** The start is inclusive. At the end only an indefinite pause can still block reception. */
+    public function isReceptionPaused(): bool
     {
-        return $query->where('is_video_reception_paused', false);
-    }
+        $now = now();
 
-    public function scopeUserHasAccess(Builder $query, User $user): Builder
-    {
-        return $query->whereHas('channelUsers', function (Builder $q) use ($user) {
-            $q->where('user_id', $user->getKey());
-        });
+        return $this->is_video_reception_paused
+            || ($this->reception_pause_starts_at?->lte($now) && $this->reception_pause_ends_at?->gt($now));
     }
 
     public function assignments(): HasMany

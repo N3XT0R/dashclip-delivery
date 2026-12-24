@@ -19,6 +19,7 @@ use App\Repository\TeamRepository;
 use Spatie\Permission\Models\Permission;
 use Tests\DatabaseTestCase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 
 final class EditChannelTest extends DatabaseTestCase
 {
@@ -100,9 +101,68 @@ final class EditChannelTest extends DatabaseTestCase
         $this->assertTrue($this->channel->getAttribute('is_video_reception_paused'));
     }
 
+    public function testRemovingALogoLeavesTheScheduledPauseIntact(): void
+    {
+        $disk = Storage::fake('public');
+        $path = 'channel-logos/break.png';
+        $disk->put($path, 'logo');
+        $this->channel->update([
+            'logo_path' => $path,
+            'reception_pause_starts_at' => now()->subDay()->startOfMinute(),
+            'reception_pause_ends_at' => now()->addDay()->startOfMinute(),
+        ]);
+
+        $form = Livewire::test(EditChannel::class, ['record' => $this->channel->getKey()]);
+        $key = array_key_first($form->get('data.logo_path'));
+        $form->call('callSchemaComponentMethod', 'form.logo_path', 'deleteUploadedFile', [$key])
+            ->call('save')->assertHasNoFormErrors();
+
+        $disk->assertMissing($path);
+        self::assertNull($this->channel->refresh()->logo_path);
+        self::assertTrue($this->channel->isReceptionPaused());
+    }
+
+    public function testOperatorCanScheduleChangeAndClearAPauseWithoutEnablingReception(): void
+    {
+        $start = '2031-07-14 08:00:00';
+        $end = '2031-07-21 08:00:00';
+        $form = Livewire::test(EditChannel::class, ['record' => $this->channel->getKey()])
+            ->assertSee('Europe/Berlin')
+            ->fillForm(['reception_pause_starts_at' => $start])
+            ->call('save')
+            ->assertHasFormErrors(['reception_pause_ends_at' => 'required_with'])
+            ->fillForm(['reception_pause_ends_at' => $start])
+            ->call('save')
+            ->assertHasFormErrors(['reception_pause_ends_at' => 'after'])
+            ->fillForm(['reception_pause_ends_at' => $end])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        self::assertSame($start, $this->channel->refresh()->reception_pause_starts_at->toDateTimeString());
+        self::assertSame($end, $this->channel->reception_pause_ends_at->toDateTimeString());
+        self::assertFalse($this->channel->is_video_reception_paused);
+
+        $form->fillForm([
+            'reception_pause_ends_at' => '2031-07-22 09:30:00',
+            'is_video_reception_paused' => true,
+        ])->call('save')->assertHasNoFormErrors();
+        self::assertSame('2031-07-22 09:30:00', $this->channel->refresh()->reception_pause_ends_at->toDateTimeString());
+
+        $form->fillForm(['reception_pause_starts_at' => null])
+            ->call('save')
+            ->assertHasFormErrors(['reception_pause_starts_at' => 'required_with'])
+            ->fillForm(['reception_pause_ends_at' => null])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        self::assertNull($this->channel->refresh()->reception_pause_starts_at);
+        self::assertNull($this->channel->reception_pause_ends_at);
+        self::assertTrue($this->channel->is_video_reception_paused);
+    }
+
     private function allowChannelAccessAbility(): void
     {
-        $this->app->bind(AccessChannelPageAbility::class, static fn(): AbilityContract => new class () implements AbilityContract {
+        $this->app->bind(AccessChannelPageAbility::class, static fn (): AbilityContract => new class () implements AbilityContract {
             public function check(User $user): bool
             {
                 return true;

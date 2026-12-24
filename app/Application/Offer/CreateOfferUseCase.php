@@ -33,10 +33,16 @@ readonly class CreateOfferUseCase
      * same 422 the StoreOfferRequest returns when the duplicate is caught up
      * front, instead of surfacing a database error.
      *
-     * @throws ValidationException when an offer for this pair already exists or the video was deleted
+     * @throws ValidationException when reception is paused, the pair already exists or the video was deleted
      */
     public function handle(Video $video, Channel $channel): Assignment
     {
+        if ($channel->isReceptionPaused()) {
+            throw ValidationException::withMessages([
+                'channel_id' => 'The selected channel has paused video reception.',
+            ]);
+        }
+
         try {
             return DB::transaction(function () use ($video, $channel): Assignment {
                 $batch = $this->batchService->startBatch(BatchTypeEnum::API);
