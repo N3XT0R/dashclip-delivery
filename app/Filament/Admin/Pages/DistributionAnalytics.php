@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Filament\Admin\Resources\Batches\BatchResource;
 use App\Repository\DistributionReportRepository;
+use App\Repository\OfferReturnRepository;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -50,7 +52,8 @@ final class DistributionAnalytics extends Page
     /**
      * Use the newest recorded channel name in the filter, keeping each run's original labels.
      *
-     * @return array{periods:list<int>, channels:array<int, string>, runs:list<array<string, mixed>>}
+     * @return array{periods:list<int>, channels:array<int, string>, runs:list<array<string, mixed>>,
+     *     returnReasons:list<array{channel: string, reason: string, returns: int}>}
      */
     protected function getViewData(): array
     {
@@ -77,6 +80,28 @@ final class DistributionAnalytics extends Page
         }
         asort($channels);
 
-        return ['periods' => self::PERIODS, 'channels' => $channels, 'runs' => $runs];
+        return [
+            'periods' => self::PERIODS,
+            'channels' => $channels,
+            'runs' => $runs,
+            'returnReasons' => $this->returnReasons($weeks),
+        ];
+    }
+
+    /**
+     * Returns by channel and reason, labelled; returns without a reason are listed as not specified.
+     *
+     * @return list<array{channel: string, reason: string, returns: int}>
+     */
+    private function returnReasons(int $weeks): array
+    {
+        return app(OfferReturnRepository::class)->summarySince(now()->subWeeks($weeks))
+            ->map(static fn (object $row): array => [
+                'channel' => (string) $row->channel,
+                'reason' => OfferReturnReasonEnum::tryFrom((string) $row->reason)?->label()
+                    ?? __('offer_returns.field.none'),
+                'returns' => (int) $row->returns,
+            ])
+            ->all();
     }
 }

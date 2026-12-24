@@ -91,4 +91,31 @@
     @empty
         <x-filament::section>{{ __('distribution.empty') }}</x-filament::section>
     @endforelse
+
+    <x-filament::section :heading="__('offer_returns.summary.heading')" :description="__('offer_returns.summary.description')">
+        @if ($returnReasons === [])
+            <p class="text-sm">{{ __('offer_returns.summary.empty') }}</p>
+        @else
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="px-3 py-2 text-start">{{ __('offer_returns.summary.channel') }}</th>
+                            <th scope="col" class="px-3 py-2 text-start">{{ __('offer_returns.summary.reason') }}</th>
+                            <th scope="col" class="px-3 py-2 text-end">{{ __('offer_returns.summary.returns') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark:divide-white/10">
+                        @foreach ($returnReasons as $row)
+                            <tr>
+                                <th scope="row" class="px-3 py-3 text-start font-medium">{{ $row['channel'] }}</th>
+                                <td class="px-3 py-3">{{ $row['reason'] }}</td>
+                                <td class="px-3 py-3 text-end tabular-nums">{{ $row['returns'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </x-filament::section>
 </x-filament-panels::page>

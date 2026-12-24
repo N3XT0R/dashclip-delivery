@@ -6,6 +6,7 @@ namespace App\Filament\Standard\Pages\MyOffers\Table;
 
 use App\Application\Assignment\ToggleOfferWatchlist;
 use App\Application\Assignment\UpdateAssignmentNote;
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Enum\ProcessingStatusEnum;
 use App\Filament\Standard\Pages\MyOffers;
 use App\Models\Assignment;
@@ -13,6 +14,7 @@ use App\Services\AssignmentService;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Actions\ExportAction;
+use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
@@ -139,8 +141,19 @@ final readonly class Actions
             ->label(__('my_offers.table.actions.return_offer'))
             ->color('danger')
             ->visible(fn (?Assignment $record): bool => $this->canChangeOffer($page, $record))
-            ->action(function (Assignment $record) use ($page) {
-                $this->assignmentService->returnAssignment($record, auth()->user());
+            ->schema([
+                Select::make('reason')
+                    ->label(__('offer_returns.field.label'))
+                    ->helperText(__('offer_returns.field.help'))
+                    ->placeholder(__('offer_returns.field.none'))
+                    ->options(OfferReturnReasonEnum::options()),
+            ])
+            ->action(function (Assignment $record, array $data) use ($page) {
+                $this->assignmentService->returnAssignment(
+                    $record,
+                    auth()->user(),
+                    OfferReturnReasonEnum::tryFrom((string) ($data['reason'] ?? '')),
+                );
                 $page->resetTable();
             });
     }

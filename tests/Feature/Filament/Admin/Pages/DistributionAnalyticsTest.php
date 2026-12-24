@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\Filament\Admin\Pages;
 
 use App\Enum\BatchTypeEnum;
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Enum\PanelEnum;
 use App\Enum\ProcessingStatusEnum;
 use App\Filament\Admin\Pages\DistributionAnalytics;
 use App\Models\Batch;
 use App\Models\Channel;
+use App\Models\Assignment;
+use App\Models\OfferReturn;
 use App\Models\User;
 use App\Models\Video;
 use App\Services\AssignmentDistributor;
@@ -60,5 +63,26 @@ final class DistributionAnalyticsTest extends DatabaseTestCase
         $page->set('weeks', 4)
             ->assertSee(__('distribution.legacy'))
             ->assertDontSee('50%');
+    }
+
+    public function testListsReturnReasonsWithoutNamingSubmitters(): void
+    {
+        app()->setLocale('en');
+        $this->actingAs(User::factory()->admin()->create());
+        $offer = Assignment::factory()->for(Channel::factory()->create(['name' => 'Harbour']))->create();
+        OfferReturn::factory()->for($offer)->create(['reason' => OfferReturnReasonEnum::TECHNICAL_QUALITY]);
+        OfferReturn::factory()->for($offer)->withoutReason()->create();
+
+        Livewire::test(DistributionAnalytics::class)
+            ->assertSee(__('offer_returns.summary.heading'))
+            ->assertSeeInOrder(['Harbour', 'Technical quality', '1'])
+            ->assertSee('Not specified');
+    }
+
+    public function testSaysWhenNothingWasReturned(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test(DistributionAnalytics::class)->assertSee(__('offer_returns.summary.empty'));
     }
 }
