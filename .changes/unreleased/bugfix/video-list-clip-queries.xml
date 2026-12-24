@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Video lists**: The video overviews for submitters and administrators load faster, because they no longer query the database again for every listed video.</change>
+</feature>

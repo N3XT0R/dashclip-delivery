@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Video;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -206,6 +207,64 @@ final class VideoResourceTest extends DatabaseTestCase
             ->assertCanSeeTableRecords([$video])
             ->assertSeeText('Abgelaufen')
             ->assertDontSeeText('Alle verteilt');
+    }
+
+    public function testDeleteIsRefusedWhenAnOfferAppearsWhileTheVideoIsLockedForDeletion(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        $outerTransactionLevel = DB::transactionLevel();
+        $offerCreated = false;
+        Video::retrieved(static function (Video $retrieved) use ($video, $outerTransactionLevel, &$offerCreated): void {
+            if ($offerCreated || !$retrieved->is($video) || DB::transactionLevel() <= $outerTransactionLevel) {
+                return;
+            }
+            $offerCreated = true;
+            Assignment::factory()->forVideo($video)->create([
+                'status' => StatusEnum::QUEUED->value,
+                'expires_at' => now()->addWeek(),
+            ]);
+        });
+
+        Livewire::test(ListVideos::class)->callTableAction('delete', $video);
+
+        self::assertTrue($offerCreated);
+        $this->assertDatabaseHas('videos', ['id' => $video->getKey(), 'deleted_at' => null]);
+    }
+
+    public function testAssignmentStateFilterKeepsOnlyDownloadedOffers(): void
+    {
+        [$downloaded, $expired] = $this->videosWithOfferStates(StatusEnum::PICKEDUP, StatusEnum::EXPIRED);
+
+        Livewire::test(ListVideos::class)
+            ->set('tableFilters.assignment_state.value', 'downloaded')
+            ->assertCanSeeTableRecords([$downloaded])
+            ->assertCanNotSeeTableRecords([$expired]);
+    }
+
+    public function testAssignmentStateFilterKeepsOnlyExpiredOffers(): void
+    {
+        [$downloaded, $expired] = $this->videosWithOfferStates(StatusEnum::PICKEDUP, StatusEnum::EXPIRED);
+
+        Livewire::test(ListVideos::class)
+            ->set('tableFilters.assignment_state.value', 'expired')
+            ->assertCanSeeTableRecords([$expired])
+            ->assertCanNotSeeTableRecords([$downloaded]);
+    }
+
+    /**
+     * @return list<Video> one video per given offer state, in the same order
+     */
+    private function videosWithOfferStates(StatusEnum ...$states): array
+    {
+        $videos = [];
+        foreach ($states as $state) {
+            $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+            Assignment::factory()->forVideo($video)->withBatch()
+                ->state(['status' => $state->value, 'expires_at' => now()->subDay()])->create();
+            $videos[] = $video;
+        }
+
+        return $videos;
     }
 
     private function grantVideoPermissions(): void
