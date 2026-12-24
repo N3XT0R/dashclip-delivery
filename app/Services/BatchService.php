@@ -11,6 +11,7 @@ use App\Models\Assignment;
 use App\Models\Batch;
 use App\ValueObjects\DistributionRunResult;
 use App\Models\Video;
+use App\Repository\VideoResubmissionRepository;
 use App\Repository\BatchRepository;
 use App\ValueObjects\IngestStats;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,7 +23,6 @@ class BatchService
     public function __construct(private BatchRepository $batchRepository)
     {
     }
-
 
     public function getLatestAssignBatch(): Batch
     {
@@ -53,16 +53,6 @@ class BatchService
         return $assignBatch;
     }
 
-    public function createNewBatch(BatchTypeEnum $type): Batch
-    {
-        $batch = new Batch();
-        $batch->type = $type->value;
-        $batch->started_at = now();
-        $batch->save();
-
-        return $batch;
-    }
-
     public function updateStats(Batch $batch, IngestStats $stats): bool
     {
         return $batch->update([
@@ -90,7 +80,6 @@ class BatchService
     {
         return $this->batchRepository->markAssignedBatchAsFinished($batch, $result);
     }
-
 
     /**
      * Collect videos for the distribution pool:
@@ -143,7 +132,11 @@ class BatchService
 
         $requeueVideos = $this->loadInGivenOrder($requeueIds);
 
-        return $newOrUnassigned->concat($requeueVideos)->unique('id');
+        // Resubmitted videos stay in the pool until their new offer, although a channel downloaded them.
+        $resubmitted = app(VideoResubmissionRepository::class)->pendingVideos()
+            ->where('processing_status', ProcessingStatusEnum::Completed);
+
+        return $newOrUnassigned->concat($requeueVideos)->concat($resubmitted)->unique('id');
     }
 
     /**
@@ -172,6 +165,5 @@ class BatchService
         $lastFinished = $this->batchRepository->getLastFinishedAssignBatch();
         return $this->collectPoolVideos($lastFinished);
     }
-
 
 }

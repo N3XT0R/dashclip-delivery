@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Video resubmission**: Submitters can offer a finished video once more without uploading it again, at the earliest four weeks after its last offer ended and while its files are still stored. Before confirming they see whether it is allowed and why not. Channels that downloaded or returned the video do not get it again, and the history so far is kept.</change>
+</feature>

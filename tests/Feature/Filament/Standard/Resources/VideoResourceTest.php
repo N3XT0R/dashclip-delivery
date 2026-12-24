@@ -6,6 +6,7 @@ namespace Tests\Feature\Filament\Standard\Resources;
 
 use App\Enum\Guard\GuardEnum;
 use App\Enum\PanelEnum;
+use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
 use App\Filament\Standard\Resources\VideoResource\Pages\ListVideos;
 use App\Models\Assignment;
@@ -304,5 +305,59 @@ final class VideoResourceTest extends DatabaseTestCase
 
         Livewire::test(ListVideos::class)
             ->assertTableActionHidden('delete', $finished);
+    }
+
+    public function testAFinishedVideoCanBeResubmittedAfterSeeingWhy(): void
+    {
+        Channel::query()->delete();
+        $downloader = Channel::factory()->create();
+        Channel::factory()->create();
+        $finished = $this->finishedVideoOfferedTo($downloader);
+
+        Livewire::test(ListVideos::class)
+            ->assertTableActionVisible('resubmit', $finished)
+            ->mountTableAction('resubmit', $finished)
+            ->assertMountedActionModalSee(__('video_resubmission.states.allowed', ['count' => 1]))
+            ->callMountedTableAction()
+            ->assertNotified(__('video_resubmission.done'));
+
+        $this->assertFalse($finished->refresh()->trashed());
+        $this->assertDatabaseHas('video_resubmissions', ['video_id' => $finished->getKey(), 'user_id' => $this->user->getKey()]);
+    }
+
+    public function testARefusedResubmissionSaysWhy(): void
+    {
+        Channel::query()->delete();
+        $finished = $this->finishedVideoOfferedTo(Channel::factory()->create());
+
+        Livewire::test(ListVideos::class)
+            ->mountTableAction('resubmit', $finished)
+            ->assertMountedActionModalSee(__('video_resubmission.states.no_channel_left'))
+            ->callMountedTableAction()
+            ->assertNotified(__('video_resubmission.failed'));
+
+        $this->assertTrue($finished->refresh()->trashed());
+    }
+
+    public function testAVideoInDistributionOffersNoResubmission(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+
+        Livewire::test(ListVideos::class)->assertTableActionHidden('resubmit', $video);
+    }
+
+    private function finishedVideoOfferedTo(Channel $channel): Video
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)
+            ->create(['processing_status' => ProcessingStatusEnum::Completed]);
+        Assignment::factory()->create([
+            'video_id' => $video->getKey(),
+            'channel_id' => $channel->getKey(),
+            'status' => StatusEnum::PICKEDUP->value,
+            'expires_at' => now()->subWeeks(5),
+        ]);
+        $video->delete();
+
+        return $video;
     }
 }

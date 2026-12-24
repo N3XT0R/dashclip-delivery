@@ -15,7 +15,6 @@ use App\Models\Video;
 use Carbon\CarbonInterface;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\LazyCollection;
 
@@ -48,46 +47,6 @@ class VideoRepository
         return Video::query()->whereKey($video->getKey())->exists();
     }
 
-    public function filterDeletableVideoIds(Collection $candidateIds, Carbon $threshold): Collection
-    {
-        if ($candidateIds->isEmpty()) {
-            return collect();
-        }
-
-        return Video::query()
-            ->whereIn('id', $candidateIds)
-            ->whereDoesntHave('assignments', function ($q) use ($threshold) {
-                $q->where('status', '!=', StatusEnum::PICKEDUP->value)
-                    ->orWhereNull('expires_at')
-                    ->orWhere('expires_at', '>=', $threshold)
-                    ->orWhereDoesntHave('downloads');
-            })
-            ->pluck('id');
-    }
-
-    public function deleteVideosByIds(Collection $videoIds): int
-    {
-        if ($videoIds->isEmpty()) {
-            return 0;
-        }
-
-        return Video::query()
-            ->whereIn('id', $videoIds)
-            ->delete();
-    }
-
-    public function fetchOriginalNames(Collection $videoIds): Collection
-    {
-        if ($videoIds->isEmpty()) {
-            return collect();
-        }
-
-        return Video::query()
-            ->whereIn('id', $videoIds)
-            ->pluck('original_name')
-            ->filter();
-    }
-
     public function firstOrCreate(array $data): Video
     {
         return Video::query()->firstOrCreate($data);
@@ -102,7 +61,6 @@ class VideoRepository
     {
         return Video::query()->create($attributes);
     }
-
 
     public function getVideosByIds(iterable $ids): Collection
     {
@@ -189,15 +147,9 @@ class VideoRepository
             ->all();
     }
 
-
     public function getVideoCountForUser(User $user): int
     {
         return Video::query()->hasUsersClips($user)->count();
-    }
-
-    public function getVideosCountForTeam(Team $team): int
-    {
-        return Video::query()->where('team_id', $team->getKey())->count();
     }
 
     public function getVideosWithoutTeam(): Collection
@@ -211,21 +163,6 @@ class VideoRepository
     }
 
     /**
-     * Get videos where the "hash" field is null or empty,
-     * which may indicate that they haven't been processed correctly.
-     * @return LazyCollection
-     */
-    public function getVideosWhereHashIsEmpty(): LazyCollection
-    {
-        return Video::query()
-            ->where(function ($query) {
-                $query->whereNull('hash')
-                    ->orWhere('hash', '');
-            })
-            ->cursor();
-    }
-
-    /**
      * Get the uploader user for a video, based on the first associated clip's user.
      * @param Video $video
      * @return User|null
@@ -233,15 +170,6 @@ class VideoRepository
     public function getUploaderUser(Video $video): ?User
     {
         return $video->clips()->first()?->user;
-    }
-
-    /**
-     * Get a lazy collection of all videos
-     * @return LazyCollection<Video>
-     */
-    public function getLazyAll(): LazyCollection
-    {
-        return Video::query()->lazy();
     }
 
     /**
@@ -317,6 +245,8 @@ class VideoRepository
     {
         return Video::query()
             ->whereHas('assignments')
+            // a resubmitted video waits for its new offer instead of being marked again
+            ->whereDoesntHave('resubmission', static fn (Builder $query): Builder => $query->whereNull('offered_at'))
             ->whereDoesntHave('assignments', static function (Builder $query): void {
                 $query->whereIn('status', StatusEnum::getReturnableStatuses())
                     ->where(static function (Builder $expiry): void {
@@ -387,16 +317,6 @@ class VideoRepository
                     ->orWhere('processing_status', '!=', ProcessingStatusEnum::Deleted->value);
             })
             ->lazyById($chunkSize);
-    }
-
-    /**
-     * Permanently deletes a video from the database, bypassing soft deletes, which is useful for cleanup operations.
-     * @param Video $video
-     * @return bool
-     */
-    public function forceDelete(Video $video): bool
-    {
-        return $video->forceDelete();
     }
 
     /**

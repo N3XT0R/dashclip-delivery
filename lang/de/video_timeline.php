@@ -7,6 +7,7 @@ return [
     'latest' => 'Zuletzt dokumentiert – :event',
     'unknown' => 'Zeitpunkt unbekannt',
     'round' => 'Runde :number',
+    'resubmitted' => 'Erneut zur Verteilung eingereicht',
     'upload' => 'Video hochgeladen',
     'validate_input_file' => [
         'completed' => 'Datei geprüft',

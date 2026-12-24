@@ -7,6 +7,7 @@ return [
     'latest' => 'Latest recorded step – :event',
     'unknown' => 'Time unknown',
     'round' => 'Round :number',
+    'resubmitted' => 'Resubmitted for distribution',
     'upload' => 'Video uploaded',
     'validate_input_file' => [
         'completed' => 'File validated',
