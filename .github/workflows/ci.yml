@@ -22,8 +22,8 @@ jobs:
       matrix:
         ffmpeg:
           - version: '9.1'
-            release: latest
-            build: ffmpeg-n9.1-latest-linux64-gpl-9.1
+            release: autobuild-2026-12-24-14-01
+            build: ffmpeg-n9.1-58-gdc3fa0e87b-linux64-gpl-9.1
             verify: 'true'
             primary: true
           - version: '7.1'
