@@ -100,4 +100,38 @@ return [
         'notification_title' => 'Upload nicht übernommen',
         'notification_body' => 'Die CSV-Datei in **:archive** enthält :count Fehler. Die Details haben wir dir per E-Mail geschickt.',
     ],
+    'weekly_distribution_report' => [
+        'subject' => 'Wochenbericht Verteilung :week: :status',
+        'headline' => 'Wochenbericht der Verteilung, :week',
+        'greeting' => 'Hallo :name,',
+        'period' => 'Zeitraum: :from bis :until.',
+        'no_data' => 'keine Daten',
+        'status' => [
+            'success' => 'Erfolgreich',
+            'empty' => 'Leerer Lauf',
+            'partial' => 'Teilerfolg',
+            'failed' => 'Fehlgeschlagen',
+        ],
+        'status_hint' => [
+            'success' => 'Alle Schritte sind gelaufen und es wurden neue Angebote erstellt.',
+            'empty' => 'Alle Schritte sind gelaufen, es gab aber nichts zu verteilen.',
+            'partial' => 'Die Verteilung ist für einige Einsender fehlgeschlagen, die übrigen Angebote wurden erstellt.',
+            'failed' => 'Der Lauf wurde beim Schritt :step abgebrochen. Folgeschritte sind nicht gelaufen.',
+        ],
+        'figures' => [
+            'offers' => 'Zuteilungen',
+            'backlog' => 'Rückstand',
+            'downloads' => 'Heruntergeladene Angebote',
+            'returns' => 'Rückgaben',
+            'failed_videos' => 'Fehlgeschlagene Verarbeitungen',
+        ],
+        'counting' => [
+            'offers' => 'Angebote, die dieser Lauf erstellt hat. "keine Daten", wenn die Verteilung nicht gestartet ist.',
+            'backlog' => 'Fertig verarbeitete Videos, die noch kein Angebot bekommen haben, am Ende des Laufs.',
+            'downloads' => 'Angebote mit mindestens einem Download im Zeitraum, jedes Angebot einmal.',
+            'returns' => 'Angebote, die ein Kanal im Zeitraum zurückgegeben hat.',
+            'failed_videos' => 'Videos, deren Verarbeitung im Zeitraum fehlgeschlagen ist und noch fehlschlägt.',
+        ],
+        'signature' => 'Viele Grüße<br>Dein :app-System',
+    ],
 ];

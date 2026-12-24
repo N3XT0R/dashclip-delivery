@@ -100,4 +100,38 @@ return [
         'notification_title' => 'Upload not taken over',
         'notification_body' => 'The CSV file in **:archive** contains :count error(s). We sent you the details by email.',
     ],
+    'weekly_distribution_report' => [
+        'subject' => 'Weekly distribution report :week: :status',
+        'headline' => 'Weekly distribution report, :week',
+        'greeting' => 'Hello :name,',
+        'period' => 'Period: :from to :until.',
+        'no_data' => 'no data',
+        'status' => [
+            'success' => 'Successful',
+            'empty' => 'Empty run',
+            'partial' => 'Partial success',
+            'failed' => 'Failed',
+        ],
+        'status_hint' => [
+            'success' => 'All steps ran and new offers were made.',
+            'empty' => 'All steps ran, but there was nothing to distribute.',
+            'partial' => 'The distribution failed for some uploaders, the other offers were made.',
+            'failed' => 'The run stopped at the step :step. The following steps did not run.',
+        ],
+        'figures' => [
+            'offers' => 'Offers made',
+            'backlog' => 'Backlog',
+            'downloads' => 'Downloaded offers',
+            'returns' => 'Returns',
+            'failed_videos' => 'Failed processing',
+        ],
+        'counting' => [
+            'offers' => 'Offers made by this run. "no data" when the distribution did not start.',
+            'backlog' => 'Processed videos still without an offer, at the end of the run.',
+            'downloads' => 'Offers with at least one download in the period, each offer once.',
+            'returns' => 'Offers a channel returned in the period.',
+            'failed_videos' => 'Videos whose processing failed in the period and still fails.',
+        ],
+        'signature' => 'Best regards<br>Your :app system',
+    ],
 ];

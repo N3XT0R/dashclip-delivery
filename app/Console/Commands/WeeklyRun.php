@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Enum\CommandExitCodeEnum;
+use App\Services\WeeklyDistributionReportService;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Support\Facades\Log;
@@ -16,9 +17,22 @@ class WeeklyRun extends Command implements Isolatable
 
     /**
      * Stop on a failed prerequisite but still deliver offers from successful uploader pools. A step that
-     * is already running on its own schedule is skipped instead of being started a second time.
+     * is already running on its own schedule is skipped instead of being started a second time. Every
+     * run ends with the weekly report, also when it stopped at a step.
      */
-    public function handle(): int
+    public function handle(WeeklyDistributionReportService $reports): int
+    {
+        $startedAt = now();
+        [$exitCode, $failedStep] = $this->runSteps();
+        $reports->sendOnce($reports->build($startedAt, $exitCode, $failedStep));
+
+        return $exitCode;
+    }
+
+    /**
+     * @return array{0: int, 1: string|null} exit code of the run and the step it stopped at
+     */
+    private function runSteps(): array
     {
         $steps = ['assign:uploader', 'assign:expire', 'assign:distribute', 'videos:mark-distributed'];
         if (defined('IS_TESTING') || app()->environment('production')) {
@@ -46,9 +60,9 @@ class WeeklyRun extends Command implements Isolatable
 
             $this->error("Weekly run stopped at {$step} (exit code {$exitCode}).");
 
-            return $exitCode;
+            return [$exitCode, $step];
         }
 
-        return $result;
+        return [$result, null];
     }
 }

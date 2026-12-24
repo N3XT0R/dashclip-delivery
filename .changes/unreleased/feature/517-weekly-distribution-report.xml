@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Weekly report**: After every weekly distribution administrators receive a report with the run status, offers made, backlog, downloads, returns and failed processing of the week. Empty, partly successful and failed runs are told apart, figures without data are shown as such, and a repeated run in the same week sends no second report.</change>
+</feature>

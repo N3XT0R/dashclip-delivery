@@ -6,8 +6,10 @@ namespace Tests\Feature\Console;
 
 use App\Console\Commands\AssignUploader;
 use App\Enum\BatchTypeEnum;
+use App\Enum\Distribution\WeeklyRunStatusEnum;
 use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
+use App\Mail\WeeklyDistributionReportMail;
 use App\Models\Batch;
 use App\Models\Channel;
 use App\Models\Team;
@@ -120,6 +122,18 @@ final class WeeklyRunTest extends DatabaseTestCase
             ->expectsOutputToContain('Assigned=0')
             ->expectsOutputToContain('Marked 0')
             ->assertSuccessful();
+    }
+
+    public function testAStoppedRunStillReportsToTheAdministrators(): void
+    {
+        Mail::fake();
+        User::factory()->admin()->create();
+        $this->video();
+
+        $this->artisan('weekly:run')->assertExitCode(Command::FAILURE);
+
+        Mail::assertQueued(WeeklyDistributionReportMail::class, fn (WeeklyDistributionReportMail $mail): bool => $mail->report->status === WeeklyRunStatusEnum::FAILED
+            && $mail->report->failedStep === 'assign:distribute');
     }
 
     public function testStepThatIsAlreadyRunningIsSkippedAndTheRunContinues(): void
