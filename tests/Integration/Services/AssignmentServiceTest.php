@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Services;
 
 use App\Constants\Config\DefaultConfigEntry;
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Enum\StatusEnum;
 use App\Facades\Cfg;
 use App\Models\Assignment;
@@ -14,10 +15,12 @@ use App\Models\Clip;
 use App\Models\Download;
 use App\Models\Video;
 use App\DTO\ChannelPoolDto;
+use App\Repository\ClipRepository;
 use App\Services\AssignmentService;
 use App\ValueObjects\AssignmentRun;
 use App\ValueObjects\VideoAssignmentContext;
 use Illuminate\Http\Request;
+use Mockery;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
@@ -347,6 +350,19 @@ class AssignmentServiceTest extends DatabaseTestCase
         $this->assertSame($v1->getKey(), $result->first()->getKey());
     }
 
+    public function testExpandBundlesKeepsPoolWhenTheBundleKeysResolveToNoVideos(): void
+    {
+        $video = Video::factory()->create();
+        $clips = Mockery::mock(ClipRepository::class);
+        $clips->shouldReceive('getBundleKeysForVideos')->andReturn(collect(['GONE']));
+        $clips->shouldReceive('getVideoIdsForBundleKeys')->andReturn(collect());
+        $this->app->instance(ClipRepository::class, $clips);
+
+        $result = $this->service->expandBundles(collect([$video]));
+
+        $this->assertSame([$video->getKey()], $result->pluck('id')->all());
+    }
+
     public function testExpandBundlesDoesNotDuplicateVideosWhenBundleAlreadyFullyPresent(): void
     {
         $v1 = Video::factory()->create();
@@ -447,6 +463,14 @@ class AssignmentServiceTest extends DatabaseTestCase
 
         $this->assertTrue($result);
         $this->assertSame(StatusEnum::REJECTED->value, $assignment->fresh()->status);
+    }
+
+    public function testAnOfferThatCannotBeReturnedRecordsNoReturn(): void
+    {
+        $offer = Assignment::factory()->create(['status' => StatusEnum::EXPIRED->value]);
+
+        $this->assertFalse($this->service->returnAssignment($offer, null, OfferReturnReasonEnum::OTHER));
+        $this->assertDatabaseCount('offer_returns', 0);
     }
 
     public function testReturnAssignmentLogsActivityWhenUserIsProvided(): void

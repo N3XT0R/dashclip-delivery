@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Standard\Pages\MyOffers;
 
 use App\Enum\Guard\GuardEnum;
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Enum\PanelEnum;
 use App\Enum\StatusEnum;
 use App\Enum\Users\RoleEnum;
@@ -49,6 +50,40 @@ final class OfferChangeActionsTest extends DatabaseTestCase
             ->assertHasNoTableActionErrors();
 
         $this->assertSame(StatusEnum::REJECTED->value, $offer->fresh()->getRawOriginal('status'));
+        $this->assertDatabaseHas('offer_returns', ['assignment_id' => $offer->getKey(), 'reason' => null]);
+    }
+
+    public function testAReturnKeepsTheChosenReasonApartFromTheNote(): void
+    {
+        $offer = $this->availableOffer();
+        $offer->forceFill(['note' => 'private'])->save();
+
+        Livewire::test(MyOffers::class)
+            ->set('activeTab', 'available')
+            ->callTableAction('return', $offer, ['reason' => OfferReturnReasonEnum::ALREADY_KNOWN->value])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertDatabaseHas('offer_returns', [
+            'assignment_id' => $offer->getKey(),
+            'channel_id' => $this->channel->getKey(),
+            'offer_round' => 1,
+            'reason' => OfferReturnReasonEnum::ALREADY_KNOWN->value,
+        ]);
+        $this->assertSame('private', $offer->fresh()->note);
+    }
+
+    public function testCancellingTheReturnStoresNothing(): void
+    {
+        $offer = $this->availableOffer();
+
+        Livewire::test(MyOffers::class)
+            ->set('activeTab', 'available')
+            ->mountTableAction('return', $offer)
+            ->setTableActionData(['reason' => OfferReturnReasonEnum::OFF_TOPIC->value])
+            ->unmountTableAction();
+
+        $this->assertNotSame(StatusEnum::REJECTED->value, $offer->fresh()->getRawOriginal('status'));
+        $this->assertDatabaseCount('offer_returns', 0);
     }
 
     public function testSavingTheNoteInTheDetailsStoresItAndConfirms(): void

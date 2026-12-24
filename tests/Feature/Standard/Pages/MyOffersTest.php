@@ -6,6 +6,7 @@ namespace Tests\Feature\Standard\Pages;
 
 use App\Auth\Abilities\AccessChannelPageAbility;
 use App\Enum\Guard\GuardEnum;
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Enum\PanelEnum;
 use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
@@ -612,8 +613,11 @@ final readonly class RecordingAssignmentService extends AssignmentService
         $this->calls = new Collection();
     }
 
-    public function returnAssignment(Assignment $assignment, ?User $user = null): bool
-    {
+    public function returnAssignment(
+        Assignment $assignment,
+        ?User $user = null,
+        ?OfferReturnReasonEnum $reason = null,
+    ): bool {
         $this->calls->push([$assignment, $user]);
 
         return true;

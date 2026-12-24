@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Offer returns**: Channels can pick an optional reason when they return an offer, such as off topic, technical quality or already known. Each return keeps its own reason, apart from the channel's private note, and the administration sees the returns per channel and reason in the distribution analytics. Submitters do not see the reasons.</change>
+</feature>
