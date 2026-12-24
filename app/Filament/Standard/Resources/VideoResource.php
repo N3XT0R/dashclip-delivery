@@ -170,9 +170,6 @@ class VideoResource extends Resource
                     ->translateLabel()
                     ->badge()
                     ->formatStateUsing(function (Video $record) {
-                        if ($record->processing_status === null) {
-                            return __('status.processing_status.unknown');
-                        }
                         return __('status.processing_status.' . $record->processing_status->value);
                     }),
                 TextColumn::make('preferred_channel')
@@ -188,9 +185,7 @@ class VideoResource extends Resource
                         fn (Builder $clipQuery): Builder => $clipQuery->where('bundle_key', 'like', "%{$search}%")
                     ))
                     ->toggleable(isToggledHiddenByDefault: true)
-                    ->getStateUsing(function (Video $record) {
-                        return $record->clips()?->first()?->getAttribute('bundle_key');
-                    })
+                    ->getStateUsing(fn (Video $record) => $record->clips->first()?->getAttribute('bundle_key'))
                     ->limit(60),
                 TextColumn::make('role')
                     ->label(__('filament.video_resource.view.fields.view_type'))
@@ -200,12 +195,12 @@ class VideoResource extends Resource
                         'clips',
                         fn (Builder $clipQuery): Builder => $clipQuery->where('role', 'like', "%{$search}%")
                     ))
-                    ->getStateUsing(fn (?Video $record) => $record->clips()?->first()?->getAttribute('role')),
+                    ->getStateUsing(fn (?Video $record) => $record?->clips->first()?->getAttribute('role')),
                 TextColumn::make('duration')
                     ->label(__('filament.video_resource.view.fields.duration'))
-                    ->state(fn (
-                        Video $record
-                    ) => self::formatDuration($record->clips()?->first()?->getAttribute('duration')))
+                    ->state(fn (Video $record) => self::formatDuration(
+                        $record->clips->first()?->getAttribute('duration')
+                    ))
                     ->tooltip(__('filament.video_resource.view.fields.duration_tooltip'))
                     ->sortable(),
 
@@ -319,7 +314,7 @@ class VideoResource extends Resource
         return parent::getEloquentQuery()
             // videos whose distribution is finished are deleted; the submitter still sees them as such
             ->withTrashed()
-            ->with('clipsWithTrashed.preferredChannel')
+            ->with(['clips', 'clipsWithTrashed.preferredChannel'])
             ->whereHas('clipsWithTrashed', function (Builder $query) {
                 $query->where('clips.user_id', Filament::auth()->id());
             })

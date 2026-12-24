@@ -7,7 +7,9 @@ namespace Tests\Feature\Performance;
 use App\Enum\Guard\GuardEnum;
 use App\Enum\PanelEnum;
 use App\Enum\Users\RoleEnum;
+use App\Filament\Admin\Resources\Videos\Pages\ListVideos as AdminListVideos;
 use App\Filament\Standard\Pages\MyOffers;
+use App\Filament\Standard\Resources\VideoResource\Pages\ListVideos;
 use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Clip;
@@ -17,6 +19,7 @@ use App\Models\Video;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\DatabaseTestCase;
 use Tests\Support\AssertsQueryCountTrait;
@@ -48,6 +51,35 @@ final class PanelListQueryCountTest extends DatabaseTestCase
                 }
             },
             static fn () => Livewire::test(MyOffers::class)->assertOk(),
+        );
+    }
+
+    public function testSubmitterVideoList(): void
+    {
+        $user = User::factory()->withOwnTeam()->admin(GuardEnum::STANDARD)->create();
+        $team = $this->app->make(TeamRepository::class)->getDefaultTeamForUser($user);
+        $permissions = ['ViewAny:Video', 'View:Video'];
+        foreach ($permissions as $permission) {
+            Permission::findOrCreate($permission, GuardEnum::STANDARD->value);
+        }
+        $user->givePermissionTo($permissions);
+        $this->loginToStandardPanel($user, $team);
+
+        $this->assertQueryCountDoesNotGrow(
+            'submitter video list',
+            static fn (int $rows) => Video::factory()->count($rows)->for($team, 'team')->withClips(1, $user)->create(),
+            static fn () => Livewire::test(ListVideos::class)->assertOk(),
+        );
+    }
+
+    public function testAdminVideoList(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->assertQueryCountDoesNotGrow(
+            'admin video list',
+            static fn (int $rows) => Video::factory()->count($rows)->withClips(1)->create(),
+            static fn () => Livewire::test(AdminListVideos::class)->assertOk(),
         );
     }
 

@@ -161,4 +161,16 @@ final class VideoResourceTest extends DatabaseTestCase
                 $this->assertTrue($first->is($newer));
             });
     }
+
+    public function testListVideosCanBeSearchedBySubmitterAccount(): void
+    {
+        $match = Video::factory()->withClips(1, User::factory()->create(['submitted_name' => 'Dashcam Dora']))->create();
+        $other = Video::factory()->withClips(1, User::factory()->create(['submitted_name' => 'Road Rita']))->create();
+        $this->actingAs($this->admin);
+
+        Livewire::test(ListVideos::class)
+            ->searchTable('Dora')
+            ->assertCanSeeTableRecords([$match])
+            ->assertCanNotSeeTableRecords([$other]);
+    }
 }

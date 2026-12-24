@@ -15,9 +15,10 @@ class IsDeletableUseCase
      * offers and no offer that was already picked up. Mirrors the visibility
      * rule of the Standard-panel delete action.
      *
-     * When the caller eager-loaded `available_assignments_count` (as the
-     * Filament list query does) that value is trusted; otherwise the count is
-     * computed here so plain model instances are handled correctly too.
+     * When the caller eager-loaded `available_assignments_count` or
+     * `downloaded_assignments_count` (as the Filament list query does) those
+     * values are trusted; otherwise they are computed here so plain model
+     * instances are handled correctly too.
      */
     public function handle(?Video $video): bool
     {
@@ -29,9 +30,18 @@ class IsDeletableUseCase
             return false;
         }
 
+        return $this->downloadedAssignmentsCount($video) === 0;
+    }
+
+    private function downloadedAssignmentsCount(Video $video): int
+    {
+        if ($video->hasAttribute('downloaded_assignments_count')) {
+            return (int)$video->getAttribute('downloaded_assignments_count');
+        }
+
         return $video->assignments()
             ->where('status', StatusEnum::PICKEDUP->value)
-            ->doesntExist();
+            ->count();
     }
 
     private function availableAssignmentsCount(Video $video): int
