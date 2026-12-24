@@ -30,7 +30,6 @@ use App\Listeners\WebDav\ZipUploadedListener;
 use Filament\Resources\Resource;
 use GrahamCampbell\GuzzleFactory\GuzzleFactory;
 use Laravel\Passport\Passport;
-use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Contracts\Container\Container as Application;
 use Illuminate\Filesystem\FilesystemAdapter;
@@ -142,10 +141,8 @@ class AppServiceProvider extends ServiceProvider
         Storage::extend('dropbox', static function ($app, $config) {
             $client = new DropboxClient(
                 app(AutoRefreshTokenProvider::class),
-                // stream:true prevents Guzzle from buffering the response body via
-                // php://temp into /tmp; the file data streams directly from the socket.
-                // GuzzleFactory::handler() preserves Spatie's built-in retry logic.
-                new GuzzleClient(['handler' => GuzzleFactory::handler(), 'stream' => true]),
+                // Stream large videos without buffering them in /tmp or imposing the factory's 15-second deadline.
+                GuzzleFactory::make(['stream' => true, 'timeout' => 0]),
             );
             $root = trim((string)($config['root'] ?? ''), '/');
             $adapter = new DropboxAdapter($client, $root);
