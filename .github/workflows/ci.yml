@@ -93,7 +93,43 @@ jobs:
       # so they run once, in the primary FFmpeg job.
       - name: Audit PHP dependencies (composer audit)
         if: ${{ !cancelled() && matrix.ffmpeg.primary }}
-        run: composer audit --locked --no-interaction
+        shell: bash
+        run: |
+          # Filament 5 still pins OpenSpout 4. Remove this exception once filamentphp/filament#21526 ships.
+          if [[ $(date -u +%F) < 2027-01-08 ]] && php -r '
+              require "vendor/autoload.php";
+              exit(Composer\InstalledVersions::getVersion("openspout/openspout") === "4.33.0.0" ? 0 : 1);
+          '; then
+            # The application delegates writing to Filament. Fail closed on new direct use or reader imports.
+            if git grep -ilI openspout -- '*.php' || [[ $? != 1 ]]; then
+              echo "::error::Review direct OpenSpout use before granting the reader advisory exception."
+              exit 1
+            fi
+            if grep -riEl --include='*.php' --exclude-dir=openspout --exclude-dir=composer 'openspout[^[:alnum:]]+reader' vendor || [[ $? != 1 ]]; then
+              echo "::error::A dependency references an OpenSpout reader. Remove the audit exception."
+              exit 1
+            fi
+            echo "::warning::PKSA-fzw3-cjhk-3239 is temporarily accepted for unused OpenSpout readers until 2027-01-08 UTC."
+            COMPOSER_HOME=$(mktemp -d)
+            export COMPOSER_HOME
+            cat > "$COMPOSER_HOME/config.json" <<'JSON'
+            {
+              "config": {
+                "policy": {
+                  "advisories": {
+                    "ignore-id": {
+                      "PKSA-fzw3-cjhk-3239": {
+                        "on-block": false,
+                        "reason": "No XLSX or ODS reader use. CI exception expires 2027-01-08 UTC."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          JSON
+          fi
+          composer audit --locked --no-interaction
 
       - name: Audit JavaScript dependencies (npm audit)
         if: ${{ !cancelled() && matrix.ffmpeg.primary }}
