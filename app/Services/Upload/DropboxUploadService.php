@@ -7,7 +7,6 @@ namespace App\Services\Upload;
 use App\Facades\PathBuilder;
 use App\Services\Dropbox\AutoRefreshTokenProvider;
 use GrahamCampbell\GuzzleFactory\GuzzleFactory;
-use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Psr7\LimitStream;
 use GuzzleHttp\Psr7\Utils;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -30,7 +29,7 @@ class DropboxUploadService
     {
         return $this->client ??= new DropboxClient(
             $this->tokenProvider,
-            new GuzzleClient(['handler' => GuzzleFactory::handler(), 'stream' => true]),
+            GuzzleFactory::make(['stream' => true, 'timeout' => 0]),
         );
     }
 
