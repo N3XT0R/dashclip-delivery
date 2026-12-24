@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Distribution analytics**: Administrators with batch access can compare available places, utilization, preferred and rotation offers by channel and team, and see how long completed videos have waited for a first offer.</change>
+</feature>
