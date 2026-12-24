@@ -26,7 +26,7 @@ final class VideoPreviewTest extends DatabaseTestCase
 
         $url = Storage::disk('public')->url('first.mp4');
         self::assertSame(
-            '<div > <video controls width="100%"> <source src="' . $url . '" type="video/mp4"> '
+            '<div > <video controls preload="none" playsinline width="100%"> <source src="' . $url . '" type="video/mp4"> '
             . 'Your browser does not support the video tag. </video> </div>',
             $this->preview($offer->fresh())
         );

@@ -1,6 +1,6 @@
 <div @if($shouldPoll) wire:poll.5s @endif>
     @if ($previewUrl)
-        <video controls width="100%">
+        <video controls preload="none" playsinline width="100%">
             <source src="{{ $previewUrl }}" type="video/mp4">
             Your browser does not support the video tag.
         </video>

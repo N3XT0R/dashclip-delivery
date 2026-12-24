@@ -45,8 +45,10 @@ final class OfferControllerTest extends DatabaseTestCase
             ->create(['status' => StatusEnum::NOTIFIED->value]);
 
         // Irrelevant: different batch/channel or not "ready"
-        Assignment::factory()->for(Batch::factory()->state(['type' => 'assign']), 'batch')->for($channel,
-            'channel')->for(Video::factory(), 'video')
+        Assignment::factory()->for(Batch::factory()->state(['type' => 'assign']), 'batch')->for(
+            $channel,
+            'channel'
+        )->for(Video::factory(), 'video')
             ->create(['status' => StatusEnum::QUEUED->value]);
         Assignment::factory()->for($batch, 'batch')->for(Channel::factory(), 'channel')->for(Video::factory(), 'video')
             ->create(['status' => StatusEnum::QUEUED->value]);
@@ -97,6 +99,24 @@ final class OfferControllerTest extends DatabaseTestCase
         $this->assertStringContainsString((string)$channel->getKey(), $zipPostUrl);
     }
 
+    /** Loads no preview media before a channel starts playback, so long offers stay light. */
+    public function testShowDefersPreviewLoadingUntilPlayback(): void
+    {
+        $batch = Batch::factory()->state(['type' => 'assign'])->create();
+        $channel = Channel::factory()->create();
+        foreach (Video::factory()->count(2)->create() as $video) {
+            Assignment::factory()->for($batch, 'batch')->forChannel($channel)->forVideo($video)
+                ->create(['status' => StatusEnum::QUEUED->value]);
+        }
+
+        $html = $this->get(URL::signedRoute('offer.show', ['batch' => $batch, 'channel' => $channel]))
+            ->assertOk()
+            ->getContent();
+
+        self::assertSame(2, substr_count($html, '<video '));
+        self::assertSame(2, substr_count($html, 'preload="none" controls'));
+    }
+
     /** Lists only PICKEDUP assignments and provides a signed post URL. */
     public function testShowUnusedRendersPickedUpAssignmentsAndProvidesPostUrl(): void
     {
@@ -117,8 +137,10 @@ final class OfferControllerTest extends DatabaseTestCase
         // Irrelevant: wrong status/batch
         Assignment::factory()->for($batch, 'batch')->for($channel, 'channel')->for(Video::factory(), 'video')
             ->create(['status' => StatusEnum::QUEUED->value]);
-        Assignment::factory()->for(Batch::factory()->state(['type' => 'assign']), 'batch')->for($channel,
-            'channel')->for(Video::factory(), 'video')
+        Assignment::factory()->for(Batch::factory()->state(['type' => 'assign']), 'batch')->for(
+            $channel,
+            'channel'
+        )->for(Video::factory(), 'video')
             ->create(['status' => StatusEnum::PICKEDUP->value]);
 
         $url = URL::signedRoute('offer.unused.show', [
