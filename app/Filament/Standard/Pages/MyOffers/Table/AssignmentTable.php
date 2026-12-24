@@ -16,6 +16,7 @@ final readonly class AssignmentTable
         private Columns $columns,
         private Actions $actions,
         private BulkActions $bulkActions,
+        private Filters $filters,
     ) {
     }
 
@@ -29,6 +30,7 @@ final readonly class AssignmentTable
             ->modelLabel(__('my_offers.offer'))
             ->pluralModelLabel(__('my_offers.offers'))
             ->columns($this->columns->make($page))
+            ->filters($this->filters->make($channel))
             ->recordActions($this->actions->make($page))
             ->toolbarActions($this->bulkActions->make($page))
             ->defaultPaginationPageOption(25)
