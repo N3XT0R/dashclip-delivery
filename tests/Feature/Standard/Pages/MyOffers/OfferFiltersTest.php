@@ -12,6 +12,7 @@ use App\Filament\Standard\Pages\MyOffers;
 use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Clip;
+use App\Models\OfferWatchlistEntry;
 use App\Models\User;
 use App\Models\Video;
 use App\Repository\TeamRepository;
@@ -133,6 +134,48 @@ final class OfferFiltersTest extends DatabaseTestCase
             ->set('activeTab', 'expired')
             ->assertCanSeeTableRecords([$expiredLarge])
             ->assertCanNotSeeTableRecords([$expiredSmall]);
+    }
+
+    public function testOffersCanBeMarkedAndTheWatchlistShowsOnlyAvailableOnes(): void
+    {
+        $marked = $this->offer();
+        $other = $this->offer();
+        $expired = $this->offer(status: StatusEnum::EXPIRED);
+        OfferWatchlistEntry::factory()->forAssignment($expired)->create();
+
+        $this->page()
+            ->assertTableActionHasLabel('toggle_watchlist', __('my_offers.table.actions.watchlist_add'), $marked)
+            ->callTableAction('toggle_watchlist', $marked)
+            ->assertTableActionHasLabel('toggle_watchlist', __('my_offers.table.actions.watchlist_remove'), $marked)
+            ->assertTableActionHasIcon('toggle_watchlist', 'heroicon-s-star', $marked)
+            ->filterTable('watchlist')
+            ->assertCanSeeTableRecords([$marked])
+            ->assertCanNotSeeTableRecords([$other])
+            ->set('activeTab', 'expired')
+            ->assertCanNotSeeTableRecords([$expired]);
+
+        $this->assertDatabaseHas('offer_watchlist_entries', ['assignment_id' => $marked->getKey()]);
+    }
+
+    public function testTheWatchlistActionIsOnlyOfferedForAvailableOffers(): void
+    {
+        $expired = $this->offer(status: StatusEnum::EXPIRED);
+
+        $this->page()
+            ->set('activeTab', 'expired')
+            ->assertTableActionHidden('toggle_watchlist', $expired);
+    }
+
+    public function testRemovingTheMarkTakesTheOfferOffTheWatchlist(): void
+    {
+        $offer = $this->offer();
+        OfferWatchlistEntry::factory()->forAssignment($offer)->create();
+
+        $this->page()
+            ->filterTable('watchlist')
+            ->assertCanSeeTableRecords([$offer])
+            ->callTableAction('toggle_watchlist', $offer)
+            ->assertCanNotSeeTableRecords([$offer]);
     }
 
     private function page(): Testable
