@@ -10,6 +10,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Models\Video;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -56,6 +57,16 @@ class SubmissionStatisticsRepository
             ->whereBetween('downloads.downloaded_at', [$from, $until])
             ->toBase()
             ->get(['assignments.video_id', 'channels.name as channel', 'downloads.downloaded_at as happened_at']);
+    }
+
+    /**
+     * @return int|null calendar year of the user's first video in the team, null without any
+     */
+    public function firstSubmissionYear(User $user, Team $team): ?int
+    {
+        $first = $this->videoScope($user, $team)->min('created_at');
+
+        return $first === null ? null : Carbon::parse($first)->year;
     }
 
     /**
