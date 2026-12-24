@@ -15,12 +15,16 @@ use Filament\Notifications\Notification as FilamentNotification;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
 
-class ChannelAccessApprovedNotification extends AbstractUserNotification
-    implements HasToMailContract,
-               HasToDatabaseContract,
-               HasToArrayContract
+class ChannelAccessApprovedNotification extends AbstractUserNotification implements
+    HasToMailContract,
+    HasToDatabaseContract,
+    HasToArrayContract
 {
-    protected bool $isConfigurable = false;
+    /** A required notice that the user cannot switch off. */
+    public static function isConfigurable(): bool
+    {
+        return false;
+    }
 
     public function __construct(
         public readonly ChannelApplication $channelApplication

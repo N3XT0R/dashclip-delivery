@@ -15,7 +15,10 @@ class UserInactivityReminderNotification extends AbstractUserNotification implem
     {
     }
 
-    protected function channels(): array
+    /**
+     * @return list<string>
+     */
+    public static function supportedChannels(): array
     {
         return ['mail'];
     }

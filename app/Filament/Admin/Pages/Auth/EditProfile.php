@@ -14,6 +14,7 @@ use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -114,25 +115,43 @@ class EditProfile extends BaseEditProfile
         $user = $this->getUser();
         $repo = app(UserMailConfigRepository::class);
 
-        return Section::make(__('notifications.mail.title'))
+        return Section::make(__('notifications.preferences.title'))
+            ->description(__('notifications.preferences.description'))
             ->icon(Heroicon::OutlinedBell)
             ->collapsed()
             ->schema(
                 collect($this->visibleNotifications($user))
-                    ->map(function ($class) use ($user, $repo) {
-                        $key = self::CHECKBOX_NAMESPACE . $class;
-                        $isAllowed = $repo->isAllowed($user, $class);
-
-                        return Checkbox::make($key)
-                            ->translateLabel()
-                            ->label($key)
-                            ->formatStateUsing(fn () => ($isAllowed));
-                    })->toArray()
+                    ->map(fn (string $class): Fieldset => $this->notificationFieldset($class, $user, $repo))
+                    ->all()
             );
     }
 
     /**
-     * Notifications whose mail preference the user may change.
+     * One switch per delivery channel; a required notice shows them locked and switched on.
+     *
+     * @param class-string<AbstractUserNotification> $class
+     */
+    private function notificationFieldset(string $class, User $user, UserMailConfigRepository $repo): Fieldset
+    {
+        $isRequired = !$class::isConfigurable();
+
+        return Fieldset::make(__(self::CHECKBOX_NAMESPACE . $class))
+            ->columns(2)
+            ->schema(array_map(
+                static fn (string $channel): Checkbox => Checkbox::make("notifications.{$channel}.types.{$class}")
+                    ->label(__('notifications.channels.' . $channel))
+                    ->helperText($isRequired ? __('notifications.preferences.required') : null)
+                    ->disabled($isRequired)
+                    ->dehydrated(!$isRequired)
+                    ->formatStateUsing(
+                        static fn (): bool => $isRequired || $repo->isChannelAllowed($user, $class, $channel)
+                    ),
+                $class::supportedChannels(),
+            ));
+    }
+
+    /**
+     * Notifications whose preferences are shown to the user, required ones included.
      * @param User $user
      * @return list<class-string<AbstractUserNotification>>
      */
@@ -148,11 +167,16 @@ class EditProfile extends BaseEditProfile
     {
         $repo = app(UserMailConfigRepository::class);
 
-        $types = data_get($data, 'notifications.mail.types', []);
-
         foreach ($this->visibleNotifications($record) as $class) {
-            if (array_key_exists($class, $types)) {
-                $repo->setForUser($record, $class, $types[$class]);
+            if (!$class::isConfigurable()) {
+                continue;
+            }
+
+            foreach ($class::supportedChannels() as $channel) {
+                $types = data_get($data, "notifications.{$channel}.types", []);
+                if (array_key_exists($class, $types)) {
+                    $repo->setChannelForUser($record, $class, $channel, (bool) $types[$class]);
+                }
             }
         }
 

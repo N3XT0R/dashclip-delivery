@@ -10,14 +10,15 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 
+/**
+ * A notification whose delivery a user may choose per delivery channel, unless it is required.
+ */
 abstract class AbstractUserNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    protected bool $isConfigurable = true;
-
     /**
-     * Whether the mail preference for this notification is offered to the given user.
+     * Whether the preferences for this notification are offered to the given user.
      * @param User $user
      * @return bool
      */
@@ -26,35 +27,41 @@ abstract class AbstractUserNotification extends Notification implements ShouldQu
         return true;
     }
 
-    protected function notificationKey(): string
+    /**
+     * Whether the user may switch this notification off. Required account and security notices are
+     * always delivered on every supported channel.
+     */
+    public static function isConfigurable(): bool
     {
-        return static::class;
+        return true;
     }
 
-
-    protected function channels(): array
+    /**
+     * Delivery channels this notification is sent on, before the user's preferences apply.
+     *
+     * @return list<string>
+     */
+    public static function supportedChannels(): array
     {
         return ['mail', 'database'];
     }
 
+    /**
+     * @return list<string> the supported channels the user did not switch off
+     */
     public function via(mixed $notifiable): array
     {
-        $channels = $this->channels();
+        $channels = static::supportedChannels();
 
-        if (!$notifiable instanceof User) {
+        if (!$notifiable instanceof User || !static::isConfigurable()) {
             return $channels;
         }
 
-        if ($this->isConfigurable) {
-            $mailAllowed = app(UserMailConfigRepository::class)
-                ->isAllowed($notifiable, $this->notificationKey());
+        $preferences = app(UserMailConfigRepository::class);
 
-            if (!$mailAllowed) {
-                $channels = array_filter($channels, fn($channel) => $channel !== 'mail');
-            }
-        }
-
-
-        return $channels;
+        return array_values(array_filter(
+            $channels,
+            static fn (string $channel): bool => $preferences->isChannelAllowed($notifiable, static::class, $channel),
+        ));
     }
 }
