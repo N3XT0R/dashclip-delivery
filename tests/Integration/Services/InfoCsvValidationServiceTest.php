@@ -72,6 +72,30 @@ final class InfoCsvValidationServiceTest extends DatabaseTestCase
         $this->assertSame(['column' => 'end', 'value' => 'abc'], $problems[3]->parameters);
     }
 
+    public function testSingleFileCheckAppliesTheArchiveRulesExceptVideoPresence(): void
+    {
+        $csv = self::HEADER
+            .";00:10;;note;;;;\n"
+            ."not-packed-yet.mp4;;;;;;;\n"
+            ."video.mp4;00:20;00:10;;;;;Unknown\n";
+
+        $problems = app(InfoCsvValidationService::class)->validateWithoutVideos('info.csv', $csv);
+
+        $this->assertSame([
+            ['info.csv', 2, 'filename_missing'],
+            ['info.csv', 4, 'end_before_start'],
+            ['info.csv', 4, 'channel_unknown'],
+        ], $this->summarize($problems));
+    }
+
+    public function testSingleFileCheckRejectsAWrongHeader(): void
+    {
+        $problems = app(InfoCsvValidationService::class)
+            ->validateWithoutVideos('info.csv', "name;start;end\nvideo.mp4;;\n");
+
+        $this->assertSame([['info.csv', 1, 'header']], $this->summarize($problems));
+    }
+
     public function testDescribesProblemsWithFileAndLine(): void
     {
         app()->setLocale('de');

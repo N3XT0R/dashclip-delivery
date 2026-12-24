@@ -22,7 +22,8 @@ final class WebDavAccountGuideTest extends DatabaseTestCase
             ->assertSee('preferred_channel')
             ->assertSee(asset('downloads/info-beispiel.csv'))
             ->assertSee('download="info-beispiel.csv"', false)
-            ->assertSee('Beispiel-CSV herunterladen');
+            ->assertSee('Beispiel-CSV herunterladen')
+            ->assertSee('CSV-Datei vorab prüfen');
     }
 
     public function testAccountCreationOffersTheEnglishExampleCsv(): void
@@ -33,7 +34,8 @@ final class WebDavAccountGuideTest extends DatabaseTestCase
             ->assertSee('How to upload videos via WebDAV')
             ->assertSee(asset('downloads/info-example.csv'))
             ->assertSee('download="info-example.csv"', false)
-            ->assertSee('Download example CSV');
+            ->assertSee('Download example CSV')
+            ->assertDontSee('Check your CSV file first');
     }
 
     public function testExampleCsvFilesFollowTheImportColumnOrder(): void

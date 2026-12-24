@@ -45,6 +45,16 @@ return [
         'download' => 'Download example CSV',
         'example_file' => 'downloads/info-example.csv',
     ],
+    'csv_check' => [
+        'heading' => 'Check your CSV file first',
+        'description' => 'Check your info.csv before you pack and upload a large ZIP archive. The file is only read, not stored and not imported.',
+        'file' => 'CSV file',
+        'file_hint' => 'Only the CSV file, without videos. At most 1 MB.',
+        'submit' => 'Check',
+        'valid' => 'The CSV file is fine.',
+        'invalid' => '{1} The CSV file has one problem:|[2,*] The CSV file has :count problems:',
+        'after_upload' => 'Whether every named video is part of the ZIP archive is only checked when the archive is uploaded.',
+    ],
     'csv_errors' => [
         'in_file' => ':file: :reason',
         'in_line' => ':file, line :line: :reason',

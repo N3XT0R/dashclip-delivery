@@ -45,6 +45,16 @@ return [
         'download' => 'Beispiel-CSV herunterladen',
         'example_file' => 'downloads/info-beispiel.csv',
     ],
+    'csv_check' => [
+        'heading' => 'CSV-Datei vorab prüfen',
+        'description' => 'Prüfe deine info.csv, bevor du ein großes ZIP-Archiv packst und hochlädst. Die Datei wird nur gelesen, nicht gespeichert und nicht importiert.',
+        'file' => 'CSV-Datei',
+        'file_hint' => 'Nur die CSV-Datei, ohne Videos. Höchstens 1 MB.',
+        'submit' => 'Prüfen',
+        'valid' => 'Die CSV-Datei ist in Ordnung.',
+        'invalid' => '{1} Die CSV-Datei hat einen Fehler:|[2,*] Die CSV-Datei hat :count Fehler:',
+        'after_upload' => 'Ob jedes genannte Video im ZIP-Archiv liegt, prüfen wir erst beim Hochladen des Archivs.',
+    ],
     'csv_errors' => [
         'in_file' => ':file: :reason',
         'in_line' => ':file, Zeile :line: :reason',

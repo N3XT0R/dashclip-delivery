@@ -14,6 +14,7 @@ use App\Filament\Standard\Pages\ChannelApplication;
 use App\Filament\Standard\Pages\Dashboard;
 use App\Filament\Standard\Pages\MyOffers;
 use App\Filament\Standard\Resources\VideoResource;
+use App\Filament\Standard\Widgets\InfoCsvCheckWidget;
 use App\Filament\Standard\Widgets\OnboardingWizard;
 use App\Models\Team;
 use App\Providers\Filament\Traits\PanelMiddlewareTrait;
@@ -33,6 +34,7 @@ use Filament\Support\Enums\Width;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Foundation\Vite;
+use Livewire\Livewire;
 use N3XT0R\FilamentPassportUi\FilamentPassportUiPlugin;
 use N3XT0R\LaravelWebdavServerFilament\LaravelWebdavServerFilamentPlugin;
 use N3XT0R\LaravelWebdavServerFilament\Resources\UserWebDavAccountResource\Pages\CreateUserWebDavAccount;
@@ -141,6 +143,11 @@ class PanelUserPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
                 fn () => view('filament.components.webdav-guide', ['collapsed' => false]),
+                scopes: [ListUserWebDavAccounts::class]
+            )
+            ->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                fn (): string => Livewire::mount(InfoCsvCheckWidget::class),
                 scopes: [ListUserWebDavAccounts::class]
             )
             ->renderHook(
