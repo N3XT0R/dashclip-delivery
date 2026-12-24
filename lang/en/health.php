@@ -38,4 +38,18 @@ return [
         'heading' => 'Storage',
         'usage' => ':percent % used, :free of :total free',
     ],
+    'forecast' => [
+        'heading' => 'Storage forecast',
+        'description' => 'Expected development of the video files in the next :days days.',
+        'stored' => 'Used by videos',
+        'growth' => 'Expected growth',
+        'releases' => 'To be released',
+        'projected_free' => 'Free afterwards, without releases',
+        'short_history' => 'Only :days days of history are known, the estimate is still uncertain.',
+        'week' => 'Week from',
+        'added' => 'Added',
+        'released' => 'Removed',
+        'empty' => 'No videos stored yet.',
+        'basis' => 'Growth is projected from the uploads of the last :days days. Releases are files of deleted videos whose retention ends in the period; they become free after the next cleanup run.',
+    ],
 ];

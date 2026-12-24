@@ -9,6 +9,7 @@ use App\Enum\PanelEnum;
 use App\Filament\Admin\Pages\SystemHealth;
 use App\Models\ScheduledTaskRun;
 use App\Models\User;
+use App\Models\Video;
 use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -53,6 +54,26 @@ final class SystemHealthTest extends DatabaseTestCase
             ->assertSee('14.12.2026 08:00')
             ->assertSee(__('health.hints.overdue'))
             ->assertSee(__('health.queue.failed'));
+    }
+
+    public function testShowsTheStorageForecast(): void
+    {
+        Carbon::setTestNow('2026-12-16 12:00:00');
+        Video::factory()->create(['disk' => 'archive', 'bytes' => 2048, 'created_at' => '2026-12-12 10:00:00']);
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test(SystemHealth::class)
+            ->assertSee(__('health.forecast.heading'))
+            ->assertSee('archive')
+            ->assertSee(__('health.forecast.short_history', ['days' => 4]))
+            ->assertSee('14.12.2026');
+    }
+
+    public function testTheForecastSaysWhenNoVideosAreStored(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        Livewire::test(SystemHealth::class)->assertSee(__('health.forecast.empty'));
     }
 
     public function testStatesNameTheirBadgeColor(): void

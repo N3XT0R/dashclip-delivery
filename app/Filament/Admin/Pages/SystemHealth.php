@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Pages;
 
+use App\Services\StorageForecastService;
 use App\Services\SystemHealthService;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Gate;
 use UnitEnum;
 
 /**
- * Storage, queue and scheduled process state, for the people who may also see the job dashboard.
+ * Storage, storage forecast, queue and scheduled process state, for the people who may also see the job dashboard.
  */
 final class SystemHealth extends Page
 {
@@ -45,6 +46,11 @@ final class SystemHealth extends Page
      */
     protected function getViewData(): array
     {
-        return ['health' => app(SystemHealthService::class)->snapshot()];
+        return [
+            'health' => app(SystemHealthService::class)->snapshot(),
+            'forecasts' => app(StorageForecastService::class)->forecast(),
+            'horizonDays' => StorageForecastService::HORIZON_DAYS,
+            'estimateDays' => StorageForecastService::ESTIMATE_DAYS,
+        ];
     }
 }

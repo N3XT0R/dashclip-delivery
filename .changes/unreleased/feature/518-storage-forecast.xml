@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Storage forecast**: The system health page shows per storage target the space used by videos, the growth expected for the next 30 days, the files of deleted videos due for removal and the weekly intake and removals. A short history or an unknown capacity is shown as such, and pending removals only count as free space once they ran.</change>
+</feature>
