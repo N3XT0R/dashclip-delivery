@@ -51,6 +51,20 @@ return [
     ],
 
     'table' => [
+        'filters' => [
+            'duration_min' => 'Duration from',
+            'duration_max' => 'Duration up to',
+            'size_min' => 'Size from',
+            'size_max' => 'Size up to',
+            'uploader' => 'Uploader',
+            'offered_from' => 'Offered from',
+            'offered_until' => 'Offered until',
+            'note' => 'Own note contains',
+            'units' => [
+                'seconds' => 'seconds',
+                'megabytes' => 'MB',
+            ],
+        ],
         'columns' => [
             'video_title' => 'Video',
             'uploader' => 'Uploader',

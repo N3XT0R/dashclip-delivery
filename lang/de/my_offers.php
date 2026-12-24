@@ -50,6 +50,20 @@ return [
     ],
 
     'table' => [
+        'filters' => [
+            'duration_min' => 'Dauer ab',
+            'duration_max' => 'Dauer bis',
+            'size_min' => 'Größe ab',
+            'size_max' => 'Größe bis',
+            'uploader' => 'Einsender',
+            'offered_from' => 'Angeboten ab',
+            'offered_until' => 'Angeboten bis',
+            'note' => 'Eigene Notiz enthält',
+            'units' => [
+                'seconds' => 'Sekunden',
+                'megabytes' => 'MB',
+            ],
+        ],
         'columns' => [
             'video_title' => 'Video',
             'uploader' => 'Von Uploader',
