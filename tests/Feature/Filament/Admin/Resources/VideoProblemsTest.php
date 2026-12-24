@@ -6,11 +6,14 @@ namespace Tests\Feature\Filament\Admin\Resources;
 
 use App\Enum\Ingest\IngestStepEnum;
 use App\Enum\ProcessingStatusEnum;
+use App\Events\Video\VideoQueuedForIngest;
 use App\Filament\Admin\Resources\Videos\Pages\ListVideos;
 use App\Filament\Admin\Resources\Videos\VideoResource;
 use App\Models\Assignment;
 use App\Models\User;
 use App\Models\Video;
+use App\Services\Ingest\IngestRetryPolicy;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\DatabaseTestCase;
@@ -48,7 +51,7 @@ final class VideoProblemsTest extends DatabaseTestCase
             ->assertCanSeeTableRecords([$video])
             ->assertCanNotSeeTableRecords([$healthy])
             ->assertSeeText(__('ingest.steps.' . $step))
-            ->assertSeeText(__('ingest.problems.attempts', ['count' => 3]))
+            ->assertSeeText(__('ingest.problems.attempts', ['count' => 3, 'max' => IngestRetryPolicy::MAX_ATTEMPTS]))
             ->assertSeeText(__('ingest.problems.hints.' . $step))
             ->assertSeeText(__('ingest.problems.repeated'))
             ->assertSeeText('13.12.2026 22:54')
@@ -147,5 +150,30 @@ final class VideoProblemsTest extends DatabaseTestCase
             ->filterTable('inactive_hours', '24')
             ->assertCanSeeTableRecords([$old])
             ->assertCanNotSeeTableRecords([$recent]);
+    }
+
+    public function testAFailedVideoWithoutAttemptsLeftCanBeProcessedAgain(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $video = Video::factory()->create([
+            'processing_status' => ProcessingStatusEnum::Failed,
+            'meta' => ['ingest' => [
+                'current_step' => 'upload_video_to_dropbox',
+                'steps' => ['upload_video_to_dropbox' => [
+                    'status' => 'failed',
+                    'attempts' => IngestRetryPolicy::MAX_ATTEMPTS,
+                ]],
+            ]],
+        ]);
+
+        Livewire::test(ListVideos::class)
+            ->assertTableActionHidden('retry_processing', $video)
+            ->set('activeTab', 'failed')
+            ->assertSeeText(__('ingest.problems.retry_states.exhausted'))
+            ->callTableAction('retry_processing', $video)
+            ->assertNotified(__('ingest.problems.retry.done'));
+
+        self::assertSame(0, $video->fresh()->meta['ingest']['steps']['upload_video_to_dropbox']['attempts']);
+        Event::assertDispatched(VideoQueuedForIngest::class, fn (VideoQueuedForIngest $e): bool => $e->video->is($video));
     }
 }

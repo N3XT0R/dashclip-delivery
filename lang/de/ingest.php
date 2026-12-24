@@ -23,7 +23,16 @@ return [
         'last_step' => 'Letzter Schritt beendet am :time',
         'age' => 'Ohne Änderung seit',
         'ages' => [24 => 'Mindestens 24 Stunden', 168 => 'Mindestens 7 Tage', 720 => 'Mindestens 30 Tage'],
-        'attempts' => 'Versuche: :count',
+        'attempts' => 'Versuche: :count von :max',
+        'retry_states' => [
+            'exhausted' => 'Automatische Wiederholungen ausgeschöpft',
+            'permanent' => 'Dauerhafter Fehler, keine automatische Wiederholung',
+        ],
+        'retry' => [
+            'label' => 'Erneut verarbeiten',
+            'description' => 'Erst die Ursache beheben. Der Schritt bekommt dann wieder alle automatischen Versuche, bereits abgeschlossene Schritte bleiben erhalten.',
+            'done' => 'Die Verarbeitung wurde neu gestartet.',
+        ],
         'repeated' => 'Wiederholt fehlgeschlagen',
         'unknown' => 'Kein Verarbeitungsschritt erfasst',
         'hints' => [
