@@ -13,6 +13,8 @@ use App\DTO\Zip\ZipArchiveContentsDto;
  * Mirrors what {@see InfoImporter} reads: semicolon separated columns in a fixed
  * order behind a header line. Every finding that the importer would only log as a
  * warning is reported here, so an upload is either imported completely or not at all.
+ * A single file can also be checked before it is packed, with every rule that does
+ * not need the videos.
  */
 class InfoCsvValidationService
 {
@@ -50,12 +52,28 @@ class InfoCsvValidationService
     }
 
     /**
+     * Validate one CSV file before it is packed, without the videos it describes.
+     *
+     * Whether each named video is part of the archive can only be checked on upload,
+     * so that rule is left out here and stays active for the archive.
+     *
      * @param string $file name of the CSV file
      * @param string $contents raw file contents
-     * @param list<string> $knownFiles lower-cased names of the files that will be ingested
+     * @return list<InfoCsvProblemDto> all problems found that do not depend on the videos
+     */
+    public function validateWithoutVideos(string $file, string $contents): array
+    {
+        return $this->validateFile($file, $contents, null);
+    }
+
+    /**
+     * @param string $file name of the CSV file
+     * @param string $contents raw file contents
+     * @param list<string>|null $knownFiles lower-cased names of the files that will be ingested,
+     *     null to skip the check that each named video is present
      * @return list<InfoCsvProblemDto>
      */
-    private function validateFile(string $file, string $contents, array $knownFiles): array
+    private function validateFile(string $file, string $contents, ?array $knownFiles): array
     {
         $records = $this->parseRecords($contents);
         $header = array_shift($records);
@@ -117,10 +135,11 @@ class InfoCsvValidationService
      * @param string $file name of the CSV file
      * @param int $line line number of the record
      * @param list<string> $record values of the record
-     * @param list<string> $knownFiles lower-cased names of the files that will be ingested
+     * @param list<string>|null $knownFiles lower-cased names of the files that will be ingested,
+     *     null to skip the check that each named video is present
      * @return list<InfoCsvProblemDto>
      */
-    private function validateRecord(string $file, int $line, array $record, array $knownFiles): array
+    private function validateRecord(string $file, int $line, array $record, ?array $knownFiles): array
     {
         if (implode('', $record) === '') {
             return [];
@@ -135,7 +154,8 @@ class InfoCsvValidationService
 
         if ($values['filename'] === '') {
             $problems[] = new InfoCsvProblemDto($file, $line, 'filename_missing');
-        } elseif (!in_array(mb_strtolower(basename($values['filename'])), $knownFiles, true)) {
+        } elseif ($knownFiles !== null
+            && !in_array(mb_strtolower(basename($values['filename'])), $knownFiles, true)) {
             $problems[] = new InfoCsvProblemDto($file, $line, 'video_missing', ['filename' => $values['filename']]);
         }
 
