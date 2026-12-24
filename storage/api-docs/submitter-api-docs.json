@@ -44,6 +44,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
+                                    "type": "object",
                                     "properties": {
                                         "data": {
                                             "type": "array",
@@ -57,8 +58,7 @@
                                         "links": {
                                             "$ref": "#/components/schemas/PaginationLinks"
                                         }
-                                    },
-                                    "type": "object"
+                                    }
                                 }
                             }
                         }
@@ -89,23 +89,23 @@
                 "description": "Creates a new team with the given name, owned by the authenticated user, who is also added as a member. A unique slug is generated automatically. Returns 201 with a Location header.",
                 "operationId": "c8670c5229acb08c5a0551b8bd118189",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "name"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "name": {
                                         "type": "string",
                                         "maxLength": 255
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "name"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -297,6 +297,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
+                                    "type": "object",
                                     "properties": {
                                         "data": {
                                             "type": "array",
@@ -310,8 +311,7 @@
                                         "links": {
                                             "$ref": "#/components/schemas/PaginationLinks"
                                         }
-                                    },
-                                    "type": "object"
+                                    }
                                 }
                             }
                         }
@@ -342,25 +342,18 @@
                 "description": "Uploads a video file together with the initial clip boundaries (start_sec/end_sec). The file is stored on the videos disk, a video record and its first clip are created for the user's default team, and the video is queued for the same ingest pipeline the Standard-panel upload uses (hashing, preview generation, duplicate detection). Returns 201 with a Location header; poll the show endpoint to follow the processing status.",
                 "operationId": "dbe573ee9ec236903b6ff7852fab5b88",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "multipart/form-data": {
                             "schema": {
-                                "required": [
-                                    "file",
-                                    "clip"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "file": {
-                                        "description": "Video file (mp4, mov, mkv); max size from the panel upload config",
                                         "type": "string",
-                                        "format": "binary"
+                                        "format": "binary",
+                                        "description": "Video file (mp4, mov, mkv); max size from the panel upload config"
                                     },
                                     "clip": {
-                                        "required": [
-                                            "start_sec",
-                                            "end_sec"
-                                        ],
+                                        "type": "object",
                                         "properties": {
                                             "start_sec": {
                                                 "type": "integer",
@@ -370,13 +363,20 @@
                                                 "type": "integer"
                                             }
                                         },
-                                        "type": "object"
+                                        "required": [
+                                            "start_sec",
+                                            "end_sec"
+                                        ]
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "file",
+                                    "clip"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -469,6 +469,77 @@
                     }
                 ]
             },
+            "patch": {
+                "tags": [
+                    "Videos"
+                ],
+                "summary": "Rename a video",
+                "description": "Updates the display name (original_name) of a video the user owns. Does not touch the stored file or the ingest state. Responds with 404 for videos not visible to the user.",
+                "operationId": "88e060a2f172b19dc499a79aa682b6b1",
+                "parameters": [
+                    {
+                        "name": "video",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "original_name": {
+                                        "type": "string",
+                                        "maxLength": 255
+                                    }
+                                },
+                                "required": [
+                                    "original_name"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated video",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Video"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "description": "Video not found or not visible to the user"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "videos:write"
+                        ]
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
             "delete": {
                 "tags": [
                     "Videos"
@@ -513,155 +584,13 @@
                         "bearerAuth": []
                     }
                 ]
-            },
-            "patch": {
-                "tags": [
-                    "Videos"
-                ],
-                "summary": "Rename a video",
-                "description": "Updates the display name (original_name) of a video the user owns. Does not touch the stored file or the ingest state. Responds with 404 for videos not visible to the user.",
-                "operationId": "88e060a2f172b19dc499a79aa682b6b1",
-                "parameters": [
-                    {
-                        "name": "video",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "original_name"
-                                ],
-                                "properties": {
-                                    "original_name": {
-                                        "type": "string",
-                                        "maxLength": 255
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "The updated video",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/Video"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/Unauthorized"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/Forbidden"
-                    },
-                    "404": {
-                        "description": "Video not found or not visible to the user"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationFailed"
-                    }
-                },
-                "security": [
-                    {
-                        "oauth2": [
-                            "videos:write"
-                        ]
-                    },
-                    {
-                        "bearerAuth": []
-                    }
-                ]
             }
         }
     },
     "components": {
         "schemas": {
-            "Channel": {
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "creator_name": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "email": {
-                        "type": "string",
-                        "format": "email"
-                    },
-                    "youtube_name": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "is_video_reception_paused": {
-                        "type": "boolean"
-                    },
-                    "show_on_homepage": {
-                        "type": "boolean"
-                    },
-                    "logo_url": {
-                        "type": "string",
-                        "format": "uri",
-                        "nullable": true
-                    },
-                    "created_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    }
-                },
-                "type": "object"
-            },
-            "Offer": {
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "status": {
-                        "type": "string"
-                    },
-                    "video_id": {
-                        "type": "integer"
-                    },
-                    "channel_id": {
-                        "type": "integer"
-                    },
-                    "note": {
-                        "type": "string",
-                        "nullable": true
-                    },
-                    "expires_at": {
-                        "type": "string",
-                        "format": "date-time",
-                        "nullable": true
-                    },
-                    "created_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    }
-                },
-                "type": "object"
-            },
             "PaginationLinks": {
+                "type": "object",
                 "properties": {
                     "first": {
                         "type": "string",
@@ -679,12 +608,13 @@
                         "type": "string",
                         "nullable": true
                     }
-                },
-                "type": "object"
+                }
             },
             "PaginationMeta": {
+                "type": "object",
                 "properties": {
                     "pagination": {
+                        "type": "object",
                         "properties": {
                             "current_page": {
                                 "type": "integer"
@@ -698,13 +628,12 @@
                             "total_pages": {
                                 "type": "integer"
                             }
-                        },
-                        "type": "object"
+                        }
                     }
-                },
-                "type": "object"
+                }
             },
             "Team": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "integer"
@@ -722,10 +651,10 @@
                         "type": "string",
                         "format": "date-time"
                     }
-                },
-                "type": "object"
+                }
             },
             "ValidationError": {
+                "type": "object",
                 "properties": {
                     "message": {
                         "type": "string"
@@ -739,10 +668,10 @@
                             }
                         }
                     }
-                },
-                "type": "object"
+                }
             },
             "Video": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "integer"
@@ -777,8 +706,7 @@
                         "type": "string",
                         "format": "date-time"
                     }
-                },
-                "type": "object"
+                }
             }
         },
         "responses": {
@@ -832,8 +760,8 @@
             "bearerAuth": {
                 "type": "http",
                 "description": "Paste a raw access token: a Personal Access Token created in the Standard panel, or a token obtained through the device grant.",
-                "bearerFormat": "JWT",
-                "scheme": "bearer"
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
             },
             "oauth2": {
                 "type": "oauth2",

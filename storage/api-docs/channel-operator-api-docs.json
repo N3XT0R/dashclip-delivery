@@ -44,6 +44,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
+                                    "type": "object",
                                     "properties": {
                                         "data": {
                                             "type": "array",
@@ -57,8 +58,7 @@
                                         "links": {
                                             "$ref": "#/components/schemas/PaginationLinks"
                                         }
-                                    },
-                                    "type": "object"
+                                    }
                                 }
                             }
                         }
@@ -150,11 +150,10 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "minProperties": 1,
+                                "type": "object",
                                 "properties": {
                                     "name": {
                                         "type": "string",
@@ -182,10 +181,11 @@
                                         "type": "boolean"
                                     }
                                 },
-                                "type": "object"
+                                "minProperties": 1
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -242,23 +242,23 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "multipart/form-data": {
                             "schema": {
-                                "required": [
-                                    "logo"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "logo": {
                                         "type": "string",
                                         "format": "binary"
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "logo"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -391,6 +391,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
+                                    "type": "object",
                                     "properties": {
                                         "data": {
                                             "type": "array",
@@ -404,8 +405,7 @@
                                         "links": {
                                             "$ref": "#/components/schemas/PaginationLinks"
                                         }
-                                    },
-                                    "type": "object"
+                                    }
                                 }
                             }
                         }
@@ -436,14 +436,10 @@
                 "description": "Manually offers a video to a channel. Both the video and the channel must be visible to the user. The offer is placed in a fresh distribution batch of type \"api\" and gets the default expiry TTL. An existing pair or a channel with an active scheduled or indefinite pause returns 422. The distribution pipeline manages the offer status. Returns 201 with a Location header.",
                 "operationId": "6fafae8819f1ba93e07ec71f43af8cc2",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "video_id",
-                                    "channel_id"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "video_id": {
                                         "type": "integer"
@@ -452,10 +448,14 @@
                                         "type": "integer"
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "video_id",
+                                    "channel_id"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "201": {
@@ -623,23 +623,23 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
-                                "required": [
-                                    "note"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "note": {
                                         "type": "string",
                                         "maxLength": 1000
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "note"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -681,6 +681,7 @@
     "components": {
         "schemas": {
             "Channel": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "integer"
@@ -719,10 +720,10 @@
                         "type": "string",
                         "format": "date-time"
                     }
-                },
-                "type": "object"
+                }
             },
             "Offer": {
+                "type": "object",
                 "properties": {
                     "id": {
                         "type": "integer"
@@ -749,10 +750,10 @@
                         "type": "string",
                         "format": "date-time"
                     }
-                },
-                "type": "object"
+                }
             },
             "PaginationLinks": {
+                "type": "object",
                 "properties": {
                     "first": {
                         "type": "string",
@@ -770,12 +771,13 @@
                         "type": "string",
                         "nullable": true
                     }
-                },
-                "type": "object"
+                }
             },
             "PaginationMeta": {
+                "type": "object",
                 "properties": {
                     "pagination": {
+                        "type": "object",
                         "properties": {
                             "current_page": {
                                 "type": "integer"
@@ -789,34 +791,12 @@
                             "total_pages": {
                                 "type": "integer"
                             }
-                        },
-                        "type": "object"
+                        }
                     }
-                },
-                "type": "object"
-            },
-            "Team": {
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "slug": {
-                        "type": "string"
-                    },
-                    "owner_id": {
-                        "type": "integer"
-                    },
-                    "created_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    }
-                },
-                "type": "object"
+                }
             },
             "ValidationError": {
+                "type": "object",
                 "properties": {
                     "message": {
                         "type": "string"
@@ -830,54 +810,12 @@
                             }
                         }
                     }
-                },
-                "type": "object"
-            },
-            "Video": {
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "original_name": {
-                        "type": "string"
-                    },
-                    "ext": {
-                        "type": "string"
-                    },
-                    "bytes": {
-                        "type": "integer"
-                    },
-                    "human_readable_size": {
-                        "type": "string"
-                    },
-                    "processing_status": {
-                        "type": "string",
-                        "enum": [
-                            "pending",
-                            "running",
-                            "completed",
-                            "failed",
-                            "deleted"
-                        ]
-                    },
-                    "created_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    }
-                },
-                "type": "object"
+                }
             }
         },
         "responses": {
             "Forbidden": {
                 "description": "Missing scope or permission"
-            },
-            "ForbiddenScope": {
-                "description": "Missing scope"
             },
             "Unauthorized": {
                 "description": "Unauthenticated"
@@ -923,8 +861,8 @@
             "bearerAuth": {
                 "type": "http",
                 "description": "Paste a raw access token: a Personal Access Token created in the Standard panel, or a token obtained through the device grant.",
-                "bearerFormat": "JWT",
-                "scheme": "bearer"
+                "scheme": "bearer",
+                "bearerFormat": "JWT"
             },
             "oauth2": {
                 "type": "oauth2",
