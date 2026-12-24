@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Blog links**: References to unpublished articles stay as text until their target is public.</change>
+</feature>
