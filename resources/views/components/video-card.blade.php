@@ -15,7 +15,7 @@
         <input id="assignment-{{ $assignment->id }}" type="checkbox" name="assignment_ids[]" value="{{ $assignment->id }}" class="pickbox mt-1 size-5 shrink-0 accent-orange-700" @disabled($disabled)>
         <label for="assignment-{{ $assignment->id }}" class="file-name min-w-0 cursor-pointer font-semibold break-words">{{ $video->original_name ?: basename($video->path) }}</label>
     </div>
-    <video class="aspect-video w-full rounded-lg bg-ink" src="{{ $previewUrl ?: $assignment->temp_url }}" width="640" height="360" preload="metadata" controls playsinline aria-label="Vorschau: {{ $video->original_name ?: basename($video->path) }}"></video>
+    <video class="aspect-video w-full rounded-lg bg-ink" src="{{ $previewUrl ?: $assignment->temp_url }}" width="640" height="360" preload="none" controls playsinline aria-label="Vorschau: {{ $video->original_name ?: basename($video->path) }}"></video>
     <p class="mt-3 text-sm text-muted">{{ Number::fileSize($video->bytes) }}</p>
     @foreach ($clips as $clip)
         <div class="mt-4 space-y-2 text-sm text-muted">
