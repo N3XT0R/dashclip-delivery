@@ -8,6 +8,7 @@ use App\Constants\Config\DefaultConfigEntry;
 use App\DTO\ChannelPoolDto;
 use App\DTO\UploaderPoolInfo;
 use App\Enum\BatchTypeEnum;
+use App\Enum\UploaderTypeEnum;
 use App\Facades\Cfg;
 use App\Models\Batch;
 use App\Models\Video;
@@ -62,6 +63,7 @@ readonly class AssignmentDistributor
 
         $total = new DistributionRunResult();
         $totalFailed = 0;
+        $places = [];
 
         /** @var UploaderPoolInfo $uploaderPool */
         foreach ($uploaderPools as $uploaderPool) {
@@ -73,6 +75,8 @@ readonly class AssignmentDistributor
 
             $uploaderType = $uploaderPool->type;
             $uploaderId = $uploaderPool->id;
+            $teamId = $uploaderType === UploaderTypeEnum::TEAM->value ? $uploaderPool->videos->first()->team_id : 0;
+            $places[$teamId] ??= [];
 
             // 3) Kanäle + Rotationspool + Quotas
             try {
@@ -81,6 +85,12 @@ readonly class AssignmentDistributor
                     $batch,
                     $uploaderType,
                     $uploaderId
+                );
+
+                $places[$teamId] = DistributionReportService::availablePlaces(
+                    $places[$teamId],
+                    $channelPoolDto->quota,
+                    $quotaOverride !== null,
                 );
 
                 // 4) Gruppenbildung (Videos, die zu einem Bundle gehören, bleiben zusammen)
@@ -124,6 +134,7 @@ readonly class AssignmentDistributor
 
         $total = $total->withFailed($totalFailed);
         $batchService->finishAssignBatch($batch, $total);
+        rescue(static fn () => app(DistributionReportService::class)->record($batch, $places));
 
         return $total->toArray();
     }
