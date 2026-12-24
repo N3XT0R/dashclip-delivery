@@ -179,9 +179,9 @@ class OfferController extends ApiController
         path: '/api/v1/offers',
         description: 'Manually offers a video to a channel. Both the video and the channel must '
             . 'be visible to the user. The offer is placed in a fresh distribution batch of type '
-            . '"api" and gets the default expiry TTL. A pair that already has an offer is '
-            . 'rejected with 422; the offer status is managed by the distribution pipeline and '
-            . 'cannot be set here. Returns 201 with a Location header.',
+            . '"api" and gets the default expiry TTL. An existing pair or a channel with an active '
+            . 'scheduled or indefinite pause returns 422. The distribution pipeline manages the '
+            . 'offer status. Returns 201 with a Location header.',
         summary: 'Create an offer for a video/channel pair',
         security: [['oauth2' => ['offers:write']], ['bearerAuth' => []]],
         requestBody: new OA\RequestBody(

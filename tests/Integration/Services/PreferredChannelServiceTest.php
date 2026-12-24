@@ -38,6 +38,19 @@ class PreferredChannelServiceTest extends DatabaseTestCase
         $this->assertNull($this->service->resolveRawValue((string) $channel->getKey()));
     }
 
+    public function testScheduledPauseRejectsBothPreferencesUntilTheEnd(): void
+    {
+        $channel = Channel::factory()->create([
+            'reception_pause_starts_at' => now()->subDay(),
+            'reception_pause_ends_at' => now()->addHour(),
+        ]);
+        self::assertNull($this->service->resolveRawValue((string) $channel->getKey()));
+        self::assertNull($this->service->resolveRawValue($channel->name));
+
+        $this->travel(2)->hours();
+        self::assertSame($channel->getKey(), $this->service->resolveRawValue($channel->name));
+    }
+
     public function testUnknownNumericIdResolvesToNull(): void
     {
         $this->assertNull($this->service->resolveRawValue('999999'));
@@ -60,6 +73,11 @@ class PreferredChannelServiceTest extends DatabaseTestCase
     public function testUnknownNameResolvesToNull(): void
     {
         $this->assertNull($this->service->resolveRawValue('No Such Channel'));
+    }
+
+    public function testAnEmptyDistributionHasNoPreferredChannels(): void
+    {
+        self::assertSame([], $this->service->preloadForVideos(collect()));
     }
 
     public function testPreloadForVideosReturnsUniquePreferencePerVideo(): void

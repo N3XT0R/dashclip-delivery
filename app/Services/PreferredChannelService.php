@@ -24,8 +24,7 @@ class PreferredChannelService
      *  - '' / whitespace only     → null (no preference)
      *  - digits only              → lookup by channel id (no name fallback)
      *  - otherwise                → lookup by name (case-insensitive, trimmed)
-     * The channel must exist AND must not be paused
-     * (is_video_reception_paused === false), otherwise null is returned.
+     * Indefinite and scheduled pauses both make a channel unavailable.
      *
      * @param string $raw
      * @return int|null resolved channel id, or null when not resolvable
@@ -41,7 +40,7 @@ class PreferredChannelService
             ? $this->channelRepository->findById((int) $value)
             : $this->channelRepository->findByNameInsensitive($value);
 
-        if (!$channel instanceof Channel || $channel->is_video_reception_paused) {
+        if (!$channel instanceof Channel || $channel->isReceptionPaused()) {
             return null;
         }
 

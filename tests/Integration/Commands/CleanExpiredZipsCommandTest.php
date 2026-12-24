@@ -27,15 +27,23 @@ final class CleanExpiredZipsCommandTest extends DatabaseTestCase
             return $export;
         };
         $old = $make(OfferExporter::class, now()->subHours(25));
+        $retryable = $make(OfferExporter::class, now()->subHours(25));
+        $retryable->update(['offer_channel_id' => 12, 'offer_assignment_ids' => '[1,2]']);
         $fresh = $make(OfferExporter::class, now()->subHours(2));
         $foreign = $make('App\\Other\\Exporter', now()->subDays(3));
 
         $this->artisan('zips:clean-expired')->assertSuccessful();
 
         $this->assertModelMissing($old);
+        $this->assertModelExists($retryable);
+        Storage::disk('local')->assertMissing($retryable->getFileDirectory().'/x.zip');
         $this->assertFalse(Storage::disk('local')->directoryExists($old->getFileDirectory()));
         $this->assertModelExists($fresh);
         $this->assertModelExists($foreign);
         $this->assertTrue(Storage::disk('local')->exists($fresh->getFileDirectory().'/x.zip'));
+
+        $this->travel(1)->day();
+        $this->artisan('zips:clean-expired')->assertSuccessful();
+        $this->assertModelMissing($retryable);
     }
 }
