@@ -19,6 +19,21 @@ class OfferExporter extends Exporter
 {
     protected static ?string $model = Assignment::class;
 
+    /**
+     * Attach the channel to a new export before Filament persists it and dispatches the ZIP job.
+     *
+     * @param array<string, string> $columnMap
+     * @param array<string, mixed> $options
+     */
+    public function __construct(Export $export, array $columnMap, array $options)
+    {
+        parent::__construct($export, $columnMap, $options);
+
+        if (!$export->exists) {
+            $export->offer_channel_id = $options['channel_id'] ?? null;
+        }
+    }
+
     /** Filament needs at least one column; the archive content does not depend on them. */
     public static function getColumns(): array
     {

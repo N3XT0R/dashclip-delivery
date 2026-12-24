@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Scheduled reception pauses**: Channel operators can set a start and end time for a break from new offers. Existing offers keep their deadlines and an indefinite pause stays in effect until turned off.</change>
+</feature>

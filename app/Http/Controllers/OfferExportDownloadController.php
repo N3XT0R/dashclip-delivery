@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Filament\Standard\Exports\OfferExporter;
 use App\Filament\Standard\Exports\OfferExportZipDownloader;
 use App\Repository\AssignmentRepository;
+use App\Repository\ChannelRepository;
 use App\Services\AssignmentService;
 use App\Services\OfferExportFileService;
 use Filament\Actions\Exports\Models\Export;
@@ -25,6 +26,7 @@ final class OfferExportDownloadController extends Controller
     public function __construct(
         private readonly OfferExportFileService $files,
         private readonly AssignmentRepository $assignmentRepository,
+        private readonly ChannelRepository $channels,
         private readonly AssignmentService $assignments,
         private readonly OfferExportZipDownloader $downloader,
     ) {
@@ -52,7 +54,12 @@ final class OfferExportDownloadController extends Controller
         abort_unless($export->user()->is(auth($guard)->user()), 403);
         abort_unless($export->exporter === OfferExporter::class && $export->completed_at !== null, 404);
 
-        if (!$this->files->hasZip($export)) {
+        if ($export->offer_channel_id !== null) {
+            $channel = $this->channels->findById((int)$export->offer_channel_id);
+            abort_unless($channel && auth($guard)->user()->can('page.channels.access_for_channel', $channel), 403);
+        }
+
+        if ($export->created_at->lte(now()->subDay()) || !$this->files->hasZip($export)) {
             return $this->expired();
         }
 

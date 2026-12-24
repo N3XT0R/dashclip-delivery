@@ -14,6 +14,7 @@ use Filament\Actions\Exports\Models\Export;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -62,10 +63,13 @@ class BuildOfferExportZipJob implements ShouldQueue
         OfferExportFileService $files,
     ): void {
         $requested = $this->requestedIds();
+        $this->export->forceFill([
+            'offer_assignment_ids' => $requested->values()->toJson(),
+        ])->save();
         $channel = $channels->findById((int) ($this->options['channel_id'] ?? 0));
         $items = $channel !== null
             ? $assignments->fetchDownloadableForChannel($channel, $requested)
-            : collect();
+            : new EloquentCollection();
         $packed = collect();
 
         foreach ($requested->diff($items->modelKeys()) as $unavailableId) {
