@@ -62,9 +62,9 @@ final readonly class IngestStateService
     public function isStepCompleted(Video $video, IngestStepEnum $step): bool
     {
         return ProcessingStatusEnum::Completed->value === data_get(
-                $video->meta,
-                "ingest.steps.{$step->value}.status"
-            );
+            $video->meta,
+            "ingest.steps.{$step->value}.status"
+        );
     }
 
     /**
@@ -101,6 +101,26 @@ final readonly class IngestStateService
 
         $attempts = (int)data_get($meta, "ingest.steps.{$step->value}.attempts", 0);
         data_set($meta, "ingest.steps.{$step->value}.attempts", $attempts + 1);
+
+        return $this->persistMeta($video, $meta);
+    }
+
+    /**
+     * Gives the current step its automatic attempts back, after its cause was fixed. Completed steps
+     * keep their state, so the next run resumes at this step.
+     *
+     * @param Video $video
+     * @return bool
+     */
+    public function resetCurrentStepAttempts(Video $video): bool
+    {
+        $step = $this->getCurrentStep($video);
+        if ($step === null) {
+            return true;
+        }
+
+        $meta = $video->meta ?? [];
+        data_set($meta, "ingest.steps.{$step}.attempts", 0);
 
         return $this->persistMeta($video, $meta);
     }

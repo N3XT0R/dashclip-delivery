@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Video processing**: A failed processing step is retried automatically at most five times, with a growing wait of one, two, four and eight hours. A missing source file is not retried at all. Administrators see when the retries are used up and can start the processing again after fixing the cause, without repeating the steps that already succeeded.</change>
+</feature>

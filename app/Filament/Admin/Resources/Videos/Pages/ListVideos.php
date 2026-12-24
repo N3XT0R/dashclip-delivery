@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Admin\Resources\Videos\Pages;
 
+use App\Application\Video\RetryVideoProcessingUseCase;
+use App\Enum\Ingest\IngestRetryStateEnum;
 use App\Enum\Ingest\IngestStepEnum;
 use App\Enum\ProcessingStatusEnum;
 use App\Filament\Admin\Resources\Videos\VideoResource;
 use App\Models\Video;
+use App\Services\Ingest\IngestRetryPolicy;
 use App\Services\Ingest\IngestStateService;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Tables\Columns\TextColumn;
@@ -67,6 +72,7 @@ class ListVideos extends ListRecords
                     ->sortable()
                     ->visible(fn (): bool => $this->activeTab !== 'all'),
             ])
+            ->pushRecordActions([$this->retryAction()])
             ->pushFilters([
                 SelectFilter::make('inactive_hours')
                     ->label(__('ingest.problems.age'))
@@ -78,6 +84,24 @@ class ListVideos extends ListRecords
                         }
                     }),
             ]);
+    }
+
+    /**
+     * Starts a stuck or failed video again once its cause is fixed, with fresh attempts for its step.
+     */
+    private function retryAction(): Action
+    {
+        return Action::make('retry_processing')
+            ->label(__('ingest.problems.retry.label'))
+            ->icon('heroicon-o-arrow-path')
+            ->requiresConfirmation()
+            ->modalDescription(__('ingest.problems.retry.description'))
+            ->visible(fn (Video $record): bool => in_array($this->activeTab, ['failed', 'running'], true)
+                && VideoResource::canEdit($record))
+            ->action(function (Video $record): void {
+                app(RetryVideoProcessingUseCase::class)->handle($record);
+                Notification::make()->title(__('ingest.problems.retry.done'))->success()->send();
+            });
     }
 
     private function staleTab(ProcessingStatusEnum $status, int $hours): Tab
@@ -112,7 +136,14 @@ class ListVideos extends ListRecords
         }
 
         $attempts = $ingest->getStepAttempts($video, $step);
-        $details = [__('ingest.steps.' . $step->value), __('ingest.problems.attempts', ['count' => $attempts])];
+        $details = [
+            __('ingest.steps.' . $step->value),
+            __('ingest.problems.attempts', ['count' => $attempts, 'max' => IngestRetryPolicy::MAX_ATTEMPTS]),
+        ];
+        $retryState = app(IngestRetryPolicy::class)->stateOf($video);
+        if ($retryState !== IngestRetryStateEnum::RETRYABLE) {
+            $details[] = __('ingest.problems.retry_states.' . $retryState->value);
+        }
         if ($video->processing_status === ProcessingStatusEnum::Failed) {
             if ($attempts > 1) {
                 $details[] = __('ingest.problems.repeated');

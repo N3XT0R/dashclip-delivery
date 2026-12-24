@@ -23,7 +23,16 @@ return [
         'last_step' => 'Last step ended at :time',
         'age' => 'Time since last update',
         'ages' => [24 => 'At least 24 hours', 168 => 'At least 7 days', 720 => 'At least 30 days'],
-        'attempts' => 'Attempts: :count',
+        'attempts' => 'Attempts: :count of :max',
+        'retry_states' => [
+            'exhausted' => 'Automatic retries used up',
+            'permanent' => 'Permanent failure, no automatic retry',
+        ],
+        'retry' => [
+            'label' => 'Process again',
+            'description' => 'Fix the cause first. The step then gets all automatic attempts back, completed steps are kept.',
+            'done' => 'Processing was started again.',
+        ],
         'repeated' => 'Failed repeatedly',
         'unknown' => 'No processing step recorded',
         'hints' => [
