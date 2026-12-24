@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Offer page**: Offers with many clips open faster, because the page loads all clip details at once instead of once per clip.</change>
+</feature>
