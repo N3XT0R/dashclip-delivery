@@ -48,7 +48,7 @@ final readonly class AssignmentTable
 
         return Assignment::query()
             ->where('channel_id', $channel->getKey())
-            ->with(['video', 'videoWithTrashed.clipsWithTrashed.user', 'downloads', 'latestDownload']);
+            ->with(['video', 'videoWithTrashed.clipsWithTrashed.user', 'downloads', 'latestDownload', 'watchlistEntry']);
     }
 
     private function emptyStateDescription(MyOffers $page): string

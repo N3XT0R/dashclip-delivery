@@ -14,6 +14,7 @@ use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Clip;
 use App\Models\Team;
+use App\Models\OfferWatchlistEntry;
 use App\Models\User;
 use App\Models\Video;
 use App\Repository\TeamRepository;
@@ -47,7 +48,8 @@ final class PanelListQueryCountTest extends DatabaseTestCase
             static function (int $rows) use ($channel): void {
                 foreach (Video::factory()->count($rows)->create() as $video) {
                     Clip::factory()->forVideo($video)->create(['preview_path' => 'preview.mp4']);
-                    Assignment::factory()->forChannel($channel)->forVideo($video)->create();
+                    $offer = Assignment::factory()->forChannel($channel)->forVideo($video)->create();
+                    OfferWatchlistEntry::factory()->forAssignment($offer)->create();
                 }
             },
             static fn () => Livewire::test(MyOffers::class)->assertOk(),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Standard\Pages\MyOffers\Table;
 
+use App\Builders\AssignmentBuilder;
 use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Clip;
@@ -27,12 +28,22 @@ final class Filters
     public function make(?Channel $channel): array
     {
         return [
+            $this->watchlist(),
             $this->duration(),
             $this->size(),
             $this->uploader($channel),
             $this->offeredAt(),
             $this->note(),
         ];
+    }
+
+    /** Only offers on the channel's watchlist that can still be taken. */
+    public function watchlist(): Filter
+    {
+        return Filter::make('watchlist')
+            ->label(__('my_offers.table.filters.watchlist'))
+            ->toggle()
+            ->query(static fn (AssignmentBuilder $query): Builder => $query->onWatchlist());
     }
 
     /** Clip duration in seconds, as cut by the uploader. */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Standard\Pages\MyOffers\Table;
 
+use App\Application\Assignment\ToggleOfferWatchlist;
 use App\Application\Assignment\UpdateAssignmentNote;
 use App\Enum\ProcessingStatusEnum;
 use App\Filament\Standard\Pages\MyOffers;
@@ -37,6 +38,7 @@ final readonly class Actions
             $this->viewDetails($page),
             $this->downloadAgain($page),
             $this->download($page),
+            $this->toggleWatchlist($page),
             $this->returnOffer($page),
         ];
     }
@@ -105,6 +107,29 @@ final readonly class Actions
     {
         return app(OfferExportActionConfigurator::class)->configure($action)
             ->modifyQueryUsing(fn (Builder $query, Assignment $record): Builder => $query->whereKey($record->getKey()));
+    }
+
+    /**
+     * Marks an available offer for the channel's watchlist, or removes the mark.
+     *
+     * @param MyOffers $page The page whose active tab decides the visibility.
+     *
+     * @return Action
+     */
+    public function toggleWatchlist(MyOffers $page): Action
+    {
+        return Action::make('toggle_watchlist')
+            ->label(fn (Assignment $record): string => $record->watchlistEntry !== null
+                ? __('my_offers.table.actions.watchlist_remove')
+                : __('my_offers.table.actions.watchlist_add'))
+            ->icon(fn (Assignment $record): string => $record->watchlistEntry !== null
+                ? 'heroicon-s-star'
+                : 'heroicon-o-star')
+            ->color(fn (Assignment $record): string => $record->watchlistEntry !== null ? 'warning' : 'gray')
+            ->visible(fn (?Assignment $record): bool => $record !== null && $page->activeTab === 'available')
+            ->action(function (Assignment $record): void {
+                app(ToggleOfferWatchlist::class)->handle($record, auth()->user());
+            });
     }
 
     public function returnOffer(MyOffers $page): Action

@@ -66,6 +66,17 @@ final class AssignmentBuilder extends Builder
     }
 
     /**
+     * Offers on their channel's watchlist that can still be taken. Expired or returned offers stay
+     * out, even while they keep their mark.
+     *
+     * @return $this
+     */
+    public function onWatchlist(): static
+    {
+        return $this->whereHas('watchlistEntry')->available();
+    }
+
+    /**
      * Picked up offers with at least one download, the most recently downloaded first.
      *
      * @return $this
