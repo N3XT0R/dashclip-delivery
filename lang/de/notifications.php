@@ -9,8 +9,16 @@ use App\Notifications\UserUploadDuplicatedNotification;
 use App\Notifications\UserUploadProceedNotification;
 
 return [
+    'preferences' => [
+        'title' => 'Benachrichtigungen',
+        'description' => 'Wähle pro Ereignis, auf welchem Weg du benachrichtigt wirst. Änderungen gelten ab der nächsten Benachrichtigung.',
+        'required' => 'Erforderlicher Hinweis zu deinem Konto, kann nicht abbestellt werden.',
+    ],
+    'channels' => [
+        'mail' => 'E-Mail',
+        'database' => 'Im Portal',
+    ],
     'mail' => [
-        'title' => 'Benachrichtigungen per E-Mail',
         'types' => [
             UserUploadDuplicatedNotification::class => 'Benachrichtigen bei doppelten Uploads',
             UserUploadProceedNotification::class => 'Benachrichtigen nach erfolgreicher Verarbeitung',

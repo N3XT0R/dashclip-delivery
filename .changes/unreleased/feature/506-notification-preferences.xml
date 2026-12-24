@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Notification settings**: The profile lets users choose per event whether they are notified by email, in the portal, or both. Required account notices are shown as such and cannot be switched off, and email choices made earlier stay in effect.</change>
+</feature>

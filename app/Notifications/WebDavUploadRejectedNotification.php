@@ -25,7 +25,11 @@ class WebDavUploadRejectedNotification extends AbstractUserNotification implemen
     HasToDatabaseContract,
     HasToArrayContract
 {
-    protected bool $isConfigurable = false;
+    /** A required notice that the user cannot switch off. */
+    public static function isConfigurable(): bool
+    {
+        return false;
+    }
 
     /**
      * @param string $archive file name of the rejected archive

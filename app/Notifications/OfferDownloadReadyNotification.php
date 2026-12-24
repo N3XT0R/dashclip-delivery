@@ -38,7 +38,10 @@ class OfferDownloadReadyNotification extends AbstractUserNotification implements
         return app(ChannelRepository::class)->hasUserAccessToAnyChannel($user);
     }
 
-    protected function channels(): array
+    /**
+     * @return list<string>
+     */
+    public static function supportedChannels(): array
     {
         return ['mail'];
     }

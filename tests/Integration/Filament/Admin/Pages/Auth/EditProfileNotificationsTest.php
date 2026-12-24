@@ -7,6 +7,7 @@ namespace Tests\Integration\Filament\Admin\Pages\Auth;
 use App\Filament\Admin\Pages\Auth\EditProfile;
 use App\Models\Channel;
 use App\Models\User;
+use App\Notifications\ChannelAccessApprovedNotification;
 use App\Notifications\OfferDownloadReadyNotification;
 use App\Notifications\UserUploadDuplicatedNotification;
 use App\Notifications\UserUploadProceedNotification;
@@ -51,5 +52,36 @@ final class EditProfileNotificationsTest extends DatabaseTestCase
         Livewire::test(EditProfile::class)
             ->assertFormFieldDoesNotExist('notifications.mail.types.' . OfferDownloadReadyNotification::class)
             ->assertFormFieldExists('notifications.mail.types.' . UserUploadProceedNotification::class);
+    }
+
+    public function testOffersEverySupportedChannelAndLocksRequiredNotices(): void
+    {
+        $this->actingAs(User::factory()->haveAccessToChannel(Channel::factory()->create())->create());
+
+        Livewire::test(EditProfile::class)
+            ->assertFormFieldExists('notifications.database.types.' . UserUploadProceedNotification::class)
+            ->assertFormFieldDoesNotExist('notifications.database.types.' . OfferDownloadReadyNotification::class)
+            ->assertFormFieldDisabled('notifications.mail.types.' . ChannelAccessApprovedNotification::class)
+            ->assertSet('data.notifications.database.types.' . ChannelAccessApprovedNotification::class, true)
+            ->assertSee(__('notifications.preferences.required'));
+    }
+
+    public function testSavingKeepsEarlierChoicesAndStoresEachChannel(): void
+    {
+        $user = User::factory()->create(['submitted_name' => 'Dashcam Dora']);
+        $repository = app(UserMailConfigRepository::class);
+        $repository->setForUser($user, UserUploadDuplicatedNotification::class, false);
+        $this->actingAs($user);
+
+        Livewire::test(EditProfile::class)
+            ->assertSet('data.notifications.mail.types.' . UserUploadDuplicatedNotification::class, false)
+            ->set('data.notifications.database.types.' . UserUploadProceedNotification::class, false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        self::assertFalse($repository->isChannelAllowed($user, UserUploadDuplicatedNotification::class, 'mail'));
+        self::assertFalse($repository->isChannelAllowed($user, UserUploadProceedNotification::class, 'database'));
+        self::assertTrue($repository->isChannelAllowed($user, UserUploadProceedNotification::class, 'mail'));
+        $this->assertDatabaseMissing('user_mail_configs', ['key' => ChannelAccessApprovedNotification::class]);
     }
 }
