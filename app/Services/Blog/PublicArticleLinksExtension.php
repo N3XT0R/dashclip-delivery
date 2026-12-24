@@ -7,6 +7,7 @@ namespace App\Services\Blog;
 use App\Repository\PostRepository;
 use League\CommonMark\Environment\EnvironmentBuilderInterface;
 use League\CommonMark\Event\DocumentParsedEvent;
+use League\CommonMark\Node\Block\Document;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\ExtensionInterface;
 
@@ -26,33 +27,50 @@ final readonly class PublicArticleLinksExtension implements ExtensionInterface
     /** Keep the label and its inline formatting when a link target is not public. */
     private function hideUnavailableLinks(DocumentParsedEvent $event): void
     {
+        foreach ($this->articleLinksByLocale($event->getDocument()) as $locale => $linksBySlug) {
+            $unpublishedSlugs = array_diff_key($linksBySlug, $this->publishedSlugs($locale, array_keys($linksBySlug)));
+            foreach (array_merge(...array_values($unpublishedSlugs)) as $link) {
+                $this->unwrap($link);
+            }
+        }
+    }
+
+    /**
+     * Group the links that point to public article paths by locale and slug.
+     * @return array<string, array<string, list<Link>>>
+     */
+    private function articleLinksByLocale(Document $document): array
+    {
         $linksByLocale = [];
-        foreach ($event->getDocument()->iterator() as $node) {
-            if (!$node instanceof Link || ($target = $this->articleTarget($node->getUrl())) === null) {
-                continue;
-            }
-
-            [$locale, $slug] = $target;
-            $linksByLocale[$locale][$slug][] = $node;
-        }
-
-        foreach ($linksByLocale as $locale => $linksBySlug) {
-            $published = $this->posts->publishedForLocale($locale)->toBase()
-                ->whereIn('slug', array_keys($linksBySlug))->pluck('slug')->flip();
-
-            foreach ($linksBySlug as $slug => $links) {
-                if ($published->has($slug)) {
-                    continue;
-                }
-
-                foreach ($links as $link) {
-                    foreach ($link->children() as $child) {
-                        $link->insertBefore($child);
-                    }
-                    $link->detach();
-                }
+        foreach ($document->iterator() as $node) {
+            $target = $node instanceof Link ? $this->articleTarget($node->getUrl()) : null;
+            if ($target !== null) {
+                [$locale, $slug] = $target;
+                $linksByLocale[$locale][$slug][] = $node;
             }
         }
+
+        return $linksByLocale;
+    }
+
+    /**
+     * Look up which of the given slugs are public in one batch per locale.
+     * @param list<array-key> $slugs Numeric slugs arrive as integer array keys.
+     * @return array<string, int> Published slugs as keys.
+     */
+    private function publishedSlugs(string $locale, array $slugs): array
+    {
+        return $this->posts->publishedForLocale($locale)->toBase()
+            ->whereIn('slug', $slugs)->pluck('slug')->flip()->all();
+    }
+
+    /** Replace a link with its children, so the label and its inline formatting stay. */
+    private function unwrap(Link $link): void
+    {
+        foreach ($link->children() as $child) {
+            $link->insertBefore($child);
+        }
+        $link->detach();
     }
 
     /**
