@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="security">**PHP dependencies**: Updated CommonMark to 2.11.2, phpseclib to 3.0.60 and the PKI framework to 1.7.0 to resolve security advisories affecting Markdown processing, SSH and certificate handling.</change>
+</feature>
