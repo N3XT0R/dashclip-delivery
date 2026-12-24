@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**System health**: Administrators see storage usage, waiting and failed jobs and the last successful run of every scheduled process on one page. Late or failed processes are flagged with their time and a next check, and values that cannot be measured are marked as such.</change>
+</feature>
