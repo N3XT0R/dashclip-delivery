@@ -30,9 +30,10 @@ jobs:
       # laravel-ffmpeg 9 requires FFmpeg and FFprobe 9.0 or later (Ubuntu packages are older).
       - name: Install FFmpeg 9 and expose binary paths
         env:
-          FFMPEG_BUILD: ffmpeg-n9.1-latest-linux64-gpl-9.1
+          FFMPEG_RELEASE: autobuild-2026-12-24-14-01
+          FFMPEG_BUILD: ffmpeg-n9.1-58-gdc3fa0e87b-linux64-gpl-9.1
         run: |
-          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${FFMPEG_BUILD}.tar.xz" \
+          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/${FFMPEG_RELEASE}/${FFMPEG_BUILD}.tar.xz" \
             | tar -xJ -C "$RUNNER_TEMP"
           bin="$RUNNER_TEMP/${FFMPEG_BUILD}/bin"
           echo "$bin" >> "$GITHUB_PATH"

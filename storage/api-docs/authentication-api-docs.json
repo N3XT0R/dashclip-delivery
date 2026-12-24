@@ -128,26 +128,26 @@
                 "description": "Starts the device grant. A device with no browser posts `client_id` and `scope`; it gets back a `device_code`, a `user_code`, and a `verification_uri`. It then polls `/oauth/token` with `grant_type=urn:ietf:params:oauth:grant-type:device_code` and the `device_code` until the user has approved.",
                 "operationId": "ef488f322493048e2377da2b70f4874c",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/x-www-form-urlencoded": {
                             "schema": {
-                                "required": [
-                                    "client_id"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "client_id": {
                                         "type": "string"
                                     },
                                     "scope": {
-                                        "description": "Space-separated scopes.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Space-separated scopes."
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "client_id"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -253,13 +253,10 @@
                 "description": "Issues an access token. The `grant_type` field selects the flow:\n\n- **authorization_code**: exchange the `code` from `/oauth/authorize` (send\n  `code`, `redirect_uri`, `client_id`, `client_secret` for confidential clients,\n  and `code_verifier` when PKCE was used). Returns an access token and a\n  refresh token.\n- **client_credentials**: machine-to-machine (`client_id`, `client_secret`,\n  optional `scope`). The token has no user context, and the resource APIs act on\n  behalf of a user, so they answer 401 for these tokens. The grant is documented\n  but not useful here.\n- **refresh_token**: exchange a previous `refresh_token` (`client_id`,\n  `client_secret`, optional `scope`) for a new access token.\n\nPersonal access tokens are created in the Standard panel, not here. Device\ntokens are polled here with `grant_type=urn:ietf:params:oauth:grant-type:device_code`.",
                 "operationId": "75539436d1f00a9caec793aed5ce3af3",
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/x-www-form-urlencoded": {
                             "schema": {
-                                "required": [
-                                    "grant_type"
-                                ],
+                                "type": "object",
                                 "properties": {
                                     "grant_type": {
                                         "type": "string",
@@ -274,38 +271,41 @@
                                         "type": "string"
                                     },
                                     "client_secret": {
-                                        "description": "Confidential clients only.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Confidential clients only."
                                     },
                                     "code": {
-                                        "description": "authorization_code grant.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "authorization_code grant."
                                     },
                                     "redirect_uri": {
-                                        "description": "authorization_code grant.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "authorization_code grant."
                                     },
                                     "code_verifier": {
-                                        "description": "authorization_code grant with PKCE.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "authorization_code grant with PKCE."
                                     },
                                     "refresh_token": {
-                                        "description": "refresh_token grant.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "refresh_token grant."
                                     },
                                     "device_code": {
-                                        "description": "device_code grant.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "device_code grant."
                                     },
                                     "scope": {
-                                        "description": "Space-separated scopes.",
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Space-separated scopes."
                                     }
                                 },
-                                "type": "object"
+                                "required": [
+                                    "grant_type"
+                                ]
                             }
                         }
-                    }
+                    },
+                    "required": true
                 },
                 "responses": {
                     "200": {
@@ -363,6 +363,7 @@
     "components": {
         "schemas": {
             "OAuthToken": {
+                "type": "object",
                 "description": "A successful token response from the token endpoint.",
                 "properties": {
                     "token_type": {
@@ -370,21 +371,21 @@
                         "example": "Bearer"
                     },
                     "expires_in": {
-                        "description": "Lifetime of the access token in seconds.",
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Lifetime of the access token in seconds."
                     },
                     "access_token": {
                         "type": "string"
                     },
                     "refresh_token": {
-                        "description": "Only returned for the authorization_code grant.",
                         "type": "string",
+                        "description": "Only returned for the authorization_code grant.",
                         "nullable": true
                     }
-                },
-                "type": "object"
+                }
             },
             "OAuthError": {
+                "type": "object",
                 "description": "An RFC 6749 error response.",
                 "properties": {
                     "error": {
@@ -401,18 +402,18 @@
                     "message": {
                         "type": "string"
                     }
-                },
-                "type": "object"
+                }
             },
             "DeviceCode": {
+                "type": "object",
                 "description": "The device authorization response.",
                 "properties": {
                     "device_code": {
                         "type": "string"
                     },
                     "user_code": {
-                        "description": "Short code the user types at the verification URI.",
-                        "type": "string"
+                        "type": "string",
+                        "description": "Short code the user types at the verification URI."
                     },
                     "verification_uri": {
                         "type": "string"
@@ -424,11 +425,10 @@
                         "type": "integer"
                     },
                     "interval": {
-                        "description": "Minimum seconds between token-endpoint polls.",
-                        "type": "integer"
+                        "type": "integer",
+                        "description": "Minimum seconds between token-endpoint polls."
                     }
-                },
-                "type": "object"
+                }
             }
         }
     },
@@ -439,7 +439,7 @@
         }
     ],
     "externalDocs": {
-        "description": "The OAuth 2.0 standard",
-        "url": "https://oauth.net/2/"
+        "url": "https://oauth.net/2/",
+        "description": "The OAuth 2.0 standard"
     }
 }

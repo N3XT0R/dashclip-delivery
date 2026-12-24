@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**PHP dependencies**: Updated Laravel to 13.49.0, Filament to 5.12.7 and Guzzle to 8.8.1. Refreshed the admin assets and updated the Dropbox clients to keep streaming large videos with automatic retries.</change>
+</feature>

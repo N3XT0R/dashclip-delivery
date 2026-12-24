@@ -6,10 +6,13 @@ namespace Tests\Integration\Services\Dropbox;
 
 use App\DTO\Dropbox\DropboxCredentials;
 use App\Services\Dropbox\AutoRefreshTokenProvider;
+use App\Services\Upload\DropboxUploadService;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\DatabaseTestCase;
 
 class AutoRefreshTokenProviderTest extends DatabaseTestCase
@@ -32,6 +35,26 @@ class AutoRefreshTokenProviderTest extends DatabaseTestCase
 
         // Safety: block any real HTTP
         Http::preventStrayRequests();
+    }
+
+    public function testDropboxDiskUsesTheCachedAccessToken(): void
+    {
+        $this->cache->put($this->cacheKey, 'cached-disk-token');
+
+        $adapter = Storage::build(['driver' => 'dropbox'])->getAdapter();
+
+        $this->assertSame('cached-disk-token', $adapter->getClient()->getAccessToken());
+        Http::assertNothingSent();
+    }
+
+    public function testUploadClientReportsMissingCredentialsBeforeRequestingATemporaryLink(): void
+    {
+        $provider = new AutoRefreshTokenProvider(new DropboxCredentials('', ''), $this->cache);
+        $service = new DropboxUploadService($provider);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Dropbox: No refresh token configured.');
+        $service->getTemporaryLink('video.mp4');
     }
 
     public function testReturnsCachedTokenWithoutHttpCall(): void
