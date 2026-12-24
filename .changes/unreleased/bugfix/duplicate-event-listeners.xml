@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Notifications and imports**: The mail about paused video reception is sent once instead of twice, and an uploaded WebDAV archive is processed once.</change>
+</feature>
