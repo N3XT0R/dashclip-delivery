@@ -1,4 +1,4 @@
-import{a as l}from"./bootstrap-dZ21-gdR.js";class c{constructor(e={}){this.options={overlayBackground:e.overlayBackground??"rgba(0,0,0,0.5)",panelBackground:e.panelBackground??"#111827",panelTextColor:e.panelTextColor??"#f9fafb",panelShadow:e.panelShadow??"0 10px 30px rgba(0,0,0,0.4)"},this.modal=document.createElement("div"),this.modal.id="downloadModal",this.modal.setAttribute("role","region"),this.modal.setAttribute("aria-label","Downloadfortschritt"),this.modal.style.cssText=`
+import{a as l}from"./bootstrap-CKvVEpUD.js";class c{constructor(e={}){this.options={overlayBackground:e.overlayBackground??"rgba(0,0,0,0.5)",panelBackground:e.panelBackground??"#111827",panelTextColor:e.panelTextColor??"#f9fafb",panelShadow:e.panelShadow??"0 10px 30px rgba(0,0,0,0.4)"},this.modal=document.createElement("div"),this.modal.id="downloadModal",this.modal.setAttribute("role","region"),this.modal.setAttribute("aria-label","Downloadfortschritt"),this.modal.style.cssText=`
             display:none;
             position:fixed;
             inset:0;

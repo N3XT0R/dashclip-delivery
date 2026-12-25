@@ -51,6 +51,16 @@ final class CreateVideoTest extends DatabaseTestCase
             ->assertStatus(200);
     }
 
+    public function testUploadFormOffersTheTimelineNextToTheTimeFields(): void
+    {
+        Livewire::test(CreateVideo::class)
+            ->assertSeeHtml('window.dashclipClipRange(')
+            ->assertSee(__('filament.video_upload.form.timeline.label'))
+            ->assertSee(__('filament.video_upload.form.timeline.start'))
+            ->assertSee(__('filament.video_upload.form.timeline.end'))
+            ->assertSee(__('filament.video_upload.form.fields.start_sec'));
+    }
+
     public function testPreferredChannelSelectOffersChannelsThatAcceptVideos(): void
     {
         $active = Channel::factory()->create(['name' => 'Active Channel']);

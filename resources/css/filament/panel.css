@@ -60,3 +60,30 @@
     .fi-topbar-end { flex: 1; }
     .fi-topbar-end .fi-global-search-ctn { margin-inline-end: auto; }
 }
+
+/* Clip range on the upload form: two range inputs share one track, only their handles take input. */
+.dashclip-range::-webkit-slider-thumb {
+    pointer-events: auto;
+    appearance: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+    background: var(--primary-600);
+    border: 2px solid white;
+    cursor: grab;
+}
+
+.dashclip-range::-moz-range-thumb {
+    pointer-events: auto;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+    background: var(--primary-600);
+    border: 2px solid white;
+    cursor: grab;
+}
+
+.dashclip-range:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--primary-400);
+    outline-offset: 2px;
+}
