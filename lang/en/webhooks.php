@@ -6,7 +6,7 @@ return [
     'navigation_label' => 'Webhooks',
     'model_label' => 'Webhook',
     'plural_model_label' => 'Webhooks',
-    'subheading' => 'Your own systems are notified as soon as something happens to your team\'s videos. Every notification is signed with the endpoint\'s secret and failed deliveries are retried a few times.',
+    'subheading' => 'Your own systems are notified as soon as something happens to your videos. Every notification is signed with the endpoint\'s secret and failed deliveries are retried a few times.',
     'empty_state' => 'Add an HTTPS address to receive notifications about uploads, processing and downloads of your videos.',
     'no_deliveries' => 'Nothing sent yet',
     'fields' => [
@@ -52,12 +52,21 @@ return [
         'verify_step_compare' => 'Compare both signatures in constant time and reject old timestamps, for example older than five minutes.',
         'verify_step_dedupe' => 'Retries carry the same event id. Process each id only once, it is sent in the header',
     ],
+    'test' => [
+        'heading' => 'Send test event',
+        'description' => 'Sends a notification to this endpoint right away, even when it is inactive or did not subscribe to the event. Use it to try your system with every event while connecting it.',
+        'event' => 'Simulate event',
+        'submit' => 'Send now',
+        'payload_heading' => 'Sent content',
+        'payload_hint' => 'Example data in the real shape. The field "test": true marks test notifications, the id and time are new with every send. The attempt is listed under "Deliveries" and is not retried.',
+        'succeeded' => 'Delivered, your endpoint answered with HTTP :status',
+        'failed' => 'Delivery failed',
+    ],
     'validation' => [
         'url' => 'Enter an absolute HTTPS address without user name, password or spaces.',
         'custom_secret' => 'The secret must not contain spaces.',
     ],
     'notifications' => [
-        'test_queued' => 'Test event queued',
         'secret_rotated' => 'New secret created',
     ],
 ];

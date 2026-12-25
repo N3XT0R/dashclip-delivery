@@ -8,7 +8,7 @@ use App\Enum\Webhook\WebhookDeliveryStatusEnum;
 use App\Enum\Webhook\WebhookEventEnum;
 use App\Filament\Standard\Resources\WebhookResource\Pages\ListWebhooks;
 use App\Models\Webhook;
-use App\Services\Webhook\WebhookPublisher;
+use App\Services\Webhook\WebhookTestService;
 use App\Services\Webhook\WebhookUrlGuard;
 use BackedEnum;
 use Closure;
@@ -17,10 +17,13 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -210,15 +213,52 @@ class WebhookResource extends Resource
             ]));
     }
 
+    /**
+     * Sends a simulated event right away and reports the outcome, for connecting a receiving system.
+     * @return Action
+     */
     public static function sendTestAction(): Action
     {
         return Action::make('send_test')
             ->label(__('webhooks.actions.send_test'))
             ->icon(Heroicon::OutlinedPaperAirplane)
             ->authorize(static fn (Webhook $record): bool => static::canEdit($record))
-            ->action(static function (Webhook $record): void {
-                app(WebhookPublisher::class)->sendTest($record);
-                Notification::make()->title(__('webhooks.notifications.test_queued'))->success()->send();
+            ->modalHeading(__('webhooks.test.heading'))
+            ->modalDescription(__('webhooks.test.description'))
+            ->modalSubmitActionLabel(__('webhooks.test.submit'))
+            ->schema([
+                Select::make('event')
+                    ->label(__('webhooks.test.event'))
+                    ->options(WebhookEventEnum::testOptions())
+                    ->default(WebhookEventEnum::TEST->value)
+                    ->selectablePlaceholder(false)
+                    ->required()
+                    ->live(),
+                View::make('filament.standard.webhooks.test-payload')
+                    ->viewData(static fn (Get $get): array => [
+                        'payload' => app(WebhookTestService::class)->samplePayload(
+                            WebhookEventEnum::tryFrom((string) $get('event')) ?? WebhookEventEnum::TEST
+                        ),
+                    ]),
+            ])
+            ->action(static function (Webhook $record, array $data): void {
+                $delivery = app(WebhookTestService::class)->send($record, WebhookEventEnum::from($data['event']));
+
+                if ($delivery->status === WebhookDeliveryStatusEnum::SUCCEEDED) {
+                    Notification::make()
+                        ->title(__('webhooks.test.succeeded', ['status' => $delivery->response_status]))
+                        ->success()
+                        ->send();
+
+                    return;
+                }
+
+                Notification::make()
+                    ->title(__('webhooks.test.failed'))
+                    ->body($delivery->last_error)
+                    ->danger()
+                    ->persistent()
+                    ->send();
             });
     }
 

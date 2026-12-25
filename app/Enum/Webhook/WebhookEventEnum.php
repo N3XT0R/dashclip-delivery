@@ -21,6 +21,16 @@ enum WebhookEventEnum: string
     }
 
     /**
+     * Events a test can simulate: the test event first, then every real one.
+     *
+     * @return array<string, string> event value => label
+     */
+    public static function testOptions(): array
+    {
+        return [self::TEST->value => self::TEST->label(), ...self::subscribableOptions()];
+    }
+
+    /**
      * Events an endpoint can subscribe to; the test event is only sent on request.
      *
      * @return array<string, string> event value => label
