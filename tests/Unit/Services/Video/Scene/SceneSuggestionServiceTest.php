@@ -57,12 +57,14 @@ final class SceneSuggestionServiceTest extends TestCase
 
     public function testAnalysesTheFileWithFfmpegAndReturnsSuggestions(): void
     {
+        config(['laravel-ffmpeg.ffmpeg.binaries' => '/opt/ffmpeg/bin/ffmpeg']);
         Process::fake(['*' => Process::result(errorOutput: self::LOG)]);
 
         $suggestions = (new SceneSuggestionService())->suggest('/uploads/clip.mp4', 65);
 
         $this->assertSame([5, 55], array_map(static fn (SceneSuggestionDto $suggestion): int => $suggestion->start, $suggestions));
-        Process::assertRan(static fn (PendingProcess $process): bool => in_array('/uploads/clip.mp4', $process->command, true)
+        Process::assertRan(static fn (PendingProcess $process): bool => $process->command[0] === '/opt/ffmpeg/bin/ffmpeg'
+            && in_array('/uploads/clip.mp4', $process->command, true)
             && in_array('fps=5,scale=320:-2,select=gt(scene\,0.3),metadata=print:key=lavfi.scene_score', $process->command, true)
             && $process->timeout === SceneSuggestionService::TIMEOUT_SECONDS);
     }

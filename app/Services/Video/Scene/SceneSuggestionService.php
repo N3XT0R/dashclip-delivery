@@ -35,7 +35,7 @@ class SceneSuggestionService
     public function suggest(string $absolutePath, int $durationSeconds): array
     {
         $result = Process::timeout(self::TIMEOUT_SECONDS)->run([
-            (string) config('services.ffmpeg.bin', 'ffmpeg'),
+            (string) config('laravel-ffmpeg.ffmpeg.binaries', 'ffmpeg'),
             '-hide_banner',
             '-nostats',
             '-nostdin',

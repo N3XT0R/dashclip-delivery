@@ -17,7 +17,7 @@ final class SceneSuggestionWithFfmpegTest extends TestCase
     {
         $path = sys_get_temp_dir().'/scene-'.uniqid().'.mp4';
         Process::run([
-            config('services.ffmpeg.bin'), '-v', 'error',
+            config('laravel-ffmpeg.ffmpeg.binaries'), '-v', 'error',
             '-f', 'lavfi', '-i', 'color=c=black:size=160x90:rate=10:duration=20',
             '-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=10:duration=20',
             '-filter_complex', '[0:v][1:v]concat=n=2:v=1[v]', '-map', '[v]', '-pix_fmt', 'yuv420p', $path,
