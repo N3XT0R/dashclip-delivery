@@ -17,6 +17,10 @@ return [
         'completed' => 'Prüfsumme berechnet',
         'failed' => 'Berechnung der Prüfsumme fehlgeschlagen',
     ],
+    'detect_similar_videos' => [
+        'completed' => 'Mit früheren Videos verglichen',
+        'failed' => 'Vergleich mit früheren Videos fehlgeschlagen',
+    ],
     'generate_preview_for_clips' => [
         'completed' => 'Vorschau erstellt',
         'failed' => 'Vorschau konnte nicht erstellt werden',

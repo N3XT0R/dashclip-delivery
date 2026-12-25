@@ -38,6 +38,7 @@ return [
         'hints' => [
             'validate_input_file' => 'Check the source file format and readability.',
             'lookup_and_update_video_hash' => 'Check source file access for checksum calculation.',
+            'detect_similar_videos' => 'Check that the video file can be read; this check never blocks processing.',
             'generate_preview_for_clips' => 'Check the clip range and preview generation.',
             'upload_video_to_dropbox' => 'Check the storage connection and available space.',
         ],
@@ -64,6 +65,7 @@ return [
     'steps' => [
         'validate_input_file' => 'Checking file integrity',
         'lookup_and_update_video_hash' => 'Calculate and update video hash',
+        'detect_similar_videos' => 'Look for similar videos',
         'generate_preview_for_clips' => 'Generate preview for clips',
         'upload_video_to_dropbox' => 'Upload video to storage',
     ],
