@@ -7,6 +7,7 @@ use App\Enum\PanelEnum;
 use App\Filament\Auth\PasskeyProvider;
 use App\Filament\Standard\Pages\Auth\EditProfile;
 use App\Filament\Standard\Pages\Auth\EditTenantProfile;
+use App\Filament\Standard\Pages\Auth\RegisterTeam;
 use App\Filament\Standard\Pages\Auth\Register;
 use App\Filament\Pages\Auth\Login;
 use App\Http\Middleware\SetGuestLocale;
@@ -100,7 +101,9 @@ class PanelUserPanelProvider extends PanelProvider
                 slugAttribute: 'slug',
                 ownershipRelationship: 'teams',
             )
-            ->tenantMenu(false)
+            // members of a family team switch between it and their personal team here
+            ->tenantMenu()
+            ->tenantRegistration(RegisterTeam::class)
             ->tenantProfile(EditTenantProfile::class)
             ->profile(EditProfile::class, isSimple: false)
             ->login(Login::class)
