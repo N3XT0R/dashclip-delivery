@@ -17,6 +17,10 @@ return [
         'completed' => 'Checksum calculated',
         'failed' => 'Checksum calculation failed',
     ],
+    'detect_similar_videos' => [
+        'completed' => 'Compared with earlier videos',
+        'failed' => 'Comparison with earlier videos failed',
+    ],
     'generate_preview_for_clips' => [
         'completed' => 'Preview created',
         'failed' => 'Preview creation failed',

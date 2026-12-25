@@ -38,6 +38,7 @@ return [
         'hints' => [
             'validate_input_file' => 'Lesbarkeit und Format der Quelldatei prüfen.',
             'lookup_and_update_video_hash' => 'Zugriff auf die Quelldatei zur Prüfsummenberechnung prüfen.',
+            'detect_similar_videos' => 'Lesbarkeit der Videodatei prüfen; diese Prüfung hält die Verarbeitung nie auf.',
             'generate_preview_for_clips' => 'Clipausschnitt und Vorschauerzeugung prüfen.',
             'upload_video_to_dropbox' => 'Speicherverbindung und freien Platz prüfen.',
         ],
@@ -64,6 +65,7 @@ return [
     'steps' => [
         'validate_input_file' => 'Überprüfung der Dateiintegrität',
         'lookup_and_update_video_hash' => 'Video-Hash berechnen und aktualisieren',
+        'detect_similar_videos' => 'Nach ähnlichen Videos suchen',
         'generate_preview_for_clips' => 'Vorschau für Clips erzeugen',
         'upload_video_to_dropbox' => 'Video zum Storage hochladen',
     ],
