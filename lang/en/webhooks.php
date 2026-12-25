@@ -15,6 +15,8 @@ return [
         'events' => 'Events',
         'is_active' => 'Active',
         'last_delivery' => 'Last delivery',
+        'custom_secret' => 'Own secret (optional)',
+        'custom_secret_helper' => 'For receiving systems that expect an HMAC secret of their own choice. At least 32 characters without spaces. Leave empty to have a secure secret generated.',
     ],
     'events' => [
         'video_upload_completed' => 'Upload completed',
@@ -39,7 +41,7 @@ return [
         'secret' => 'Show secret',
         'send_test' => 'Send test event',
         'rotate_secret' => 'New secret',
-        'rotate_secret_description' => 'The current secret stops working immediately. Update your receiving system with the new one.',
+        'rotate_secret_description' => 'The current secret stops working immediately. Enter your own or leave the field empty to have one generated. Update your receiving system with the new one.',
         'close' => 'Close',
     ],
     'secret' => [
@@ -52,6 +54,7 @@ return [
     ],
     'validation' => [
         'url' => 'Enter an absolute HTTPS address without user name, password or spaces.',
+        'custom_secret' => 'The secret must not contain spaces.',
     ],
     'notifications' => [
         'test_queued' => 'Test event queued',

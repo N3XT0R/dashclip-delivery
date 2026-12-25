@@ -24,9 +24,8 @@ class ListWebhooks extends ListRecords
             CreateAction::make()
                 ->modal()
                 ->mutateDataUsing(static fn (array $data): array => [
-                    ...$data,
+                    ...WebhookResource::withSecret($data),
                     'team_id' => Filament::getTenant()?->getKey(),
-                    'secret' => WebhookResource::newSecret(),
                 ]),
         ];
     }

@@ -109,6 +109,47 @@ final class ListWebhooksTest extends DatabaseTestCase
         $this->assertStringStartsWith('whsec_', $webhook->secret);
     }
 
+    public function testOwnerCreatesAnEndpointWithAnOwnSecret(): void
+    {
+        $ownSecret = str_repeat('k', WebhookResource::MIN_SECRET_LENGTH);
+
+        Livewire::test(ListWebhooks::class)
+            ->callAction('create', [
+                'url' => 'https://hooks.example.com/in',
+                'events' => [WebhookEventEnum::DOWNLOADED->value],
+                'custom_secret' => $ownSecret,
+            ])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame($ownSecret, Webhook::query()->sole()->secret);
+    }
+
+    public function testOwnSecretMustBeLongEnoughAndWithoutSpaces(): void
+    {
+        $data = ['url' => 'https://hooks.example.com/in', 'events' => [WebhookEventEnum::DOWNLOADED->value]];
+
+        Livewire::test(ListWebhooks::class)
+            ->callAction('create', [...$data, 'custom_secret' => 'too-short'])
+            ->assertHasActionErrors(['custom_secret' => 'min']);
+        Livewire::test(ListWebhooks::class)
+            ->callAction('create', [...$data, 'custom_secret' => str_repeat('k', 20).' '.str_repeat('k', 20)])
+            ->assertHasActionErrors(['custom_secret' => 'regex']);
+
+        $this->assertSame(0, Webhook::query()->count());
+    }
+
+    public function testNewSecretCanBeAnOwnOne(): void
+    {
+        $webhook = Webhook::factory()->for($this->team)->create(['secret' => 'whsec_old']);
+        $ownSecret = str_repeat('n', 40);
+
+        Livewire::test(ListWebhooks::class)
+            ->callTableAction('rotate_secret', $webhook, ['custom_secret' => $ownSecret])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame($ownSecret, $webhook->refresh()->secret);
+    }
+
     public function testTestEventIsQueuedForTheEndpoint(): void
     {
         $webhook = Webhook::factory()->for($this->team)->create();
