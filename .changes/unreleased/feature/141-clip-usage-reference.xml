@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**Clip usage**: Channel operators can record an optional reference and HTTPS video link for downloaded offers, for example the episode a clip appears in. Administrators see the same evidence in the offer details.</change>
+</feature>
