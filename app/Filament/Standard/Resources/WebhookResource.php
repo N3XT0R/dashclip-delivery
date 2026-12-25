@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Standard\Resources;
+
+use App\Enum\Webhook\WebhookDeliveryStatusEnum;
+use App\Enum\Webhook\WebhookEventEnum;
+use App\Filament\Standard\Resources\WebhookResource\Pages\ListWebhooks;
+use App\Models\Webhook;
+use App\Services\Webhook\WebhookPublisher;
+use App\Services\Webhook\WebhookUrlGuard;
+use BackedEnum;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Facades\Filament;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+/**
+ * Endpoints of the current team that receive signed notifications about the team's videos.
+ */
+class WebhookResource extends Resource
+{
+    protected static ?string $model = Webhook::class;
+
+    protected static ?string $tenantRelationshipName = 'webhooks';
+
+    protected static ?string $tenantOwnershipRelationshipName = 'team';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBolt;
+
+    public static function getNavigationLabel(): string
+    {
+        return __('webhooks.navigation_label');
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('webhooks.model_label');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('webhooks.plural_model_label');
+    }
+
+    public static function getNavigationGroup(): string
+    {
+        return __('nav.settings');
+    }
+
+    public static function canViewAny(): bool
+    {
+        return auth()->user()?->can('manageWebhooks', Filament::getTenant()) ?? false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return static::canViewAny();
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return auth()->user()?->can('manageWebhooks', $record->team) ?? false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return static::canEdit($record);
+    }
+
+    /** A new random secret for signing; shown to the owner, stored encrypted. */
+    public static function newSecret(): string
+    {
+        return 'whsec_'.Str::random(40);
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                TextInput::make('url')
+                    ->label(__('webhooks.fields.url'))
+                    ->helperText(__('webhooks.fields.url_helper'))
+                    ->required()
+                    ->maxLength(2048)
+                    ->rule(static fn (): Closure => static function (string $attribute, mixed $value, Closure $fail): void {
+                        if (!app(WebhookUrlGuard::class)->hasAllowedShape((string) $value)) {
+                            $fail(__('webhooks.validation.url'));
+                        }
+                    })
+                    ->columnSpanFull(),
+                CheckboxList::make('events')
+                    ->label(__('webhooks.fields.events'))
+                    ->options(WebhookEventEnum::subscribableOptions())
+                    ->required()
+                    ->columnSpanFull(),
+                Toggle::make('is_active')
+                    ->label(__('webhooks.fields.is_active'))
+                    ->default(true),
+            ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(static fn (Builder $query): Builder => $query->with('latestDelivery'))
+            ->columns([
+                TextColumn::make('url')
+                    ->label(__('webhooks.fields.url'))
+                    ->limit(60),
+                TextColumn::make('events')
+                    ->label(__('webhooks.fields.events'))
+                    ->badge()
+                    ->formatStateUsing(static fn (string $state): string => WebhookEventEnum::tryFrom($state)?->label() ?? $state),
+                IconColumn::make('is_active')
+                    ->label(__('webhooks.fields.is_active'))
+                    ->boolean(),
+                TextColumn::make('latestDelivery.status')
+                    ->label(__('webhooks.fields.last_delivery'))
+                    ->badge()
+                    ->formatStateUsing(static fn (WebhookDeliveryStatusEnum $state): string => $state->label())
+                    ->color(static fn (WebhookDeliveryStatusEnum $state): string => $state->color())
+                    ->placeholder(__('webhooks.no_deliveries')),
+            ])
+            ->recordActions([
+                static::deliveriesAction(),
+                static::secretAction(),
+                static::sendTestAction(),
+                static::rotateSecretAction(),
+                EditAction::make()->modal(),
+                DeleteAction::make()->modal(),
+            ])
+            ->emptyStateDescription(__('webhooks.empty_state'));
+    }
+
+    public static function deliveriesAction(): Action
+    {
+        return Action::make('deliveries')
+            ->label(__('webhooks.actions.deliveries'))
+            ->icon(Heroicon::OutlinedQueueList)
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('webhooks.actions.close'))
+            ->modalContent(static fn (Webhook $record) => view('filament.standard.webhooks.deliveries', [
+                'deliveries' => $record->deliveries()->latest('id')->limit(20)->get(),
+            ]));
+    }
+
+    public static function secretAction(): Action
+    {
+        return Action::make('secret')
+            ->label(__('webhooks.actions.secret'))
+            ->icon(Heroicon::OutlinedKey)
+            ->authorize(static fn (Webhook $record): bool => static::canEdit($record))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel(__('webhooks.actions.close'))
+            ->modalContent(static fn (Webhook $record) => view('filament.standard.webhooks.secret', [
+                'secret' => $record->secret,
+            ]));
+    }
+
+    public static function sendTestAction(): Action
+    {
+        return Action::make('send_test')
+            ->label(__('webhooks.actions.send_test'))
+            ->icon(Heroicon::OutlinedPaperAirplane)
+            ->authorize(static fn (Webhook $record): bool => static::canEdit($record))
+            ->action(static function (Webhook $record): void {
+                app(WebhookPublisher::class)->sendTest($record);
+                Notification::make()->title(__('webhooks.notifications.test_queued'))->success()->send();
+            });
+    }
+
+    public static function rotateSecretAction(): Action
+    {
+        return Action::make('rotate_secret')
+            ->label(__('webhooks.actions.rotate_secret'))
+            ->icon(Heroicon::OutlinedArrowPath)
+            ->color('warning')
+            ->requiresConfirmation()
+            ->modalDescription(__('webhooks.actions.rotate_secret_description'))
+            ->authorize(static fn (Webhook $record): bool => static::canEdit($record))
+            ->action(static function (Webhook $record): void {
+                $record->forceFill(['secret' => static::newSecret()])->save();
+                Notification::make()->title(__('webhooks.notifications.secret_rotated'))->success()->send();
+            });
+    }
+
+    /** Only the current team's endpoints, also where tenancy scoping has not been booted. */
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('team_id', Filament::getTenant()?->getKey());
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListWebhooks::route('/'),
+        ];
+    }
+}

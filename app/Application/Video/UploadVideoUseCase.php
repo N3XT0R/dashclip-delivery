@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Video;
 
+use App\Services\Team\SubmitterNameService;
 use App\Enum\ProcessingStatusEnum;
 use App\Events\Video\VideoQueuedForIngest;
 use App\Models\User;
@@ -22,6 +23,7 @@ readonly class UploadVideoUseCase
         private TeamRepository $teamRepository,
         private ClipRepository $clipRepository,
         private VideoRepository $videoRepository,
+        private SubmitterNameService $submitterNames,
     ) {
     }
 
@@ -34,7 +36,8 @@ readonly class UploadVideoUseCase
         $path = $file->store('', 'videos');
 
         try {
-            $video = DB::transaction(function () use ($path, $file, $startSec, $endSec, $user): Video {
+            $team = $this->teamRepository->getDefaultTeamForUser($user);
+            $video = DB::transaction(function () use ($path, $file, $startSec, $endSec, $user, $team): Video {
                 $video = $this->videoRepository->create([
                     'original_name' => $file->getClientOriginalName(),
                     'ext' => strtoupper($file->getClientOriginalExtension()),
@@ -42,13 +45,13 @@ readonly class UploadVideoUseCase
                     'path' => $path,
                     'disk' => 'videos',
                     'processing_status' => ProcessingStatusEnum::Pending,
-                    'team_id' => $this->teamRepository->getDefaultTeamForUser($user)?->getKey(),
+                    'team_id' => $team?->getKey(),
                 ]);
 
                 $this->clipRepository->create([
                     'video_id' => $video->getKey(),
                     'user_id' => $user->getKey(),
-                    'submitted_by' => $user->display_name,
+                    'submitted_by' => $this->submitterNames->forUpload($user, $team),
                     'start_sec' => $startSec,
                     'end_sec' => $endSec,
                 ]);

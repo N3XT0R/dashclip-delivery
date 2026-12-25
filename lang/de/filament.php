@@ -171,6 +171,13 @@ return [
                 'preferred_channel' => 'Wunschkanal',
                 'preferred_channel_helper_text' => 'Optional: Wähle den Kanal, dem wir dein Video zuerst anbieten sollen. Klappt das nicht, weil der Kanal gerade keine Videos annimmt oder sein Wochenlimit erreicht hat, läuft die normale Verteilung.',
             ],
+            'timeline' => [
+                'label' => 'Ausschnitt für die Vorschau',
+                'start' => 'Startpunkt',
+                'end' => 'Endpunkt',
+                'selection' => 'Gewählt:',
+                'hint' => 'Griffe ziehen oder mit den Pfeiltasten sekundengenau verschieben. Die Felder für Start- und Endzeit bleiben weiter bearbeitbar und übernehmen jede Änderung.',
+            ],
             'messages' => [
                 'success' => [
                     'process_started' => 'Die Verarbeitung kann je nach Video-Größe einige Minuten dauern. Du erhältst eine Benachrichtigung, sobald der Upload abgeschlossen ist.',

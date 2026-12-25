@@ -18,17 +18,38 @@ class Team extends Model
 
     protected $fillable = [
         'name',
+        'display_name',
+        'use_shared_name',
         'slug',
         'owner_id',
     ];
 
     protected $casts = [
         'owner_id' => 'int',
+        'use_shared_name' => 'bool',
     ];
 
     protected function scopeIsOwnTeam(Builder $query, User $user): Builder
     {
         return $query->where('owner_id', $user->getKey());
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(TeamInvitation::class);
+    }
+
+    /**
+     * The name channels see for uploads of this team's members, or null when every member keeps
+     * their own name.
+     *
+     * @return string|null
+     */
+    public function sharedSubmitterName(): ?string
+    {
+        $name = trim((string) $this->display_name);
+
+        return $this->use_shared_name !== false && $name !== '' ? $name : null;
     }
 
     public function users(): BelongsToMany
@@ -60,6 +81,11 @@ class Team extends Model
      * The channel assignments of this team, including channels that are currently paused.
      * @return HasMany<ChannelTeamPivot>
      */
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(Webhook::class);
+    }
+
     public function channelAssignments(): HasMany
     {
         return $this->hasMany(ChannelTeamPivot::class);

@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'fields' => [
+        'name' => 'Team name',
+        'display_name' => 'Shared submitter name',
+        'display_name_helper' => 'Optional, for example "The Miller family". Channels see this name for videos uploaded by any member of the team.',
+        'use_shared_name' => 'Use the shared name for all members',
+        'use_shared_name_helper' => 'When switched off, channels see each member\'s own submitter name.',
+    ],
+    'register' => [
+        'label' => 'Create team',
+    ],
+    'members' => [
+        'navigation_label' => 'Team members',
+        'title' => 'Team members',
+        'invitations_heading' => 'Open invitations',
+        'no_invitations' => 'No open invitations.',
+        'invitation_expires' => 'valid until :date',
+        'columns' => [
+            'name' => 'Name',
+            'email' => 'E-mail',
+            'role' => 'Role',
+        ],
+        'roles' => [
+            'owner' => 'Owner',
+            'member' => 'Member',
+        ],
+    ],
+    'actions' => [
+        'invite' => 'Invite member',
+        'leave' => 'Leave team',
+        'remove' => 'Remove',
+        'revoke' => 'Revoke',
+        'delete' => 'Delete team',
+        'delete_description' => 'Only teams without videos can be deleted. Your personal team stays.',
+    ],
+    'notifications' => [
+        'invited' => 'Invitation sent to :email',
+        'joined' => 'You joined the team :team',
+        'left' => 'You left the team :team',
+        'removed' => ':name was removed from the team',
+        'deleted' => 'Team deleted',
+    ],
+    'errors' => [
+        'owner_only' => 'Only the team owner can do this.',
+        'owner_stays' => 'The owner cannot leave or be removed from the team.',
+        'already_member' => 'This address already belongs to a team member.',
+        'invitation_invalid' => 'This invitation is no longer valid. Ask the team owner for a new one.',
+        'invitation_other_account' => 'This invitation was sent to another e-mail address. Sign in with that address to accept it.',
+        'personal_team' => 'Your personal team cannot be deleted.',
+        'has_videos' => 'The team still has videos and cannot be deleted.',
+    ],
+    'mail' => [
+        'subject' => 'Invitation to the team :team',
+        'heading' => 'Join :team',
+        'intro_by' => ':name invites you to the team :team.',
+        'intro' => 'You are invited to the team :team.',
+        'explanation' => 'Team members share their videos and upload under the team\'s name, each with their own sign-in. If you have no account yet, register with this e-mail address first.',
+        'button' => 'Accept invitation',
+        'expires' => 'The invitation is valid until :date.',
+        'signature' => 'Best regards, your :app team',
+    ],
+];
