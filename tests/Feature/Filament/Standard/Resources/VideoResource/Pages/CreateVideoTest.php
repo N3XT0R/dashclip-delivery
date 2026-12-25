@@ -96,6 +96,31 @@ final class CreateVideoTest extends DatabaseTestCase
         self::assertSame('Wish Channel', $clip->getAttribute('preferred_channel'));
     }
 
+    public function testUploadInAFamilyTeamBelongsToItAndCarriesItsSharedName(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $family = app(TeamRepository::class)->createTeamForOwner(User::factory()->create(), 'Familie Müller');
+        $family->forceFill(['display_name' => 'Die Müllers'])->save();
+        $family->users()->attach($this->user);
+        Filament::setTenant($family, true);
+
+        $this->createVideoThroughForm();
+
+        $clip = Clip::query()->latest('id')->firstOrFail();
+        self::assertSame('Die Müllers', $clip->getAttribute('submitted_by'));
+        self::assertSame($family->getKey(), (int) $clip->video->team_id);
+    }
+
+    public function testTeamTheUserNoLongerBelongsToIsNotUsedForUploads(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        Filament::setTenant(Team::factory()->create(), true);
+
+        $this->createVideoThroughForm();
+
+        self::assertSame($this->tenant->getKey(), (int) Clip::query()->latest('id')->firstOrFail()->video->team_id);
+    }
+
     public function testUploadWithoutAPreferredChannelStoresNoPreference(): void
     {
         Event::fake([VideoQueuedForIngest::class]);
@@ -121,6 +146,69 @@ final class CreateVideoTest extends DatabaseTestCase
         );
 
         $this->assertDatabaseMissing(Clip::class, ['preferred_channel_id' => $foreign->getKey()]);
+    }
+
+    public function testNavigationNamesTheUploadPage(): void
+    {
+        app()->setLocale('en');
+
+        $this->assertSame(__('filament.video_upload.navigation_group'), CreateVideo::getNavigationGroup());
+        $this->assertSame(__('filament.video_upload.navigation_label'), CreateVideo::getNavigationLabel());
+    }
+
+    public function testKnownDurationPresetsTheEndOfTheClip(): void
+    {
+        Livewire::test(CreateVideo::class)
+            ->set('data.clip.end_sec', null)
+            ->set('data.clip.duration', 95)
+            ->assertSet('data.clip.end_sec', '01:35');
+    }
+
+    public function testHydratedEndFallsBackToTheDuration(): void
+    {
+        $component = Livewire::test(CreateVideo::class);
+        $component->instance()->form->fill(['clip' => ['duration' => 75]]);
+
+        $this->assertSame('01:15', $component->instance()->data['clip']['end_sec']);
+    }
+
+    public function testClipEndMustComeAfterItsStart(): void
+    {
+        $file = UploadedFile::fake()->create('clip.mp4', 64, 'video/mp4');
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.file.' . str()->uuid()->toString(), $file)
+            ->fillForm([
+                'clip.duration' => 60,
+                'clip.start_sec' => '00:40',
+                'clip.end_sec' => '00:35',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['clip.start_sec', 'clip.end_sec']);
+    }
+
+    public function testClipEndMustLieInsideTheVideo(): void
+    {
+        $file = UploadedFile::fake()->create('clip.mp4', 64, 'video/mp4');
+
+        Livewire::test(CreateVideo::class)
+            ->set('data.file.' . str()->uuid()->toString(), $file)
+            ->fillForm([
+                'clip.duration' => 30,
+                'clip.start_sec' => '00:10',
+                'clip.end_sec' => '00:45',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['clip.end_sec'])
+            ->assertHasNoFormErrors(['clip.start_sec']);
+    }
+
+    public function testPlainSecondsAreAcceptedAsClipEnd(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $this->createVideoThroughForm(['clip.end_sec' => '20']);
+
+        $this->assertDatabaseHas(Clip::class, ['start_sec' => 0, 'end_sec' => 20]);
     }
 
     /**
