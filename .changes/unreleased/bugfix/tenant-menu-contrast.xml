@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="fixed">**Team switcher**: The team name in the menu above the navigation is readable again and matches the look of the navigation.</change>
+</feature>
