@@ -25,6 +25,11 @@ class Team extends Model
         'is_personal',
     ];
 
+    /** A team is a shared one unless it is created together with the account. */
+    protected $attributes = [
+        'is_personal' => false,
+    ];
+
     protected $casts = [
         'owner_id' => 'int',
         'use_shared_name' => 'bool',

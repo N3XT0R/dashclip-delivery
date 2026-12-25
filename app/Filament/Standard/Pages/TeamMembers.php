@@ -18,6 +18,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
+use Filament\Schemas\Components\EmptyState;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
@@ -58,9 +59,20 @@ class TeamMembers extends Page implements HasTable
     public function content(Schema $schema): Schema
     {
         return $schema->components([
-            EmbeddedTable::make(),
+            // the personal team is never shared: inviting others starts with a team of its own
+            EmptyState::make(__('teams.members.personal_heading'))
+                ->description(__('teams.members.personal_description'))
+                ->icon(Heroicon::OutlinedUserGroup)
+                ->footer([
+                    Action::make('create_team')
+                        ->label(__('teams.register.label'))
+                        ->url(fn (): ?string => Filament::getTenantRegistrationUrl()),
+                ])
+                ->visible(fn (): bool => $this->team()->is_personal),
+            EmbeddedTable::make()
+                ->visible(fn (): bool => !$this->team()->is_personal),
             Section::make(__('teams.members.invitations_heading'))
-                ->visible(fn (): bool => $this->isOwner())
+                ->visible(fn (): bool => $this->isOwner() && !$this->team()->is_personal)
                 ->schema([
                     View::make('filament.standard.teams.invitations')
                         ->viewData(fn (): array => [
@@ -128,7 +140,7 @@ class TeamMembers extends Page implements HasTable
                     fn (TeamMembershipService $memberships) => $memberships->leave($this->team(), auth()->user()),
                     __('teams.notifications.left', ['team' => $this->team()->name]),
                 )) {
-                    $this->redirect(Filament::getUrl(app(TeamRepository::class)->getDefaultTeamForUser(auth()->user())));
+                    $this->redirect(Filament::getUrl(app(TeamRepository::class)->getWorkingTeamForUser(auth()->user())));
                 }
             });
     }

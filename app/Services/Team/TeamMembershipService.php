@@ -37,12 +37,17 @@ readonly class TeamMembershipService
      * @param User $owner who invites; must own the team
      * @param string $email address of the invited person
      * @return TeamInvitation
-     * @throws TeamMembershipNotAllowedException when the inviter does not own the team or the
-     *         address already belongs to a member
+     * @throws TeamMembershipNotAllowedException when the inviter does not own the team, the team
+     *         is the personal one or the address already belongs to a member
      */
     public function invite(Team $team, User $owner, string $email): TeamInvitation
     {
         $this->assertOwner($team, $owner);
+
+        // others are invited into a team created for sharing, the personal team stays private
+        if ($team->is_personal) {
+            throw new TeamMembershipNotAllowedException('teams.errors.personal_team_invite');
+        }
         $email = Str::lower(trim($email));
 
         if ($team->users()->whereRaw('LOWER(users.email) = ?', [$email])->exists()) {

@@ -157,22 +157,25 @@ final class UserTest extends DatabaseTestCase
     }
 
 
-    public function testGetTenantsReturnsAllTeams(): void
+    public function testGetTenantsListsSharedTeamsWithoutThePersonalOne(): void
     {
-        $user = User::factory()->create();
-        $existingTeamIds = $user->teams()->pluck('teams.id');
+        $user = User::factory()->withOwnTeam()->create();
         $teams = Team::factory()->count(2)->create();
         $user->teams()->attach($teams->pluck('id')->all());
 
-        $panel = Panel::make()->id(PanelEnum::STANDARD->value);
+        $tenants = $user->getTenants(Panel::make()->id(PanelEnum::STANDARD->value));
 
-        $tenants = $user->getTenants($panel);
+        $this->assertEqualsCanonicalizing($teams->pluck('id')->all(), $tenants->pluck('id')->all());
+    }
 
-        $this->assertCount($existingTeamIds->count() + $teams->count(), $tenants);
-        $this->assertEqualsCanonicalizing(
-            $existingTeamIds->merge($teams->pluck('id'))->unique()->all(),
-            $tenants->pluck('id')->all()
-        );
+    public function testGetTenantsListsThePersonalTeamWhileThereIsNoSharedOne(): void
+    {
+        $user = User::factory()->withOwnTeam()->create();
+
+        $tenants = $user->getTenants(Panel::make()->id(PanelEnum::STANDARD->value));
+
+        $this->assertCount(1, $tenants);
+        $this->assertTrue($tenants->first()->is_personal);
     }
 
     public function testTeamRolesMorphToManyReturnsAssignedRoles(): void

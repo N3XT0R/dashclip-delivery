@@ -266,7 +266,7 @@ class CreateVideo extends CreateRecord
         // uploads belong to the team the member is working in, so a family team shares them
         return $tenant instanceof Team && $teams->canAccessTeam($user, $tenant)
             ? $tenant
-            : $teams->getDefaultTeamForUser($user);
+            : $teams->getWorkingTeamForUser($user);
     }
 
     protected function getClipSelectorComponent(): View

@@ -72,6 +72,14 @@ final class TeamMembershipServiceTest extends DatabaseTestCase
         Mail::assertNothingQueued();
     }
 
+    public function testNobodyIsInvitedIntoThePersonalTeam(): void
+    {
+        $personal = $this->app->make(TeamRepository::class)->getDefaultTeamForUser($this->owner);
+
+        $this->assertRefused('teams.errors.personal_team_invite', fn () => $this->memberships->invite($personal, $this->owner, 'mama@example.com'));
+        Mail::assertNothingQueued();
+    }
+
     public function testInvitedPersonJoinsWithTheInvitedAddress(): void
     {
         $mama = User::factory()->create(['email' => 'Mama@Example.com']);

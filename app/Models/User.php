@@ -120,6 +120,7 @@ class User extends Authenticatable implements
             'last_login_at' => 'datetime',
             'last_activity_at' => 'datetime',
             'last_login_reminder_sent_at' => 'datetime',
+            'current_team_id' => 'integer',
         ];
     }
 
@@ -243,7 +244,7 @@ class User extends Authenticatable implements
 
     public function getTenants(Panel $panel): Collection
     {
-        return $this->teams()->get();
+        return app(TeamRepository::class)->getSwitchableTeamsForUser($this);
     }
 
     public function teamRoles(): MorphToMany|BelongsToMany
@@ -275,7 +276,7 @@ class User extends Authenticatable implements
 
     public function getDefaultTenant(Panel $panel): ?Model
     {
-        return app(TeamRepository::class)->getDefaultTeamForUser($this);
+        return app(TeamRepository::class)->getWorkingTeamForUser($this);
     }
 
     public function channelApplications(): HasMany
