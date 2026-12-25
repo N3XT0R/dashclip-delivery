@@ -17,10 +17,10 @@ return [
         'last_delivery' => 'Last delivery',
     ],
     'events' => [
-        'video.upload_completed' => 'Upload completed',
-        'video.processing_status_changed' => 'Processing status changed',
-        'video.downloaded' => 'Video downloaded by a channel',
-        'webhook.test' => 'Test event',
+        'video_upload_completed' => 'Upload completed',
+        'video_processing_status_changed' => 'Processing status changed',
+        'video_downloaded' => 'Video downloaded by a channel',
+        'webhook_test' => 'Test event',
     ],
     'delivery_status' => [
         'pending' => 'Pending',

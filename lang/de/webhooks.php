@@ -17,10 +17,10 @@ return [
         'last_delivery' => 'Letzte Zustellung',
     ],
     'events' => [
-        'video.upload_completed' => 'Upload abgeschlossen',
-        'video.processing_status_changed' => 'Verarbeitungsstatus geändert',
-        'video.downloaded' => 'Video von einem Kanal heruntergeladen',
-        'webhook.test' => 'Testereignis',
+        'video_upload_completed' => 'Upload abgeschlossen',
+        'video_processing_status_changed' => 'Verarbeitungsstatus geändert',
+        'video_downloaded' => 'Video von einem Kanal heruntergeladen',
+        'webhook_test' => 'Testereignis',
     ],
     'delivery_status' => [
         'pending' => 'Ausstehend',

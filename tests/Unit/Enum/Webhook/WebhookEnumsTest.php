@@ -12,11 +12,14 @@ final class WebhookEnumsTest extends TestCase
 {
     public function testTestEventCannotBeSubscribedTo(): void
     {
+        app()->setLocale('en');
+
         $this->assertSame([
-            'video.upload_completed' => __('webhooks.events.video.upload_completed'),
-            'video.processing_status_changed' => __('webhooks.events.video.processing_status_changed'),
-            'video.downloaded' => __('webhooks.events.video.downloaded'),
+            'video.upload_completed' => 'Upload completed',
+            'video.processing_status_changed' => 'Processing status changed',
+            'video.downloaded' => 'Video downloaded by a channel',
         ], WebhookEventEnum::subscribableOptions());
+        $this->assertSame('Test event', WebhookEventEnum::TEST->label());
     }
 
     public function testDeliveryStatesHaveLabelsAndColors(): void

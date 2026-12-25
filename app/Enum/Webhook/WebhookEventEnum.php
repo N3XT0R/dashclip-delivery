@@ -16,7 +16,8 @@ enum WebhookEventEnum: string
 
     public function label(): string
     {
-        return __('webhooks.events.'.$this->value);
+        // a dot in a translation key opens a nested level, so the keys use underscores
+        return __('webhooks.events.'.str_replace('.', '_', $this->value));
     }
 
     /**
