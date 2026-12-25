@@ -5,7 +5,7 @@ Aktivitätsdiagramm zu `AssignmentDistributor::distribute()`.
 ```mermaid
 flowchart TD
     start([assign:distribute]) --> batch[Batch vom Typ assign starten]
-    batch --> pool[Pool sammeln:<br/>neue, nicht zugewiesene und<br/>abgelaufene Videos]
+    batch --> pool[Pool sammeln:<br/>neue, nicht zugewiesene,<br/>abgelaufene und erneut<br/>eingereichte Videos]
     pool --> empty{Pool leer?}
     empty -- ja --> abort([Batch beenden, nichts zu tun])
     empty -- nein --> split[Pool nach Team oder<br/>Uploader aufteilen]

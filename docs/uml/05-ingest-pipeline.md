@@ -20,6 +20,7 @@ classDiagram
     }
     class ValidateInputFileStep
     class LookupAndUpdateVideoHashStep
+    class DetectSimilarVideosStep
     class GeneratePreviewForVideoClipsStep
     class UploadVideoToDropboxStep
 
@@ -48,9 +49,10 @@ classDiagram
 
     IngestStepInterface <|.. ValidateInputFileStep
     IngestStepInterface <|.. LookupAndUpdateVideoHashStep
+    IngestStepInterface <|.. DetectSimilarVideosStep
     IngestStepInterface <|.. GeneratePreviewForVideoClipsStep
     IngestStepInterface <|.. UploadVideoToDropboxStep
-    IngestPipeline o-- "4" IngestStepInterface
+    IngestPipeline o-- "5" IngestStepInterface
     IngestPipeline --> IngestStateService
     IngestPipeline ..> IngestContext
     ProcessVideoIngestJob --> IngestPipeline
@@ -85,8 +87,13 @@ flowchart TD
 |----------------------------------|--------------------------------------------------------------|
 | `ValidateInputFileStep`          | Prüft, ob die Datei ein gültiges Video ist                   |
 | `LookupAndUpdateVideoHashStep`   | Berechnet den SHA-256-Hash und erkennt Duplikate             |
+| `DetectSimilarVideosStep`        | Bildet einen Fingerabdruck aus Einzelbildern und legt bei ähnlichen früheren Videos einen Prüffall an. Läuft nur für lokal gespeicherte Videos ohne Fingerabdruck; ein Fehler wird geloggt und hält den Ingest nicht auf |
 | `GeneratePreviewForVideoClipsStep` | Erzeugt die Vorschau für jeden Clip mit FFmpeg             |
 | `UploadVideoToDropboxStep`       | Lädt das Video in den Zielspeicher hoch                      |
+
+Ist der Ingest abgeschlossen, meldet `VideoObserver` das Ereignis `video.upload_completed` und jeden
+Wechsel des Verarbeitungsstatus als `video.processing_status_changed` an die Webhooks des Teams, siehe
+[Webhook-Zustellung](07-ablaeufe.md#webhook-zustellung).
 
 Hängen gebliebene oder fehlgeschlagene Läufe stellen die Befehle unter
 `app/Console/Commands/VideoProcessing` alle 15 Minuten neu ein.
