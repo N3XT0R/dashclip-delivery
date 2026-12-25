@@ -29,7 +29,7 @@ class VideoFingerprintService
     public function fingerprint(string $absolutePath): array
     {
         $result = Process::timeout(self::TIMEOUT_SECONDS)->run([
-            (string) config('services.ffmpeg.bin', 'ffmpeg'),
+            (string) config('laravel-ffmpeg.ffmpeg.binaries', 'ffmpeg'),
             '-v', 'error',
             '-nostdin',
             '-i', $absolutePath,

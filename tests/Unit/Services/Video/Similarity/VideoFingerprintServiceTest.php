@@ -26,12 +26,14 @@ final class VideoFingerprintServiceTest extends TestCase
     public function testFramesAreReadWithFfmpegAtOneFramePerSecond(): void
     {
         $frame = str_repeat(implode('', array_map('chr', range(0, 8))), 8);
+        config(['laravel-ffmpeg.ffmpeg.binaries' => '/opt/ffmpeg/bin/ffmpeg']);
         Process::fake(['*' => Process::result(output: $frame.$frame)]);
 
         $hashes = (new VideoFingerprintService())->fingerprint('/videos/clip.mp4');
 
         $this->assertSame(['ffffffffffffffff', 'ffffffffffffffff'], $hashes);
-        Process::assertRan(static fn (PendingProcess $process): bool => in_array('/videos/clip.mp4', $process->command, true)
+        Process::assertRan(static fn (PendingProcess $process): bool => $process->command[0] === '/opt/ffmpeg/bin/ffmpeg'
+            && in_array('/videos/clip.mp4', $process->command, true)
             && in_array('fps=1/1,scale=9:8:flags=area,format=gray', $process->command, true)
             && in_array('180', $process->command, true));
     }
