@@ -59,6 +59,18 @@ final class ListChannelsTest extends DatabaseTestCase
         $this->actingAs($this->user);
     }
 
+    public function testTheListShowsAnActiveScheduleAsPausedWithoutAManualPause(): void
+    {
+        $this->channel->update([
+            'youtube_name' => null,
+            'reception_pause_starts_at' => now()->subHour(),
+            'reception_pause_ends_at' => now()->addHour(),
+        ]);
+
+        Livewire::test(ListChannels::class)
+            ->assertTableColumnStateSet('is_video_reception_paused', true, $this->channel);
+    }
+
     public function testTableShowsOnlyChannelsUserCanAccess(): void
     {
         $blocked = Channel::factory()->create([
@@ -75,7 +87,7 @@ final class ListChannelsTest extends DatabaseTestCase
 
     private function allowChannelAccessAbility(): void
     {
-        $this->app->bind(AccessChannelPageAbility::class, static fn(): AbilityContract => new class () implements AbilityContract {
+        $this->app->bind(AccessChannelPageAbility::class, static fn (): AbilityContract => new class () implements AbilityContract {
             public function check(User $user): bool
             {
                 return true;

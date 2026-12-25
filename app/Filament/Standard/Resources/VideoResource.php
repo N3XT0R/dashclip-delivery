@@ -5,19 +5,25 @@ namespace App\Filament\Standard\Resources;
 use App\Application\Ingest\GetVideoIngestStatusUseCase;
 use App\Application\Video\DeleteVideoUseCase;
 use App\Application\Video\IsDeletableUseCase;
+use App\Application\Video\ResubmitVideoUseCase;
+use App\DTO\Video\VideoResubmissionCheckDto;
 use App\Enum\StatusEnum;
 use App\Exceptions\Video\VideoNotDeletableException;
+use App\Exceptions\Video\VideoNotResubmittableException;
 use App\Filament\Standard\Resources\VideoResource\Pages;
 use App\Filament\Standard\Resources\VideoResource\RelationManagers\AssignmentsRelationManager;
 use App\Models\Video;
 use App\Repository\VideoRepository;
+use App\Services\Video\VideoResubmissionService;
 use Auth;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\ViewField;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
@@ -170,9 +176,6 @@ class VideoResource extends Resource
                     ->translateLabel()
                     ->badge()
                     ->formatStateUsing(function (Video $record) {
-                        if ($record->processing_status === null) {
-                            return __('status.processing_status.unknown');
-                        }
                         return __('status.processing_status.' . $record->processing_status->value);
                     }),
                 TextColumn::make('preferred_channel')
@@ -188,9 +191,7 @@ class VideoResource extends Resource
                         fn (Builder $clipQuery): Builder => $clipQuery->where('bundle_key', 'like', "%{$search}%")
                     ))
                     ->toggleable(isToggledHiddenByDefault: true)
-                    ->getStateUsing(function (Video $record) {
-                        return $record->clips()?->first()?->getAttribute('bundle_key');
-                    })
+                    ->getStateUsing(fn (Video $record) => $record->clips->first()?->getAttribute('bundle_key'))
                     ->limit(60),
                 TextColumn::make('role')
                     ->label(__('filament.video_resource.view.fields.view_type'))
@@ -200,12 +201,12 @@ class VideoResource extends Resource
                         'clips',
                         fn (Builder $clipQuery): Builder => $clipQuery->where('role', 'like', "%{$search}%")
                     ))
-                    ->getStateUsing(fn (?Video $record) => $record->clips()?->first()?->getAttribute('role')),
+                    ->getStateUsing(fn (?Video $record) => $record?->clips->first()?->getAttribute('role')),
                 TextColumn::make('duration')
                     ->label(__('filament.video_resource.view.fields.duration'))
-                    ->state(fn (
-                        Video $record
-                    ) => self::formatDuration($record->clips()?->first()?->getAttribute('duration')))
+                    ->state(fn (Video $record) => self::formatDuration(
+                        $record->clips->first()?->getAttribute('duration')
+                    ))
                     ->tooltip(__('filament.video_resource.view.fields.duration_tooltip'))
                     ->sortable(),
 
@@ -275,6 +276,7 @@ class VideoResource extends Resource
                     ->label(__('filament.video_resource.view.fields.view_details'))
                     ->icon('heroicon-m-eye')
                     ->button(),
+                self::resubmitAction(),
                 DeleteAction::make('delete')
                     ->icon('heroicon-m-trash')
                     ->button()
@@ -298,6 +300,42 @@ class VideoResource extends Resource
             ->emptyStateDescription(__('filament.video_resource.view.messages.table_description'));
     }
 
+    /**
+     * Offers a finished video again. The dialog states the rule that allows or prevents it before
+     * anything is confirmed.
+     */
+    private static function resubmitAction(): Action
+    {
+        $check = static fn (Video $record): VideoResubmissionCheckDto => app(VideoResubmissionService::class)
+            ->check($record, Filament::auth()->user());
+
+        return Action::make('resubmit')
+            ->label(__('video_resubmission.action'))
+            ->icon('heroicon-m-arrow-path')
+            ->button()
+            ->color('gray')
+            ->visible(static fn (Video $record): bool => $record->trashed())
+            ->modalHeading(__('video_resubmission.heading'))
+            ->modalDescription(static fn (Video $record): string => $check($record)->message()
+                . ' ' . __('video_resubmission.rules'))
+            ->modalSubmitActionLabel(__('video_resubmission.confirm'))
+            ->modalSubmitAction(static fn (Action $action, Video $record): Action|false => $check($record)->state->isAllowed()
+                ? $action
+                : false)
+            ->action(static function (Video $record): void {
+                try {
+                    app(ResubmitVideoUseCase::class)->handle($record, Filament::auth()->user());
+                } catch (VideoNotResubmittableException $exception) {
+                    Notification::make()->danger()->title(__('video_resubmission.failed'))
+                        ->body($exception->check->message())->send();
+
+                    return;
+                }
+
+                Notification::make()->success()->title(__('video_resubmission.done'))->send();
+            });
+    }
+
     public static function getRelations(): array
     {
         return [
@@ -319,7 +357,7 @@ class VideoResource extends Resource
         return parent::getEloquentQuery()
             // videos whose distribution is finished are deleted; the submitter still sees them as such
             ->withTrashed()
-            ->with('clipsWithTrashed.preferredChannel')
+            ->with(['clips', 'clipsWithTrashed.preferredChannel'])
             ->whereHas('clipsWithTrashed', function (Builder $query) {
                 $query->where('clips.user_id', Filament::auth()->id());
             })

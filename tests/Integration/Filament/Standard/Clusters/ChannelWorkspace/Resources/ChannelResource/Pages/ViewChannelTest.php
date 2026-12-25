@@ -61,6 +61,20 @@ final class ViewChannelTest extends DatabaseTestCase
         $this->actingAs($this->user);
     }
 
+    public function testChannelDetailsShowThePlannedTimesWithoutAYoutubeHandle(): void
+    {
+        $this->channel->update([
+            'youtube_name' => null,
+            'reception_pause_starts_at' => '2031-07-14 08:00:00',
+            'reception_pause_ends_at' => '2031-07-21 09:30:00',
+        ]);
+
+        Livewire::test(ViewChannel::class, ['record' => $this->channel->getKey()])
+            ->assertSee('Europe/Berlin')
+            ->assertSee('14.07.2031, 08:00')
+            ->assertSee('21.07.2031, 09:30');
+    }
+
     public function testViewPageRendersChannelDetails(): void
     {
         Livewire::test(ViewChannel::class, ['record' => $this->channel->getKey()])
@@ -74,7 +88,7 @@ final class ViewChannelTest extends DatabaseTestCase
 
     private function allowChannelAccessAbility(): void
     {
-        $this->app->bind(AccessChannelPageAbility::class, static fn(): AbilityContract => new class () implements AbilityContract {
+        $this->app->bind(AccessChannelPageAbility::class, static fn (): AbilityContract => new class () implements AbilityContract {
             public function check(User $user): bool
             {
                 return true;

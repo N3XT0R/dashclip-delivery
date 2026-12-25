@@ -12,7 +12,9 @@ use App\Models\Team;
 use App\Models\User;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use Tests\DatabaseTestCase;
 
 /**
@@ -60,5 +62,49 @@ final class EditProfilePageTest extends DatabaseTestCase
             ->assertHasNoFormErrors();
 
         $this->assertSame('Updated Name', $user->refresh()->name);
+    }
+
+    public function testDeferredPanelRequestsOfTheProfileKeepTheDefaultTeam(): void
+    {
+        $this->actingAs(User::factory()->standard()->create(), GuardEnum::STANDARD->value);
+
+        $this->loadDeferredNotifications(route('filament.standard.auth.profile'))->assertOk();
+    }
+
+    public function testDeferredPanelRequestsOfAnotherTeamKeepThatTeam(): void
+    {
+        $user = User::factory()->standard()->create();
+        $otherTeam = Team::factory()->create(['owner_id' => $user->getKey()]);
+        $otherTeam->users()->attach($user);
+        $this->actingAs($user, GuardEnum::STANDARD->value);
+
+        $this->loadDeferredNotifications(Dashboard::getUrl(panel: 'standard', tenant: $otherTeam))->assertOk();
+    }
+
+    /**
+     * Replays the request the browser sends right after the page rendered: the database
+     * notifications in the panel layout are loaded afterwards.
+     */
+    private function loadDeferredNotifications(string $url): TestResponse
+    {
+        $html = $this->get($url)->assertOk()->getContent();
+        $found = preg_match(
+            '/<div[^>]*wire:snapshot="([^"]+)"[^>]*x-intersect="\$wire.__lazyLoad\(&#039;([^&]+)&#039;\)"/',
+            (string) $html,
+            $matches,
+        );
+        $this->assertSame(1, $found, 'The page has no deferred notifications component.');
+
+        return $this->withHeaders(['X-Livewire' => '1', 'Referer' => $url])->postJson(
+            app(HandleRequests::class)->getUpdateUri(),
+            [
+                '_token' => csrf_token(),
+                'components' => [[
+                    'snapshot' => html_entity_decode($matches[1], ENT_QUOTES),
+                    'updates' => (object) [],
+                    'calls' => [['path' => '', 'method' => '__lazyLoad', 'params' => [$matches[2]]]],
+                ]],
+            ],
+        );
     }
 }

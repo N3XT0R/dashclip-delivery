@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**My offers**: Channels can filter their offers by clip duration, file size, uploader, offer date and their own notes. Active filters show their unit and can be removed one by one or all at once.</change>
+</feature>

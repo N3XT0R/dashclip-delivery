@@ -32,6 +32,7 @@
     "darkaonline/l5-swagger": "^12.0",
     "filament/filament": "^5.0",
     "gboquizosanchez/filament-log-viewer": "^2.0.0",
+    "graham-campbell/guzzle-factory": "^9.0",
     "internachi/modular": "^3.0",
     "laravel/framework": "^13.0",
     "laravel/horizon": "^5.45",

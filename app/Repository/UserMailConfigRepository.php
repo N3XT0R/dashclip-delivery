@@ -33,6 +33,37 @@ class UserMailConfigRepository
             ->toArray();
     }
 
+    /**
+     * Whether the user receives the notification on the channel. The mail preference keeps its
+     * original key, so choices made before per-channel preferences existed stay in effect.
+     *
+     * @param User $user
+     * @param class-string $notificationClass
+     * @param string $channel delivery channel, e.g. mail or database
+     * @return bool true unless the user switched the channel off
+     */
+    public function isChannelAllowed(User $user, string $notificationClass, string $channel): bool
+    {
+        return $this->isAllowed($user, $this->channelKey($notificationClass, $channel));
+    }
+
+    /**
+     * @param User $user
+     * @param class-string $notificationClass
+     * @param string $channel delivery channel, e.g. mail or database
+     * @param bool $allowed
+     * @return void
+     */
+    public function setChannelForUser(User $user, string $notificationClass, string $channel, bool $allowed): void
+    {
+        $this->setForUser($user, $this->channelKey($notificationClass, $channel), $allowed);
+    }
+
+    private function channelKey(string $notificationClass, string $channel): string
+    {
+        return $channel === 'mail' ? $notificationClass : "{$notificationClass}@{$channel}";
+    }
+
     public function isAllowed(User $user, string $notificationClass, bool $default = true): bool
     {
         $value = UserMailConfig::where('user_id', $user->getKey())

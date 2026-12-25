@@ -26,6 +26,113 @@
             "statusMessage": "Checking that the ADRs were reviewed"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/commit-privacy-check.sh",
+            "timeout": 30,
+            "statusMessage": "Checking the commit for secrets and personal data",
+            "if": "Bash(git *)"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/test-coverage-reminder.sh",
+            "timeout": 15,
+            "statusMessage": "Checking test coverage of the commit",
+            "if": "Bash(git *)"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/qlty-before-commit.sh",
+            "timeout": 120,
+            "statusMessage": "Checking Qlty findings of the staged files",
+            "if": "Bash(git *)"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/branch-convention-reminder.sh",
+            "timeout": 10,
+            "statusMessage": "Checking the branch convention",
+            "if": "Bash(git *)"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/issue-before-branch.sh",
+            "timeout": 10,
+            "statusMessage": "Checking the issue reference of the branch",
+            "if": "Bash(git *)"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pr-format-reminder.sh",
+            "timeout": 30,
+            "statusMessage": "Checking the pull request conventions",
+            "if": "Bash(gh *)"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/container-command-reminder.sh",
+            "timeout": 10,
+            "statusMessage": "Checking that project commands run in the container"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/refactor-coverage-reminder.sh",
+            "timeout": 10,
+            "statusMessage": "Checking characterization tests for the refactoring"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/complexity-ratchet.sh pre",
+            "timeout": 30,
+            "statusMessage": "Measuring complexity before the edit"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-php.sh",
+            "timeout": 60,
+            "statusMessage": "Formatting the edited PHP file"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/complexity-ratchet.sh post",
+            "timeout": 30,
+            "statusMessage": "Comparing complexity after the edit"
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/after-edit-reminders.sh",
+            "timeout": 10,
+            "statusMessage": "Checking follow-up steps of the edit"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/ensure-cli-tools.sh",
+            "timeout": 15,
+            "statusMessage": "Checking required tools"
+          }
+        ]
       }
     ]
   }

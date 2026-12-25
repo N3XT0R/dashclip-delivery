@@ -5,11 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Blog;
 
 use App\Models\PostTranslation;
+use App\Repository\PostRepository;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 final class BlogPresentationService
 {
+    /** Use the public article repository when rendering inline references. */
+    public function __construct(private readonly PostRepository $posts)
+    {
+    }
+
     /**
      * Build a public address in the requested blog language.
      * @param array<string, string> $parameters Named route parameters such as the translated slug.
@@ -30,7 +36,11 @@ final class BlogPresentationService
     /** Render editor Markdown with raw HTML and unsafe links disabled. */
     public function content(string $markdown): string
     {
-        $html = Str::markdown($markdown, ['html_input' => 'strip', 'allow_unsafe_links' => false]);
+        $html = Str::markdown(
+            $markdown,
+            ['html_input' => 'strip', 'allow_unsafe_links' => false],
+            [new PublicArticleLinksExtension($this->posts, $this->url('index', 'de'))],
+        );
         return preg_replace_callback('/<blockquote>\s*<p>\[!(NOTE|WARNING)\]\s*/', static function (array $matches): string {
             $kind = $matches[1] === 'WARNING' ? 'warning' : 'note';
             return '<blockquote class="blog-callout blog-callout-'.$kind.'"><p><strong>'.e(__('blog.'.$kind)).'</strong><br>';

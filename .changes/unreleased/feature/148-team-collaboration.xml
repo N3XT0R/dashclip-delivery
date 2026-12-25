@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**Teams**: Submitters can create further teams, for example for a family, and invite members by e-mail. Everyone keeps their own sign-in, the owner can remove members, members can leave, and empty teams can be deleted. Members switch between their teams in the side menu, and uploads belong to the team currently selected.</change>
+    <change type="added">**Teams**: A team can set a shared submitter name. Channels then see this name for uploads of every member instead of the individual names.</change>
+    <change type="fixed">**Video upload**: A clip end before its start is reported again with its own message.</change>
+</feature>

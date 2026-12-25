@@ -42,4 +42,14 @@ final class AssignVideosToTeamsTest extends DatabaseTestCase
     {
         $this->artisan('assign:videos-to-teams')->assertExitCode(0);
     }
+
+    public function testReportsFailureWhenAVideoCannotBeAssigned(): void
+    {
+        $video = Video::factory()->create(['team_id' => null]);
+        Clip::factory()->for($video, 'video')->create(['user_id' => null]);
+
+        $this->artisan('assign:videos-to-teams')
+            ->expectsOutputToContain('Error assigning videos to teams')
+            ->assertExitCode(1);
+    }
 }

@@ -117,4 +117,22 @@ final class AssignExpireTest extends DatabaseTestCase
         $this->assertIsArray($latest->stats);
         $this->assertSame(['expired' => 0], $latest->stats);
     }
+
+    /** A negative grace period counts as none, so an offer running out in a few minutes stays open. */
+    public function testNegativeGraceMinutesKeepOffersThatHaveNotRunOutYet(): void
+    {
+        Carbon::setTestNow('2025-08-12 12:00:00');
+        $batch = Batch::factory()->state(['type' => 'assign'])
+            ->create(['started_at' => now()->subHour(), 'finished_at' => now()->subMinute()]);
+        $offer = Assignment::factory()->for($batch, 'batch')->forChannel(Channel::factory()->create())
+            ->forVideo(Video::factory()->create())
+            ->create(['status' => 'notified', 'expires_at' => now()->addMinutes(3)]);
+
+        $this->artisan('assign:expire --cooldown-days=10 --grace-minutes=-5')
+            ->expectsOutput('Expired: 0')
+            ->assertExitCode(Command::SUCCESS);
+
+        $this->assertDatabaseHas('assignments', ['id' => $offer->getKey(), 'status' => 'notified']);
+        Carbon::setTestNow();
+    }
 }

@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Enum\Ingest\IngestStepEnum;
 use App\Pipelines\Ingest\IngestPipeline;
+use App\Pipelines\Ingest\Step\DetectSimilarVideosStep;
 use App\Pipelines\Ingest\Step\GeneratePreviewForVideoClipsStep;
 use App\Pipelines\Ingest\Step\IngestStepInterface;
 use App\Pipelines\Ingest\Step\LookupAndUpdateVideoHashStep;
@@ -20,9 +21,9 @@ final class IngestServiceProvider extends ServiceProvider
     {
         $this->app->bind(IngestPipeline::class, function ($app) {
             $steps = collect($app->tagged('ingest.step'))
-                ->sortBy(fn(IngestStepInterface $step) => array_search(
+                ->sortBy(fn (IngestStepInterface $step) => array_search(
                     $step->name()->value,
-                    array_map(fn($s) => $s->value, IngestStepEnum::order()),
+                    array_map(fn ($s) => $s->value, IngestStepEnum::order()),
                     true
                 ))
                 ->values()
@@ -40,6 +41,7 @@ final class IngestServiceProvider extends ServiceProvider
         $this->app->tag([
             ValidateInputFileStep::class,
             LookupAndUpdateVideoHashStep::class,
+            DetectSimilarVideosStep::class,
             GeneratePreviewForVideoClipsStep::class,
             UploadVideoToDropboxStep::class,
         ], 'ingest.step');

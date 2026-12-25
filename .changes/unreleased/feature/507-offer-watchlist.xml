@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**My offers**: Channels can put available offers on a watchlist shared by their team and show only those to download them together. Marking an offer changes neither its status nor its deadline, and expired or returned offers no longer appear on the watchlist.</change>
+</feature>

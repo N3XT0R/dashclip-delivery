@@ -57,6 +57,23 @@ final class VideoWriteEndpointsTest extends DatabaseTestCase
         Event::assertDispatched(VideoQueuedForIngest::class);
     }
 
+    public function testStoreUsesTheSharedNameOfTheUploadersTeam(): void
+    {
+        Storage::fake('videos');
+        Event::fake([VideoQueuedForIngest::class]);
+        $user = $this->actingUser(['videos:write']);
+        $user->teams()->where('owner_id', $user->getKey())->firstOrFail()
+            ->forceFill(['display_name' => 'Die Müllers'])->save();
+
+        $response = $this->post('/api/v1/videos', [
+            'file' => UploadedFile::fake()->create('dashcam.mp4', 2048, 'video/mp4'),
+            'clip' => ['start_sec' => 0, 'end_sec' => 10],
+        ], ['Accept' => 'application/json']);
+
+        $response->assertCreated();
+        $this->assertDatabaseHas('clips', ['video_id' => $response->json('data.id'), 'submitted_by' => 'Die Müllers']);
+    }
+
     public function testStoreRollsBackVideoAndDeletesUploadedFileWhenClipCreationFails(): void
     {
         Storage::fake('videos');

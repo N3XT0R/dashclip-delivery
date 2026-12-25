@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**WebDAV upload**: Submitters can check their info.csv on the WebDAV page before they pack and upload a large archive. The check uses the same rules as the upload, names line and fix for every problem, and stores nothing.</change>
+</feature>

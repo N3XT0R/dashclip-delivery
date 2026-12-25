@@ -68,7 +68,7 @@ class ReplyHandler implements MessageStrategyInterface, MoveToFolderInterface
         if ($log->status !== MailStatus::Replied) {
             app(MailService::class)->sendFaqMail($from);
             $this->mailRepository->updateStatus($log, MailStatus::Replied);
-            Log::info("Auto-reply sent to {$from}", ['to' => $from]);
+            Log::info('Auto-reply sent', ['mail_log_id' => $log->getKey()]);
         }
     }
 

@@ -7,18 +7,25 @@ use App\Enum\PanelEnum;
 use App\Filament\Auth\PasskeyProvider;
 use App\Filament\Standard\Pages\Auth\EditProfile;
 use App\Filament\Standard\Pages\Auth\EditTenantProfile;
+use App\Filament\Standard\Pages\Auth\RegisterTeam;
 use App\Filament\Standard\Pages\Auth\Register;
 use App\Filament\Pages\Auth\Login;
+use App\Http\Middleware\RememberCurrentTeam;
+use App\Http\Middleware\SetDefaultTenant;
 use App\Http\Middleware\SetGuestLocale;
 use App\Filament\Standard\Pages\ChannelApplication;
 use App\Filament\Standard\Pages\Dashboard;
 use App\Filament\Standard\Pages\MyOffers;
 use App\Filament\Standard\Resources\VideoResource;
+use App\Filament\Standard\Widgets\InfoCsvCheckWidget;
 use App\Filament\Standard\Widgets\OnboardingWizard;
 use App\Models\Team;
+use App\Models\User;
+use App\Repository\TeamRepository;
 use App\Providers\Filament\Traits\PanelMiddlewareTrait;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use BezhanSalleh\FilamentShield\Middleware\SyncShieldTenant;
+use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Enums\ThemeMode;
@@ -30,11 +37,15 @@ use Filament\PanelProvider;
 use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Foundation\Vite;
+use Livewire\Livewire;
 use N3XT0R\FilamentPassportUi\FilamentPassportUiPlugin;
 use N3XT0R\LaravelWebdavServerFilament\LaravelWebdavServerFilamentPlugin;
+use N3XT0R\LaravelWebdavServerFilament\Resources\UserWebDavAccountResource\Pages\CreateUserWebDavAccount;
+use N3XT0R\LaravelWebdavServerFilament\Resources\UserWebDavAccountResource\Pages\ListUserWebDavAccounts;
 
 class PanelUserPanelProvider extends PanelProvider
 {
@@ -96,7 +107,16 @@ class PanelUserPanelProvider extends PanelProvider
                 slugAttribute: 'slug',
                 ownershipRelationship: 'teams',
             )
-            ->tenantMenu(false)
+            // the menu lists shared teams only; the personal team is the silent fallback
+            ->tenantMenu(fn (): bool => $this->hasSharedTeam())
+            ->userMenuItems([
+                Action::make('create_team')
+                    ->label(fn (): string => __('teams.register.label'))
+                    ->icon(Heroicon::OutlinedUserGroup)
+                    ->url(fn (): ?string => Filament::getTenantRegistrationUrl())
+                    ->visible(fn (): bool => !$this->hasSharedTeam()),
+            ])
+            ->tenantRegistration(RegisterTeam::class)
             ->tenantProfile(EditTenantProfile::class)
             ->profile(EditProfile::class, isSimple: false)
             ->login(Login::class)
@@ -137,6 +157,21 @@ class PanelUserPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.components.support'))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn () => view('filament.components.login-register'), scopes: [Login::class])
             ->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                fn () => view('filament.components.webdav-guide', ['collapsed' => false]),
+                scopes: [ListUserWebDavAccounts::class]
+            )
+            ->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                fn (): string => Livewire::mount(InfoCsvCheckWidget::class),
+                scopes: [ListUserWebDavAccounts::class]
+            )
+            ->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                fn () => view('filament.components.webdav-guide', ['collapsed' => true]),
+                scopes: [CreateUserWebDavAccount::class]
+            )
+            ->renderHook(
                 PanelsRenderHook::CONTENT_END,
                 function (): ?string {
                     return view('filament.components.footer')->render();
@@ -144,11 +179,25 @@ class PanelUserPanelProvider extends PanelProvider
             );
     }
 
+    /**
+     * Whether the signed-in user belongs to a team besides the personal one.
+     * @return bool
+     */
+    protected function hasSharedTeam(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User && app(TeamRepository::class)->hasSharedTeam($user);
+    }
+
     protected function addTenantMiddlewares(Panel $panel): Panel
     {
         return $panel->tenantMiddleware([
             SyncShieldTenant::class,
-        ], isPersistent: true);
+            RememberCurrentTeam::class,
+        ], isPersistent: true)
+            // the profile route has no tenant; follow-up requests need the same default team as the page
+            ->persistentMiddleware([SetDefaultTenant::class]);
     }
 
     protected function addMFA(Panel $panel): Panel

@@ -1,4 +1,4 @@
-[![CI](https://github.com/N3XT0R/dashclip-delivery/actions/workflows/core-branches.yml/badge.svg)](https://github.com/N3XT0R/dashclip-delivery/actions/workflows/ci.yml)
+[![CI](https://github.com/N3XT0R/dashclip-delivery/actions/workflows/core-branches.yml/badge.svg)](https://github.com/N3XT0R/dashclip-delivery/actions/workflows/core-branches.yml)
 [![Maintainability](https://qlty.sh/gh/N3XT0R/projects/dashclip-delivery/maintainability.svg)](https://qlty.sh/gh/N3XT0R/projects/dashclip-delivery)
 [![Code Coverage](https://qlty.sh/gh/N3XT0R/projects/dashclip-delivery/coverage.svg)](https://qlty.sh/gh/N3XT0R/projects/dashclip-delivery)
 [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=N3XT0R_dashclip-delivery&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=N3XT0R_dashclip-delivery)
@@ -25,7 +25,7 @@ automated workflow for managing, tracking, and distributing their content.
 Instead of acting as an upload portal for a single channel, Dashclip-Delivery provides an independent,
 automated delivery pipeline that serves both submitters and channel operators:
 
-- Videos are ingested from a local folder or Dropbox and automatically deduplicated.
+- Videos arrive through the web upload, the REST API, a WebDAV folder or Dropbox and are automatically deduplicated.
 - All clips are processed, previewed, and stored on a configurable storage backend.
 - Content is then **fairly distributed** to participating channels based on quotas, weighting, and availability.
 - Channels receive signed, time-limited offer links and can download clips individually or as ZIP bundles.
@@ -33,7 +33,8 @@ automated delivery pipeline that serves both submitters and channel operators:
 
 Dashclip-Delivery is ideal for **multi-channel submitters**, **YouTube channel operators**, and anyone who needs a
 structured, automated, and privacy-conscious distribution workflow.  
-A public API is planned to enable external automations and custom integrations.
+A versioned REST API (`/api/v1`) is available for external automations and custom integrations, see
+[REST API](#rest-api).
 
 ---
 
@@ -60,16 +61,21 @@ A public API is planned to enable external automations and custom integrations.
 - **Return Workflow**  
   Channels can decline or return unwanted clips; the system logs all decisions and redistributes clips if necessary.
 
+- **REST API**  
+  Versioned endpoints for submitters and channel operators, secured with OAuth 2.0 access tokens.
+
 - **Full Audit Logging**  
   Every action—from ingest to distribution, downloads, returns, and mail events—is recorded for complete transparency.
 
 ## Prerequisites
 
-- PHP 8.4
+- PHP 8.5
 - Composer
 - Node.js & npm (for building assets)
-- ffmpeg
-- A Laravel-supported database (e.g., SQLite)
+- FFmpeg and FFprobe 9.x (the Docker image ships 9.1). FFmpeg 7.1, as packaged by Debian 13,
+  only works with `FFMPEG_VERIFY_VERSION=false` in `.env`; otherwise preview generation fails
+  with "FFmpeg 9.0 or later is required".
+- A Laravel-supported database (e.g., MySQL/MariaDB, as in `.env.example`, or SQLite)
 - Optional: Dropbox app with Client ID and Secret
 
 ## Installation
@@ -94,7 +100,22 @@ but never reachable over the web.
 | `php artisan notify:offers`         | Sends offer links via email.                               |
 | `php artisan assign:expire`         | Marks expired assignments and temporarily blocks channels. |
 | `php artisan dropbox:refresh-token` | Refreshes the Dropbox token.                               |
-| `php artisan weekly:run`            | Executes Expire → Distribute → Notify in sequence.         |
+| `php artisan weekly:run`            | Runs the weekly cycle: assign uploaders, expire, distribute, mark distributed videos, notify. |
+
+## REST API
+
+The API is split into three areas. Each area has its own interactive documentation, and the page
+`/api-docs` of a running instance links to all of them.
+
+| Area             | Audience                                          | Endpoints                                              | Documentation                         |
+|------------------|---------------------------------------------------|--------------------------------------------------------|---------------------------------------|
+| Authentication   | Every API client                                  | `/oauth/authorize`, `/oauth/token`, `/oauth/device/*`  | `/api/documentation/authentication`   |
+| Submitter        | People who upload videos and manage their teams   | `/api/v1/videos`, `/api/v1/teams`                      | `/api/documentation/submitter`        |
+| Channel operator | Channels that receive, download or return offers  | `/api/v1/offers`, `/api/v1/channels`                   | `/api/documentation/channel-operator` |
+
+Clients first obtain an access token through the authentication area (OAuth 2.0 with authorization
+code, client credentials, refresh token or device flow) and send it as a bearer token to the other
+areas. The OpenAPI files are kept in [`storage/api-docs`](storage/api-docs).
 
 ## Documentation
 
@@ -105,6 +126,7 @@ Detailed explanations of structure and usage can be found in the [`docs`](docs) 
 - [Tools](docs/tool.md)
 - [Workflow](docs/workflow.md)
 - [Deployment](docs/deployment.md)
+- [Filesystem](docs/filesystem.md)
 
 ## Tests
 

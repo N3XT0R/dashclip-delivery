@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Webhooks**: Sending a test now delivers at once and reports right away whether your endpoint accepted it. Every event can be simulated with example data in the real shape, the content is shown before sending, and test notifications carry a test marker.</change>
+</feature>

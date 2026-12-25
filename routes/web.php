@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Team\TeamInvitationController;
 use App\Enum\Guard\GuardEnum;
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\ApiDocsController;
@@ -83,6 +84,12 @@ Route::middleware(SetPublicLocale::class)->group(function (): void {
 
     Route::post('/action-tokens/approve/{purpose}/{token}', [TokenApprovalController::class, 'store'])
         ->name('tokens.store');
+});
+
+Route::middleware(['web', 'auth:'.GuardEnum::STANDARD->value])->group(function (): void {
+    Route::get('/team-invitations/{token}', [TeamInvitationController::class, 'accept'])
+        ->where('token', '[a-f0-9]{64}')
+        ->name('team-invitations.accept');
 });
 
 Route::middleware('web')->group(function (): void {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**Video upload**: The preview range can be picked on a timeline next to the video, by dragging two handles or with the arrow keys. The start and end time fields stay in sync and remain editable.</change>
+    <change type="fixed">**Video upload**: The English start and end time labels now ask for minutes and seconds (mm:ss) as the fields expect.</change>
+</feature>

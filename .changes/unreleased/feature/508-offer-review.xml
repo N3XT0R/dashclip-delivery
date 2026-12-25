@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Offer review**: Channel operators can review available offers in table order, control playback and navigation from the keyboard, select clips across pages for a ZIP download and confirm returns without opening each detail view.</change>
+</feature>

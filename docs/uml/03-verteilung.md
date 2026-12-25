@@ -23,6 +23,7 @@ flowchart LR
     dropbox[(Dropbox)]
     webdav[(WebDAV-Eingang)]
     youtube[YouTube-Einbettung<br/>youtube-nocookie.com]
+    receivers[Empfangende Systeme<br/>Webhook-Endpunkte]
 
     browser --> traefik
     apiclient --> traefik
@@ -40,13 +41,15 @@ flowchart LR
     horizon -- Ereignisse --> reverb
     sharing --> webdav
     browser -. nach Klick .-> youtube
+    horizon -- HTTPS, signiert --> receivers
+    sharing -- Testsendung --> receivers
 ```
 
 | Container     | Aufgabe                                                                  |
 |---------------|--------------------------------------------------------------------------|
 | `web_sharing` | Liefert statische Dateien aus `public/` und leitet PHP an `sharing` weiter |
 | `sharing`     | Anwendung, Artisan-Befehle, Tests                                        |
-| `horizon`     | Arbeitet die Warteschlangen ab: Ingest, ZIP-Bau, Exporte, Mails          |
+| `horizon`     | Arbeitet die Warteschlangen ab: Ingest, ZIP-Bau, Exporte, Mails, Webhook-Zustellungen |
 | `reverb`      | Schickt ZIP-Fortschritt und Benachrichtigungen live an den Browser       |
 | `db_sharing`  | Datenbank                                                                |
 | `redis`       | Cache, Warteschlangen, Sessions, Download-Fortschritt                    |

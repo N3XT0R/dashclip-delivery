@@ -159,8 +159,8 @@ return [
             'fields' => [
                 'file' => 'Select video file',
                 'duration' => 'Duration (seconds)',
-                'start_sec' => 'Start time (seconds)',
-                'end_sec' => 'End time (seconds)',
+                'start_sec' => 'Start time (mm:ss)',
+                'end_sec' => 'End time (mm:ss)',
                 'upload_hint' => 'The time fields will automatically unlock once a video has been uploaded.',
                 'upload_hint_state' => 'The time fields will automatically unlock once a video has been uploaded.',
                 'note' => 'Note',
@@ -170,6 +170,13 @@ return [
                 'role_helper_text' => 'Optional: Specifies the camera position or perspective of the video, e.g., Front (F) or Rear (R).',
                 'preferred_channel' => 'Preferred channel',
                 'preferred_channel_helper_text' => 'Optional: pick the channel we should offer your video to first. If that does not work out, because the channel is not accepting videos or has reached its weekly limit, the regular distribution takes over.',
+            ],
+            'timeline' => [
+                'label' => 'Preview range',
+                'start' => 'Start point',
+                'end' => 'End point',
+                'selection' => 'Selected:',
+                'hint' => 'Drag the handles or move them by the second with the arrow keys. The start and end time fields stay editable and follow every change.',
             ],
             'messages' => [
                 'success' => [

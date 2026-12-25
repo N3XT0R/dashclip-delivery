@@ -51,7 +51,9 @@ class VideoResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with('clipsWithTrashed.preferredChannel'))
+            ->modifyQueryUsing(
+                fn (Builder $query): Builder => $query->with(['clips', 'clipsWithTrashed.preferredChannel'])
+            )
             ->columns([
                 TextColumn::make('original_name')
                     ->label(__('filament.admin.labels.file_name'))
@@ -132,7 +134,7 @@ class VideoResource extends Resource
                 Action::make('preview')
                     ->label(__('filament.admin.labels.preview'))
                     ->icon('heroicon-m-play')
-                    ->url(fn (Video $video) => app(GetPreviewUrl::class)->handle($video->clips()->first()))
+                    ->url(fn (Video $video) => app(GetPreviewUrl::class)->handle($video->clips->first()))
                     ->openUrlInNewTab(),
                 DeleteAction::make()
                     ->visible(auth()->user()->hasRole(RoleEnum::SUPER_ADMIN->value))

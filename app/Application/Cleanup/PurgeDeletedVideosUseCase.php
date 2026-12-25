@@ -65,7 +65,10 @@ readonly class PurgeDeletedVideosUseCase
         return new VideoPurgeResult($purged, $failed);
     }
 
-    private function retentionWeeks(): int
+    /**
+     * Weeks a deleted video keeps its files before they are removed.
+     */
+    public function retentionWeeks(): int
     {
         $weeks = (int)Cfg::get(
             DefaultConfigEntry::POST_EXPIRY_RETENTION_WEEKS,

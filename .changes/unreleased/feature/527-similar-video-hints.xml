@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**Similar videos**: New videos are compared with all earlier uploads frame by frame, so re-encoded, resized, recoloured or trimmed copies are found even when the file differs. Administrators review the matches on a new page and mark them as the same scene or different. Nothing is deleted or rejected automatically, and submitters never see matches with other people's videos.</change>
+</feature>

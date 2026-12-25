@@ -6,6 +6,7 @@ namespace Tests\Feature\Filament\Standard\Resources;
 
 use App\Enum\Guard\GuardEnum;
 use App\Enum\PanelEnum;
+use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
 use App\Filament\Standard\Resources\VideoResource\Pages\ListVideos;
 use App\Models\Assignment;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Models\Video;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -208,6 +210,64 @@ final class VideoResourceTest extends DatabaseTestCase
             ->assertDontSeeText('Alle verteilt');
     }
 
+    public function testDeleteIsRefusedWhenAnOfferAppearsWhileTheVideoIsLockedForDeletion(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+        $outerTransactionLevel = DB::transactionLevel();
+        $offerCreated = false;
+        Video::retrieved(static function (Video $retrieved) use ($video, $outerTransactionLevel, &$offerCreated): void {
+            if ($offerCreated || !$retrieved->is($video) || DB::transactionLevel() <= $outerTransactionLevel) {
+                return;
+            }
+            $offerCreated = true;
+            Assignment::factory()->forVideo($video)->create([
+                'status' => StatusEnum::QUEUED->value,
+                'expires_at' => now()->addWeek(),
+            ]);
+        });
+
+        Livewire::test(ListVideos::class)->callTableAction('delete', $video);
+
+        self::assertTrue($offerCreated);
+        $this->assertDatabaseHas('videos', ['id' => $video->getKey(), 'deleted_at' => null]);
+    }
+
+    public function testAssignmentStateFilterKeepsOnlyDownloadedOffers(): void
+    {
+        [$downloaded, $expired] = $this->videosWithOfferStates(StatusEnum::PICKEDUP, StatusEnum::EXPIRED);
+
+        Livewire::test(ListVideos::class)
+            ->set('tableFilters.assignment_state.value', 'downloaded')
+            ->assertCanSeeTableRecords([$downloaded])
+            ->assertCanNotSeeTableRecords([$expired]);
+    }
+
+    public function testAssignmentStateFilterKeepsOnlyExpiredOffers(): void
+    {
+        [$downloaded, $expired] = $this->videosWithOfferStates(StatusEnum::PICKEDUP, StatusEnum::EXPIRED);
+
+        Livewire::test(ListVideos::class)
+            ->set('tableFilters.assignment_state.value', 'expired')
+            ->assertCanSeeTableRecords([$expired])
+            ->assertCanNotSeeTableRecords([$downloaded]);
+    }
+
+    /**
+     * @return list<Video> one video per given offer state, in the same order
+     */
+    private function videosWithOfferStates(StatusEnum ...$states): array
+    {
+        $videos = [];
+        foreach ($states as $state) {
+            $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+            Assignment::factory()->forVideo($video)->withBatch()
+                ->state(['status' => $state->value, 'expires_at' => now()->subDay()])->create();
+            $videos[] = $video;
+        }
+
+        return $videos;
+    }
+
     private function grantVideoPermissions(): void
     {
         $permissions = [
@@ -245,5 +305,59 @@ final class VideoResourceTest extends DatabaseTestCase
 
         Livewire::test(ListVideos::class)
             ->assertTableActionHidden('delete', $finished);
+    }
+
+    public function testAFinishedVideoCanBeResubmittedAfterSeeingWhy(): void
+    {
+        Channel::query()->delete();
+        $downloader = Channel::factory()->create();
+        Channel::factory()->create();
+        $finished = $this->finishedVideoOfferedTo($downloader);
+
+        Livewire::test(ListVideos::class)
+            ->assertTableActionVisible('resubmit', $finished)
+            ->mountTableAction('resubmit', $finished)
+            ->assertMountedActionModalSee(__('video_resubmission.states.allowed', ['count' => 1]))
+            ->callMountedTableAction()
+            ->assertNotified(__('video_resubmission.done'));
+
+        $this->assertFalse($finished->refresh()->trashed());
+        $this->assertDatabaseHas('video_resubmissions', ['video_id' => $finished->getKey(), 'user_id' => $this->user->getKey()]);
+    }
+
+    public function testARefusedResubmissionSaysWhy(): void
+    {
+        Channel::query()->delete();
+        $finished = $this->finishedVideoOfferedTo(Channel::factory()->create());
+
+        Livewire::test(ListVideos::class)
+            ->mountTableAction('resubmit', $finished)
+            ->assertMountedActionModalSee(__('video_resubmission.states.no_channel_left'))
+            ->callMountedTableAction()
+            ->assertNotified(__('video_resubmission.failed'));
+
+        $this->assertTrue($finished->refresh()->trashed());
+    }
+
+    public function testAVideoInDistributionOffersNoResubmission(): void
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)->create();
+
+        Livewire::test(ListVideos::class)->assertTableActionHidden('resubmit', $video);
+    }
+
+    private function finishedVideoOfferedTo(Channel $channel): Video
+    {
+        $video = Video::factory()->for($this->tenant, 'team')->withClips(1, $this->user)
+            ->create(['processing_status' => ProcessingStatusEnum::Completed]);
+        Assignment::factory()->create([
+            'video_id' => $video->getKey(),
+            'channel_id' => $channel->getKey(),
+            'status' => StatusEnum::PICKEDUP->value,
+            'expires_at' => now()->subWeeks(5),
+        ]);
+        $video->delete();
+
+        return $video;
     }
 }

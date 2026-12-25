@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="security">**Dependencies**: Updated Guzzle, PSR-7, Nette PHP Generator and Symfony components to resolve published PHP security advisories. Vite 6.4.6 fixes a critical vulnerability affecting development servers exposed to the network.</change>
+</feature>

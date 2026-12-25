@@ -14,7 +14,6 @@ use App\Models\Clip;
 use App\Models\Download;
 use App\Models\Video;
 use App\Services\AssignmentDistributor;
-use RuntimeException;
 use Tests\DatabaseTestCase;
 
 /**
@@ -28,7 +27,7 @@ final class ReturnedOfferDistributionTest extends DatabaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->distributor = app(AssignmentDistributor::class);
+        $this->distributor = $this->app->make(AssignmentDistributor::class);
         Channel::query()->delete();
         Cfg::set(DefaultConfigEntry::DISTRIBUTION_ROUNDS, 2, 'default', 'int');
     }
@@ -41,7 +40,7 @@ final class ReturnedOfferDistributionTest extends DatabaseTestCase
         $returned = $this->returnedOffer($video, $returning);
         Download::factory()->forAssignment($returned)->create();
 
-        $this->distribute();
+        $this->distributor->distribute();
 
         $this->assertDatabaseHas('assignments', [
             'video_id' => $video->getKey(),
@@ -58,7 +57,7 @@ final class ReturnedOfferDistributionTest extends DatabaseTestCase
         $returned = $this->returnedOffer($video, $returning);
         Download::factory()->forAssignment($returned)->create();
 
-        $this->distribute();
+        $this->distributor->distribute();
 
         self::assertSame(StatusEnum::REJECTED->value, $returned->refresh()->status);
         self::assertSame(1, Assignment::query()
@@ -78,26 +77,12 @@ final class ReturnedOfferDistributionTest extends DatabaseTestCase
         ]);
         Download::factory()->forAssignment($held)->create();
 
-        $this->distribute();
+        $this->distributor->distribute();
 
         $this->assertDatabaseMissing('assignments', [
             'video_id' => $video->getKey(),
             'channel_id' => $next->getKey(),
         ]);
-    }
-
-    /**
-     * Run the distribution, treating an empty pool as a run without any assignment.
-     */
-    private function distribute(): void
-    {
-        try {
-            $this->distributor->distribute();
-        } catch (RuntimeException $exception) {
-            if ($exception->getMessage() !== 'nothing to assign') {
-                throw $exception;
-            }
-        }
     }
 
     private function channel(string $name): Channel

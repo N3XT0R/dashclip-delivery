@@ -175,4 +175,13 @@ class VideoRepositoryTest extends DatabaseTestCase
         $this->assertTrue($result[0]->contains('id', $v5->getKey()));
     }
 
+
+    public function testSaveStoresTheChangedVideo(): void
+    {
+        $video = Video::factory()->create(['original_name' => 'before.mp4']);
+        $video->original_name = 'after.mp4';
+
+        $this->assertTrue($this->videoRepository->save($video));
+        $this->assertSame('after.mp4', $video->fresh()->original_name);
+    }
 }

@@ -3,6 +3,29 @@
 declare(strict_types=1);
 
 return [
+    'review' => [
+        'start' => 'Angebote sichten',
+        'position' => 'Angebot :position von :total',
+        'previous' => 'Zurück',
+        'next' => 'Weiter',
+        'play' => 'Wiedergabe / Pause',
+        'space' => 'Leertaste',
+        'select' => 'Für ZIP auswählen',
+        'remove' => 'Aus Auswahl entfernen',
+        'return' => 'Zurückgeben',
+        'zip' => 'ZIP anfordern',
+        'close' => 'Sichtung beenden',
+    ],
+    'usage' => [
+        'heading' => 'Verwendet in',
+        'reference' => 'Verwendungsbezug',
+        'video_url' => 'Video-URL',
+        'edit' => 'Verwendungsnachweis bearbeiten',
+        'reference_too_long' => 'Der Verwendungsbezug darf höchstens 255 Zeichen enthalten.',
+        'url_too_long' => 'Die Video-URL darf höchstens 2048 Zeichen enthalten.',
+        'invalid_url' => 'Bitte eine absolute HTTPS-URL mit Host, ohne Zugangsdaten oder Leerzeichen eingeben.',
+        'not_editable' => 'Nur heruntergeladene Angebote können bearbeitet werden.',
+    ],
     'title' => 'Meine Angebote',
     'navigation_label' => 'Meine Angebote',
     'navigation_group' => 'Media',
@@ -37,6 +60,21 @@ return [
     ],
 
     'table' => [
+        'filters' => [
+            'watchlist' => 'Nur Merkliste',
+            'duration_min' => 'Dauer ab',
+            'duration_max' => 'Dauer bis',
+            'size_min' => 'Größe ab',
+            'size_max' => 'Größe bis',
+            'uploader' => 'Einsender',
+            'offered_from' => 'Angeboten ab',
+            'offered_until' => 'Angeboten bis',
+            'note' => 'Eigene Notiz enthält',
+            'units' => [
+                'seconds' => 'Sekunden',
+                'megabytes' => 'MB',
+            ],
+        ],
         'columns' => [
             'video_title' => 'Video',
             'uploader' => 'Von Uploader',
@@ -59,6 +97,8 @@ return [
             'no' => 'Nein',
         ],
         'actions' => [
+            'watchlist_add' => 'Merken',
+            'watchlist_remove' => 'Von Merkliste entfernen',
             'view_details' => 'Details',
             'download' => 'Herunterladen',
             'download_again' => 'Erneut laden',
@@ -114,7 +154,9 @@ return [
     'export' => [
         'gone' => [
             'title' => 'Download abgelaufen',
-            'body' => 'Dieser Download steht nicht mehr bereit. Vorbereitete Downloads werden nach einem Tag entfernt. Starten Sie den Download unter „Meine Angebote“ einfach neu.',
+            'body' => 'Dieser Download steht nicht mehr bereit. Vorbereitete Downloads werden nach einem Tag'
+                .' entfernt. Starten Sie den Download unter „Meine Angebote“ einfach'
+                .' neu.',
             'back' => 'Zu meinen Angeboten',
         ],
         'submit' => 'Download vorbereiten',
@@ -123,7 +165,8 @@ return [
         'completed' => [
             'title' => 'Download bereit',
             'ready' => ':ready Video ist bereit.|:ready von :total Videos sind bereit.',
-            'skipped' => ':count Video war nicht verfügbar und wurde übersprungen.|:count Videos waren nicht verfügbar und wurden übersprungen.',
+            'skipped' => ':count Video war nicht verfügbar und wurde übersprungen.|:count Videos waren nicht'
+                .' verfügbar und wurden übersprungen.',
         ],
         'failed' => [
             'title' => 'Download nicht möglich',

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**WebDAV uploads**: The WebDAV account pages now explain step by step how to connect the drive and upload ZIP archives, describe every column of the CSV file and offer an example CSV to download.</change>
+</feature>

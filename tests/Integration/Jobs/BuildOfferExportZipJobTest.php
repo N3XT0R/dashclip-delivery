@@ -88,6 +88,7 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
         $export = $this->export(2);
 
         $this->runJob($export, [$first, $second]);
+        self::assertSame([$first->getKey(), $second->getKey()], json_decode($export->offer_assignment_ids, true));
 
         $files = $this->app->make(OfferExportFileService::class);
         $zip = new ZipArchive();
@@ -143,6 +144,19 @@ final class BuildOfferExportZipJobTest extends DatabaseTestCase
             return true;
         });
         $this->assertSame([$missing->id => 'file_missing', $expired->id => 'offer_unavailable'], $this->sorted($reasons));
+    }
+
+    public function testMissingChannelLeavesTheRequestVisibleAsUnsuccessful(): void
+    {
+        $offer = $this->offer('not-available.mp4');
+        $export = $this->export(1);
+        $job = new BuildOfferExportZipJob($export, '', [], ['channel_id' => 0], records: [$offer]);
+
+        $this->app->call([$job, 'handle']);
+
+        self::assertSame(0, $export->refresh()->successful_rows);
+        self::assertSame(1, $export->processed_rows);
+        self::assertFalse($this->app->make(OfferExportFileService::class)->hasZip($export));
     }
 
     public function testNothingPackableLeavesNoArchiveAndNoDownloadButton(): void

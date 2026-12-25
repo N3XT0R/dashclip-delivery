@@ -192,6 +192,49 @@ final class UnzipServiceTest extends TestCase
         $service->extractSingle('/nonexistent/path/archive.zip', sys_get_temp_dir());
     }
 
+    public function testReadTopLevelContentsListsRootFilesAndReadsCsvWithoutExtracting(): void
+    {
+        $service = new UnzipService($this->fs);
+        $zipPath = $this->tmp('upload.zip');
+        $this->createZip($zipPath, [
+            'video.mp4' => 'video',
+            'info.csv' => "filename;start\nvideo.mp4;00:10\n",
+            'notes.TXT' => 'text',
+            'nested/other.mp4' => 'nested',
+            '../escape.csv' => 'unsafe',
+            '/absolute.mp4' => 'unsafe',
+            'C:drive.mp4' => 'unsafe',
+        ]);
+
+        $contents = $service->readTopLevelContents($zipPath);
+
+        $this->assertSame(['video.mp4', 'info.csv', 'notes.TXT'], $contents->fileNames);
+        $this->assertSame(['info.csv' => "filename;start\nvideo.mp4;00:10\n", 'notes.TXT' => 'text'], $contents->csvContents);
+        $this->assertFileExists($zipPath);
+        $this->assertFileDoesNotExist($this->tmp('video.mp4'));
+    }
+
+    public function testReadTopLevelContentsReturnsNothingForCorruptZip(): void
+    {
+        $service = new UnzipService($this->fs);
+        $zipPath = $this->tmp('corrupt.zip');
+        file_put_contents($zipPath, 'not a zip');
+
+        $contents = $service->readTopLevelContents($zipPath);
+
+        $this->assertSame([], $contents->fileNames);
+        $this->assertSame([], $contents->csvContents);
+    }
+
+    public function testReadTopLevelContentsThrowsFileNotFoundExceptionForMissingZip(): void
+    {
+        $service = new UnzipService($this->fs);
+
+        $this->expectException(FileNotFoundException::class);
+
+        $service->readTopLevelContents('/nonexistent/path/archive.zip');
+    }
+
     // ───────────────────────────────────────────────────────────────────────────────
     // Helpers
     // ───────────────────────────────────────────────────────────────────────────────

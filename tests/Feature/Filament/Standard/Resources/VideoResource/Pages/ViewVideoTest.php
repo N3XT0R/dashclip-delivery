@@ -6,6 +6,7 @@ namespace Tests\Feature\Filament\Standard\Resources\VideoResource\Pages;
 
 use App\Enum\Guard\GuardEnum;
 use App\Enum\PanelEnum;
+use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
 use App\Filament\Standard\Resources\VideoResource\Pages\ViewVideo;
 use App\Models\Assignment;
@@ -14,6 +15,7 @@ use App\Models\Clip;
 use App\Models\Team;
 use App\Models\User;
 use App\Models\Video;
+use App\Repository\AssignmentRepository;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -42,6 +44,42 @@ final class ViewVideoTest extends DatabaseTestCase
         Filament::auth()->login($this->user);
         $this->actingAs($this->user, GuardEnum::STANDARD->value);
         $this->grantVideoPermissions();
+    }
+
+    public function testOnlyProcessedVideosWithoutAnOfferExplainTheWait(): void
+    {
+        $this->travelTo('2026-12-15 09:00:00');
+        $video = Video::factory()->for($this->tenant)->withClips(1, $this->user)
+            ->create(['processing_status' => ProcessingStatusEnum::Running]);
+        $record = ['record' => $video->getKey()];
+
+        Livewire::test(ViewVideo::class, $record)
+            ->assertOk()
+            ->assertDontSeeText('Warten auf das erste Angebot');
+
+        $video->update(['processing_status' => ProcessingStatusEnum::Completed]);
+        Livewire::test(ViewVideo::class, $record)
+            ->assertOk()
+            ->assertSeeText('Warten auf das erste Angebot')
+            ->assertSeeText('Für dein Video liegt noch kein Wartegrund vor.')
+            ->assertDontSeeText('Dein Video wartet seit')
+            ->assertSeeText('21.12.2026, 08:00 CET')
+            ->assertSeeText('Ein Angebot ist dabei nicht garantiert.');
+
+        $video->distribution_wait_reason = 'waiting';
+        $video->distribution_checked_at = now()->toDateTimeString();
+        $video->meta = ['ingest' => ['steps' => [
+            'validate_input_file' => ['status' => 'completed', 'finished_at' => '2026-12-15 08:04:00'],
+        ]]];
+        $video->save();
+        $page = Livewire::test(ViewVideo::class, $record)
+            ->assertSeeText('Dein Video wartet seit dem 15.12.2026, 08:04 Uhr auf die Verteilung.')
+            ->assertSeeText('Beim letzten Lauf waren alle Plätze vergeben.')
+            ->assertSeeText('Zuletzt geprüft am 15.12.2026, 09:00 Uhr.');
+        $page->call('$refresh')->assertSeeText('Warten auf das erste Angebot');
+
+        Assignment::factory()->forVideo($video)->create();
+        $page->call('$refresh')->assertDontSeeText('Warten auf das erste Angebot');
     }
 
     public function testViewVideoShowsFormattedDurationAndStatus(): void
@@ -109,6 +147,53 @@ final class ViewVideoTest extends DatabaseTestCase
         Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
             ->assertStatus(200)
             ->assertDontSeeText('Wunschkanal');
+    }
+
+    public function testHistoryShowsTheLatestStepFirstAndKeepsClientDetailsPrivate(): void
+    {
+        $this->freezeSecond();
+        $video = Video::factory()->for($this->tenant)->withClips(1, $this->user)->create();
+        $this->travel(1)->minute();
+        $assignment = Assignment::factory()
+            ->forVideo($video)
+            ->forChannel(Channel::factory()->create(['name' => 'Clip TV']))
+            ->withDownloadToken('private-token')
+            ->create();
+        $this->travel(1)->minute();
+        $this->app->make(AssignmentRepository::class)->markDownloaded($assignment, '192.0.2.1', 'private-client');
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
+            ->assertOk()
+            ->assertSeeTextInOrder([
+                'Videoverlauf',
+                'Zuletzt dokumentiert – Video heruntergeladen',
+                now()->format('d.m.Y, H:i:s'),
+                'Video heruntergeladen',
+                'Clip TV',
+                'Runde 1',
+                'Video angeboten',
+                'Video hochgeladen',
+            ])
+            ->assertDontSee('private-token')
+            ->assertDontSee('private-client')
+            ->assertDontSee('192.0.2.1');
+    }
+
+    public function testHistoryMarksAnUndatedReturnWithoutRedatingTheOffer(): void
+    {
+        $video = Video::factory()->for($this->tenant)->withClips(1, $this->user)->create();
+        Assignment::factory()->forVideo($video)->create(['status' => StatusEnum::REJECTED->value]);
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
+            ->assertOk()
+            ->assertSeeTextInOrder(['Video angeboten', 'Zeitpunkt unbekannt', 'Video zurückgegeben']);
+    }
+
+    public function testVideoOfAnotherSubmitterInSameTeamIsOutsideTheResourceScope(): void
+    {
+        $video = Video::factory()->for($this->tenant)->withClips()->create();
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])->assertNotFound();
     }
 
     private function grantVideoPermissions(): void

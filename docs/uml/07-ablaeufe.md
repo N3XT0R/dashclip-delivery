@@ -18,7 +18,7 @@ sequenceDiagram
 
     E->>UI: Datei, Start und Ende wählen
     UI->>UC: handle(file, startSec, endSec, user)
-    UC->>DB: Video und Clip anlegen (Transaktion)
+    UC->>DB: Video im aktuellen Team und Clip anlegen (Transaktion)
     UC-)EV: dispatch(video, user)
     EV->>L: handle()
     L->>Q: ProcessVideoIngestJob einstellen
@@ -27,14 +27,17 @@ sequenceDiagram
     Q->>J: handle()
     J->>P: handle(IngestContext)
     loop Schritte
-        P->>P: prüfen, validieren, Hash, Vorschau, Hochladen
+        P->>P: prüfen, validieren, Hash, ähnliche Videos,<br/>Vorschau, Hochladen
     end
     P-)N: VideoCompleted
     N-->>E: Benachrichtigung und Mail
 ```
 
 WebDAV-Uploads laufen über `ZipUploadedListener` und `ProcessWebDavZipJob`: das ZIP wird entpackt,
-und jede enthaltene Datei geht in denselben Ablauf.
+und jede enthaltene Datei geht in denselben Ablauf. Das Team bekommt ein importiertes Video über
+`AssignVideoToTeam`: es ist das Team, in dem der Einsender zuletzt gearbeitet hat, sonst sein
+persönliches Team. Im Upload-Formular kann sich der Einsender Clipbereiche um plötzliche Bildwechsel
+vorschlagen lassen (`SceneSuggestionService`, lokal mit FFmpeg).
 
 ## Wochenlauf: verteilen und benachrichtigen
 
@@ -190,3 +193,127 @@ sequenceDiagram
         AC-->>C: 200 JSON
     end
 ```
+
+## Team anlegen und per E-Mail einladen
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Teambesitzer
+    actor I as Eingeladene Person
+    participant RT as RegisterTeam
+    participant TR as TeamRepository
+    participant TM as TeamMembers
+    participant MS as TeamMembershipService
+    participant IC as TeamInvitationController
+
+    O->>RT: Team "Familie Müller" anlegen,<br/>optional bisherige Videos übernehmen
+    RT->>TR: createTeamForOwner(owner, name)
+    RT->>TR: copyChannelSelection(persönliches Team, neues Team)
+    opt Videos übernehmen
+        RT->>RT: Videos des persönlichen Teams verschieben
+    end
+    RT->>TR: rememberCurrentTeam(owner, team)
+    O->>TM: E-Mail-Adresse einladen
+    TM->>MS: invite(team, owner, email)
+    MS->>MS: nur Besitzer, nie das persönliche Team,<br/>keine bestehenden Mitglieder
+    MS-)I: TeamInvitationMail mit Link (nur Hash gespeichert)
+    I->>IC: GET /team-invitations/{token} (angemeldet)
+    IC->>MS: accept(token, user)
+    MS->>MS: Link gültig und an diese Adresse?
+    MS-->>I: Mitglied, Team erscheint im Teammenü
+```
+
+Es gibt keine Auswahl aus der Benutzerliste: wer eingeladen wird, entscheidet allein die E-Mail-Adresse.
+Das Teammenü erscheint erst mit einem geteilten Team; ohne eines bietet das Benutzermenü "Team
+anlegen" an.
+
+## Webhook-Zustellung
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant OB as VideoObserver /<br/>DownloadObserver
+    participant ES as WebhookVideoEventService
+    participant PB as WebhookPublisher
+    participant Q as Horizon
+    participant J as SendWebhookDeliveryJob
+    participant DS as WebhookDeliveryService
+    participant G as WebhookUrlGuard
+    participant E as Empfangendes System
+
+    OB->>ES: Upload fertig, Status geändert<br/>oder Download durch Kanal
+    ES->>PB: publish(team, event, data)
+    PB->>PB: WebhookDelivery(pending) je<br/>aktivem, abonniertem Endpunkt
+    PB->>Q: SendWebhookDeliveryJob einstellen (nach Commit)
+    Q->>J: handle()
+    J->>DS: attempt(delivery)
+    DS->>G: resolveTarget(url)
+    alt Adresse in privatem Netz
+        G-->>DS: abgelehnt
+        DS-->>J: failed, kein neuer Versuch
+    else öffentliche HTTPS-Adresse
+        DS->>E: POST JSON, X-Dashclip-Signature,<br/>X-Dashclip-Delivery (ohne Weiterleitungen)
+        alt 2xx
+            DS->>DS: succeeded
+        else Fehler oder Zeitüberschreitung
+            DS-->>J: Ausnahme, neuer Versuch<br/>nach 1, 5, 15, 60 Minuten
+        end
+    end
+```
+
+Die Signatur ist `HMAC-SHA256(secret, timestamp + "." + body)`. Das Geheimnis wird erzeugt oder vom
+Teambesitzer selbst vergeben und verschlüsselt gespeichert.
+
+### Testsendung beim Anbinden
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor O as Teambesitzer
+    participant WR as WebhookResource
+    participant TS as WebhookTestService
+    participant DS as WebhookDeliveryService
+    participant E as Empfangendes System
+
+    O->>WR: "Testereignis senden", Ereignis wählen
+    WR->>TS: samplePayload(event)
+    TS-->>WR: Beispieldaten in echter Form, "test": true
+    WR-->>O: Vorschau des JSON
+    O->>WR: "Jetzt senden"
+    WR->>TS: send(webhook, event)
+    TS->>DS: attempt(delivery), sofort und einmal
+    DS->>E: POST
+    E-->>DS: Antwort
+    TS-->>WR: succeeded oder failed
+    WR-->>O: "Zugestellt, HTTP 200" oder Fehlergrund
+```
+
+## Ähnliche Videos erkennen und prüfen
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as IngestPipeline
+    participant ST as DetectSimilarVideosStep
+    participant FS as VideoFingerprintService
+    participant DS as VideoSimilarityDetectionService
+    participant SS as VideoSimilarityService
+    participant R as VideoSimilarityRepository
+    actor A as Admin
+
+    P->>ST: handle(context)
+    ST->>DS: detect(video, path)
+    DS->>FS: fingerprint(path): 1 Bild je Sekunde,<br/>Differenz-Hash je Bild (FFmpeg)
+    DS->>R: Fingerabdruck speichern
+    loop frühere Videos mit Fingerabdruck
+        DS->>SS: score(neu, früher)
+        SS->>SS: Vorprüfung, dann Vergleich<br/>über verschobene Abschnitte
+    end
+    DS->>R: VideoSimilarityMatch(open) ab Wert 0,8
+    A->>A: Seite "Ähnliche Videos" öffnen
+    A->>R: bestätigen oder verwerfen
+```
+
+Erkannt werden neu kodierte, verkleinerte, farblich veränderte und gekürzte Kopien. Der Schritt hält den
+Ingest nie auf: scheitert er, wird nur eine Warnung geloggt.

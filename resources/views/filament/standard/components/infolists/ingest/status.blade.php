@@ -19,6 +19,7 @@
 
 @if ($ingestStatus)
     <div class="space-y-4">
+        <x-filament.video-wait :video="$getRecord()" :ingest="$ingestStatus" />
 
         {{-- Header --}}
         <div>

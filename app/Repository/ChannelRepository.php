@@ -33,7 +33,7 @@ class ChannelRepository
     public function getActiveChannels(): Collection
     {
         return Channel::query()
-            ->where('channels.is_video_reception_paused', false)
+            ->isActive()
             ->orderBy('id')->get();
     }
 

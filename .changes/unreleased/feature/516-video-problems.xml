@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Video administration**: Administrators can filter videos by processing failure, stalled processing, overdue start or a week without a first offer. The list shows recent progress, retry counts and troubleshooting hints without exposing raw error messages.</change>
+</feature>

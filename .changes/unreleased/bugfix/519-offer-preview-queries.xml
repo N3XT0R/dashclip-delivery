@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Video previews**: The offers and video lists now reuse the clips loaded for the page, avoiding a separate database query for every preview.</change>
+</feature>

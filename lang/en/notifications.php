@@ -9,8 +9,16 @@ use App\Notifications\UserUploadDuplicatedNotification;
 use App\Notifications\UserUploadProceedNotification;
 
 return [
+    'preferences' => [
+        'title' => 'Notifications',
+        'description' => 'Choose per event how you are notified. Changes apply from the next notification on.',
+        'required' => 'Required notice about your account, cannot be switched off.',
+    ],
+    'channels' => [
+        'mail' => 'Email',
+        'database' => 'In the portal',
+    ],
     'mail' => [
-        'title' => 'Notifications per Mail',
         'types' => [
             UserUploadDuplicatedNotification::class => 'Notify on duplicated entries',
             UserUploadProceedNotification::class => 'Notify when user upload is processed',

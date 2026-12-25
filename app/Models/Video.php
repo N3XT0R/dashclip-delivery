@@ -70,6 +70,12 @@ class Video extends Model
         return $this->hasMany(Assignment::class);
     }
 
+    /** The one resubmission after the distribution had ended, if the submitter made it. */
+    public function resubmission(): HasOne
+    {
+        return $this->hasOne(VideoResubmission::class);
+    }
+
     public function clips(): HasMany
     {
         return $this->hasMany(Clip::class);

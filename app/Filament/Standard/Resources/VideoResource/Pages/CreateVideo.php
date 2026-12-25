@@ -4,14 +4,17 @@ namespace App\Filament\Standard\Resources\VideoResource\Pages;
 
 use App\Events\Video\VideoQueuedForIngest;
 use App\Filament\Standard\Resources\VideoResource;
+use App\Filament\Standard\Resources\VideoResource\Concerns\SuggestsScenes;
 use App\Models\Clip;
 use App\Models\Team;
 use App\Models\Video;
 use App\Repository\ClipRepository;
 use App\Repository\TeamRepository;
 use App\Services\Channel\UploadTargetChannelService;
+use App\Services\Team\SubmitterNameService;
 use Carbon\CarbonInterval;
 use Closure;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
@@ -33,6 +36,8 @@ use Illuminate\Support\Str;
 
 class CreateVideo extends CreateRecord
 {
+    use SuggestsScenes;
+
     protected static string $resource = VideoResource::class;
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::ArrowUpTray;
@@ -79,6 +84,7 @@ class CreateVideo extends CreateRecord
                             ->extraAttributes(['class' => 'text-sm text-gray-500 italic'])
                             ->columnSpanFull(),
                         $this->timeFields(),
+                        $this->getSceneSuggestionComponent(),
                         $this->getClipSelectorComponent(),
                         Textarea::make('clip.note')->label(__('filament.video_upload.form.fields.note'))
                             ->rows(5)
@@ -194,7 +200,7 @@ class CreateVideo extends CreateRecord
                             $duration = $get('clip.duration');
                             $endValue = static::toSeconds($value);
 
-                            if ($start !== null && $endValue <= (int)$start) {
+                            if ($start !== null && $endValue <= static::toSeconds($start)) {
                                 $fail(__('errors.video_upload.error.end_sec_must_be_greater'));
                             }
 
@@ -253,7 +259,14 @@ class CreateVideo extends CreateRecord
      */
     protected function getUploadTeam(): ?Team
     {
-        return app(TeamRepository::class)->getDefaultTeamForUser(auth()->user());
+        $user = auth()->user();
+        $tenant = Filament::getTenant();
+        $teams = app(TeamRepository::class);
+
+        // uploads belong to the team the member is working in, so a family team shares them
+        return $tenant instanceof Team && $teams->canAccessTeam($user, $tenant)
+            ? $tenant
+            : $teams->getWorkingTeamForUser($user);
     }
 
     protected function getClipSelectorComponent(): View
@@ -290,7 +303,7 @@ class CreateVideo extends CreateRecord
         $model = parent::handleRecordCreation($data);
         $data['clip']['video_id'] = $model->getKey();
         $data['clip']['user_id'] = auth()->id();
-        $data['clip']['submitted_by'] = $user->display_name;
+        $data['clip']['submitted_by'] = app(SubmitterNameService::class)->forUpload($user, $team);
         app(ClipRepository::class)->create($this->applyPreferredChannel($data['clip'], $team));
         return $model;
     }

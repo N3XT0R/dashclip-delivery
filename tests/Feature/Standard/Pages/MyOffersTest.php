@@ -6,6 +6,7 @@ namespace Tests\Feature\Standard\Pages;
 
 use App\Auth\Abilities\AccessChannelPageAbility;
 use App\Enum\Guard\GuardEnum;
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Enum\PanelEnum;
 use App\Enum\ProcessingStatusEnum;
 use App\Enum\StatusEnum;
@@ -211,6 +212,9 @@ final class MyOffersTest extends DatabaseTestCase
 
     public function testNavigationBadgeShowsTotalAvailableOffersForCurrentChannel(): void
     {
+        self::assertSame('Kanalbetreiber', MyOffers::getNavigationGroup());
+        self::assertSame('Meine Angebote', MyOffers::getNavigationLabel());
+
         $user = User::factory()->create();
         $team = $this->app->make(TeamRepository::class)->createOwnTeamForUser($user);
         $channel = Channel::factory()->create();
@@ -261,6 +265,61 @@ final class MyOffersTest extends DatabaseTestCase
         return [$user, $channel, $assignment];
     }
 
+    public function testReviewFollowsSearchAndSortAcrossPagesAndUsesTheSelectedOffersForTheZip(): void
+    {
+        Bus::fake();
+        [$channel] = $this->actingOperator();
+        $offers = collect();
+        foreach (range(1, 6) as $number) {
+            $video = Video::factory()->create(['original_name' => "Trip {$number}.mp4"]);
+            $offers->push(Assignment::factory()->forVideo($video)->forChannel($channel)->create());
+        }
+        Assignment::factory()->forChannel($channel)->create();
+        Assignment::factory()->forVideo(Video::factory()->create(['original_name' => 'Trip 7.mp4']))->create();
+
+        $page = Livewire::test(MyOffers::class)
+            ->set('tableRecordsPerPage', 5)
+            ->searchTable('Trip')
+            ->sortTable('videoWithTrashed.original_name', 'desc')
+            ->assertSeeText('Angebote sichten')
+            ->call('reviewOffer', 1)
+            ->assertSeeTextInOrder(['Angebot 1 von 6', 'Trip 6.mp4', 'Sichtung beenden'])
+            ->assertSee('images/status/no_preview.jpg')
+            ->assertDontSee('Trip 7.mp4')
+            ->selectTableRecords([$offers->last()])
+            ->call('reviewOffer', 6)
+            ->assertSeeTextInOrder(['Angebot 6 von 6', 'Trip 1.mp4', 'Sichtung beenden'])
+            ->assertSet('selectedTableRecords', [(string)$offers->last()->getKey()])
+            ->call('reviewOffer', 5)
+            ->assertSeeTextInOrder(['Angebot 5 von 6', 'Trip 2.mp4', 'Sichtung beenden'])
+            ->call('reviewOffer', null)
+            ->assertDontSeeText('Sichtung beenden');
+
+        $page->selectTableRecords([$offers->first(), $offers->last()])
+            ->call('mountAction', 'download_selected', [], ['table' => true, 'bulk' => true])
+            ->call('callMountedAction')
+            ->assertHasNoTableBulkActionErrors();
+        self::assertSame(2, Export::query()->sole()->total_rows);
+    }
+
+    public function testReviewReturnsOnlyAfterConfirmationAndOnlyForAvailableOffers(): void
+    {
+        [, , $offer] = $this->operatorWithOffer();
+        $page = Livewire::test(MyOffers::class)
+            ->call('reviewOffer', 1)
+            ->assertSeeText('Angebot 1 von 1')
+            ->call('mountAction', 'return', [], ['table' => true, 'recordKey' => (string)$offer->getKey()]);
+
+        self::assertSame(StatusEnum::NOTIFIED->value, $offer->refresh()->status);
+        $page->call('callMountedAction')
+            ->assertDontSeeText('Sichtung beenden')
+            ->set('activeTab', 'returned')
+            ->call('reviewOffer', 1)
+            ->assertDontSeeText('Angebote sichten');
+
+        self::assertSame(StatusEnum::REJECTED->value, $offer->refresh()->status);
+    }
+
     public function testBulkDownloadStartsAnOfferExportForTheSelection(): void
     {
         Bus::fake();
@@ -274,6 +333,7 @@ final class MyOffersTest extends DatabaseTestCase
 
         $export = Export::query()->sole();
         $this->assertSame(OfferExporter::class, $export->exporter);
+        self::assertSame($channel->getKey(), $export->offer_channel_id);
         $this->assertTrue($export->user->is($user));
         $this->assertSame(1, $export->total_rows);
     }
@@ -553,8 +613,11 @@ final readonly class RecordingAssignmentService extends AssignmentService
         $this->calls = new Collection();
     }
 
-    public function returnAssignment(Assignment $assignment, ?User $user = null): bool
-    {
+    public function returnAssignment(
+        Assignment $assignment,
+        ?User $user = null,
+        ?OfferReturnReasonEnum $reason = null,
+    ): bool {
         $this->calls->push([$assignment, $user]);
 
         return true;

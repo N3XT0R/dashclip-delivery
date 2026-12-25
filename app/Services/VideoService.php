@@ -10,6 +10,7 @@ use App\Exceptions\Video\VideoFileRemovalException;
 use App\Facades\DynamicStorage;
 use App\Models\Clip;
 use App\Models\Video;
+use App\Repository\TeamRepository;
 use App\Repository\VideoRepository;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
@@ -19,8 +20,10 @@ use Throwable;
 
 readonly class VideoService
 {
-    public function __construct(private VideoRepository $videoRepository)
-    {
+    public function __construct(
+        private VideoRepository $videoRepository,
+        private TeamRepository $teamRepository,
+    ) {
     }
 
     public function isDuplicate(string $hash): bool
@@ -67,13 +70,17 @@ readonly class VideoService
         return $this->videoRepository->getClipForVideo($video, $startSec, $endSec);
     }
 
+    /**
+     * Assigns an imported video to the team its uploader works in.
+     * @param Video $video
+     * @return bool whether a team was assigned
+     */
     public function assignVideoToOwnTeam(Video $video): bool
     {
         $result = false;
         $firstClip = $video->clips()->first();
         if ($firstClip !== null) {
-            $user = $firstClip->user;
-            $team = $user->ownTeams->first();
+            $team = $this->teamRepository->getWorkingTeamForUser($firstClip->user);
             if ($team !== null) {
                 $result = $this->videoRepository->update($video, [
                     'team_id' => $team->getKey()

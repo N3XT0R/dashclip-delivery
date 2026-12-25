@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Application;
 
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Application\Offer\ReturnAssignment;
 use App\Models\Assignment;
 use App\Models\User;
@@ -64,7 +65,7 @@ final class ReturnAssignmentTest extends DatabaseTestCase
     {
         $repository = Mockery::mock(AssignmentRepository::class);
 
-        return new readonly class($repository) extends AssignmentService {
+        return new readonly class ($repository) extends AssignmentService {
             /** @var Collection<int, Assignment> */
             public Collection $returnedAssignments;
 
@@ -74,8 +75,11 @@ final class ReturnAssignmentTest extends DatabaseTestCase
                 $this->returnedAssignments = new Collection();
             }
 
-            public function returnAssignment(Assignment $assignment, ?User $user = null): bool
-            {
+            public function returnAssignment(
+                Assignment $assignment,
+                ?User $user = null,
+                ?OfferReturnReasonEnum $reason = null,
+            ): bool {
                 $this->returnedAssignments->push($assignment);
 
                 return true;

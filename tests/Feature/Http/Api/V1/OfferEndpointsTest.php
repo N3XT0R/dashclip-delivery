@@ -74,6 +74,27 @@ final class OfferEndpointsTest extends DatabaseTestCase
         $this->assertDatabaseHas('batches', ['id' => $batchId, 'type' => 'api']);
     }
 
+    public function testStoreRespectsScheduledAndIndefinitePausesBeforeCreatingABatch(): void
+    {
+        [$user, $channel] = $this->actingOperator(['offers:write']);
+        $video = Video::factory()->withClips(1, $user)->create();
+        $payload = ['video_id' => $video->getKey(), 'channel_id' => $channel->getKey()];
+        $channel->update(['reception_pause_starts_at' => now()->subHour(), 'reception_pause_ends_at' => now()->addHour()]);
+        $batches = Batch::query()->count();
+
+        $this->postJson('/api/v1/offers', $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors(['channel_id']);
+        $channel->update(['is_video_reception_paused' => true]);
+        $this->travel(2)->hours();
+        $this->postJson('/api/v1/offers', $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors(['channel_id']);
+        self::assertSame($batches, Batch::query()->count());
+        $this->assertDatabaseMissing('assignments', $payload);
+
+        $channel->update(['is_video_reception_paused' => false]);
+        $this->postJson('/api/v1/offers', $payload)->assertCreated();
+    }
+
     public function testStoreRejectsInvisibleVideoOrChannel(): void
     {
         $this->actingOperator(['offers:write']);

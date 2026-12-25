@@ -157,36 +157,25 @@ final class UserTest extends DatabaseTestCase
     }
 
 
-    public function testScopeReturnsOwnTeam(): void
+    public function testGetTenantsListsSharedTeamsWithoutThePersonalOne(): void
     {
-        User::unsetEventDispatcher();
-        $user = User::factory()
-            ->withOwnTeam()
-            ->create();
-        $user->refresh();
-        $team = $user->teams()->first();
-
-        $gotTeam = User::query()->isOwnTeam($user)->first();
-
-        $this->assertSame($team->getKey(), $gotTeam->getKey());
-    }
-
-    public function testGetTenantsReturnsAllTeams(): void
-    {
-        $user = User::factory()->create();
-        $existingTeamIds = $user->teams()->pluck('teams.id');
+        $user = User::factory()->withOwnTeam()->create();
         $teams = Team::factory()->count(2)->create();
         $user->teams()->attach($teams->pluck('id')->all());
 
-        $panel = Panel::make()->id(PanelEnum::STANDARD->value);
+        $tenants = $user->getTenants(Panel::make()->id(PanelEnum::STANDARD->value));
 
-        $tenants = $user->getTenants($panel);
+        $this->assertEqualsCanonicalizing($teams->pluck('id')->all(), $tenants->pluck('id')->all());
+    }
 
-        $this->assertCount($existingTeamIds->count() + $teams->count(), $tenants);
-        $this->assertEqualsCanonicalizing(
-            $existingTeamIds->merge($teams->pluck('id'))->unique()->all(),
-            $tenants->pluck('id')->all()
-        );
+    public function testGetTenantsListsThePersonalTeamWhileThereIsNoSharedOne(): void
+    {
+        $user = User::factory()->withOwnTeam()->create();
+
+        $tenants = $user->getTenants(Panel::make()->id(PanelEnum::STANDARD->value));
+
+        $this->assertCount(1, $tenants);
+        $this->assertTrue($tenants->first()->is_personal);
     }
 
     public function testTeamRolesMorphToManyReturnsAssignedRoles(): void
@@ -199,11 +188,27 @@ final class UserTest extends DatabaseTestCase
 
         $roles = $user->teamRoles;
 
-        $this->assertTrue($roles->contains(fn($assignedRole) => $assignedRole->is($role)));
+        $this->assertTrue($roles->contains(fn ($assignedRole) => $assignedRole->is($role)));
         $this->assertSame(
             $user->getKey(),
             (int) $roles->firstWhere('id', $role->getKey())->pivot->model_id
         );
+    }
+
+    public function testTeamRolesCarryTheTeamOfTheAssignmentWhenTeamPermissionsAreEnabled(): void
+    {
+        config(['permission.teams' => true]);
+        $user = User::factory()->create();
+
+        $this->assertContains('team_id', $user->teamRoles()->getPivotColumns());
+    }
+
+    public function testTeamRolesCarryNoTeamWhenTeamPermissionsAreDisabled(): void
+    {
+        config(['permission.teams' => false]);
+        $user = User::factory()->create();
+
+        $this->assertNotContains('team_id', $user->teamRoles()->getPivotColumns());
     }
 
     public function testMailConfigsReturnsConfigsForUser(): void

@@ -2,16 +2,20 @@
 
 namespace App\Services;
 
+use App\Enum\Offer\OfferReturnReasonEnum;
 use App\Enum\StatusEnum;
 use App\Exceptions\Video\VideoUnavailableForOfferException;
 use App\Models\{Assignment, Batch, Channel, User, Video};
 use App\Repository\AssignmentRepository;
+use App\Repository\OfferReturnRepository;
 use App\Services\Auth\ImpersonationService;
 use App\Repository\ClipRepository;
 use App\Repository\VideoRepository;
+use App\Repository\VideoResubmissionRepository;
 use App\ValueObjects\AssignmentRun;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -115,6 +119,7 @@ readonly class AssignmentService
         bool $viaPreferred = false
     ): int {
         $count = 0;
+        $offeredVideoIds = [];
         foreach ($group as $video) {
             try {
                 $this->assignmentRepository->createAssignment($video, $channel, $run->batch, $viaPreferred);
@@ -130,7 +135,12 @@ readonly class AssignmentService
 
             $run->recordAssignment($video->getKey(), $channel->getKey());
             $run->decrementQuota($channel->getKey());
+            $offeredVideoIds[] = (int) $video->getKey();
             $count++;
+        }
+
+        if ($offeredVideoIds !== []) {
+            app(VideoResubmissionRepository::class)->markOffered($offeredVideoIds);
         }
 
         return $count;
@@ -181,20 +191,31 @@ readonly class AssignmentService
     }
 
     /**
-     * Return an assignment.
+     * Return an assignment and record the return with its optional reason.
      * @param Assignment $assignment
      * @param User|null $user
+     * @param OfferReturnReasonEnum|null $reason why the channel returns it, if it said so
      * @return bool
      */
-    public function returnAssignment(Assignment $assignment, ?User $user = null): bool
-    {
+    public function returnAssignment(
+        Assignment $assignment,
+        ?User $user = null,
+        ?OfferReturnReasonEnum $reason = null,
+    ): bool {
         if (false === $this->canReturnAssignment($assignment)) {
             return false;
         }
 
         $assignment->status = StatusEnum::REJECTED->value;
 
-        $result = $assignment->save();
+        $result = DB::transaction(function () use ($assignment, $reason): bool {
+            $saved = $assignment->save();
+            if ($saved) {
+                app(OfferReturnRepository::class)->record($assignment, $reason);
+            }
+
+            return $saved;
+        });
         if ($result) {
             activity('assignments')
                 ->causedBy($user)
@@ -204,6 +225,7 @@ readonly class AssignmentService
                     'channel_id' => $assignment->channel_id,
                     'video_name' => $assignment->videoWithTrashed?->original_name,
                     'returned_at' => now()->toDateTimeString(),
+                    'reason' => $reason?->value,
                 ])
                 ->log('Assignment rejected by channel');
         }

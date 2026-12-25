@@ -21,6 +21,20 @@ class ChannelRepositoryTest extends DatabaseTestCase
         $this->channelRepository = $this->app->make(ChannelRepository::class);
     }
 
+    public function testPausingAChannelDoesNotChangeTheNumberOfPendingApplications(): void
+    {
+        $channel = Channel::factory()->create();
+        $before = $this->channelRepository->getChannelApplicationPendingAmount();
+        ChannelApplication::factory()->forExistingChannel($channel)->create();
+        $this->channelRepository->update($channel, [
+            'reception_pause_starts_at' => now()->subHour(),
+            'reception_pause_ends_at' => now()->addHour(),
+        ]);
+
+        self::assertSame($before + 1, $this->channelRepository->getChannelApplicationPendingAmount());
+        self::assertFalse($this->channelRepository->getActiveChannels()->contains($channel));
+    }
+
     public function testGetActiveChannelsReturnsOnlyUnpausedChannels(): void
     {
         // Ensure a clean database state

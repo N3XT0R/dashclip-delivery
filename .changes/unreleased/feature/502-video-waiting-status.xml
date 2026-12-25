@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Distribution status**: Submitters waiting for a first offer can see when processing finished, why the last run left their video waiting and when the next regular run is scheduled, where known.</change>
+</feature>

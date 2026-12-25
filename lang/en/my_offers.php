@@ -3,6 +3,29 @@
 declare(strict_types=1);
 
 return [
+    'review' => [
+        'start' => 'Review offers',
+        'position' => 'Offer :position of :total',
+        'previous' => 'Previous',
+        'next' => 'Next',
+        'play' => 'Play / pause',
+        'space' => 'Space',
+        'select' => 'Select for ZIP',
+        'remove' => 'Remove from selection',
+        'return' => 'Return offer',
+        'zip' => 'Request ZIP',
+        'close' => 'Finish review',
+    ],
+    'usage' => [
+        'heading' => 'Used in',
+        'reference' => 'Reference',
+        'video_url' => 'Video URL',
+        'edit' => 'Edit usage reference',
+        'reference_too_long' => 'The reference must not exceed 255 characters.',
+        'url_too_long' => 'The video URL must not exceed 2048 characters.',
+        'invalid_url' => 'Enter an absolute HTTPS URL with a host, without credentials or whitespace.',
+        'not_editable' => 'Only downloaded offers can be edited.',
+    ],
     'title' => 'My Offers',
     'navigation_label' => 'My Offers',
     'navigation_group' => 'Media',
@@ -38,6 +61,21 @@ return [
     ],
 
     'table' => [
+        'filters' => [
+            'watchlist' => 'Watchlist only',
+            'duration_min' => 'Duration from',
+            'duration_max' => 'Duration up to',
+            'size_min' => 'Size from',
+            'size_max' => 'Size up to',
+            'uploader' => 'Uploader',
+            'offered_from' => 'Offered from',
+            'offered_until' => 'Offered until',
+            'note' => 'Own note contains',
+            'units' => [
+                'seconds' => 'seconds',
+                'megabytes' => 'MB',
+            ],
+        ],
         'columns' => [
             'video_title' => 'Video',
             'uploader' => 'Uploader',
@@ -60,6 +98,8 @@ return [
             'no' => 'No',
         ],
         'actions' => [
+            'watchlist_add' => 'Add to watchlist',
+            'watchlist_remove' => 'Remove from watchlist',
             'view_details' => 'Details',
             'download' => 'Download',
             'download_again' => 'Download again',
@@ -115,7 +155,8 @@ return [
     'export' => [
         'gone' => [
             'title' => 'Download expired',
-            'body' => 'This download is no longer available. Prepared downloads are removed after one day. Just start the download again in your offers.',
+            'body' => 'This download is no longer available. Prepared downloads are removed after one day.'
+                .' Just start the download again in your offers.',
             'back' => 'Go to my offers',
         ],
         'submit' => 'Prepare download',
@@ -124,7 +165,8 @@ return [
         'completed' => [
             'title' => 'Download ready',
             'ready' => ':ready video is ready.|:ready of :total videos are ready.',
-            'skipped' => ':count video was not available and was skipped.|:count videos were not available and were skipped.',
+            'skipped' => ':count video was not available and was skipped.|:count videos were not available and'
+                .' were skipped.',
         ],
         'failed' => [
             'title' => 'Download not possible',

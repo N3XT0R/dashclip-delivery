@@ -5,28 +5,21 @@ declare(strict_types=1);
 namespace App\Console\Commands\VideoProcessing;
 
 use App\Enum\ProcessingStatusEnum;
-use App\Repository\VideoRepository;
-use Illuminate\Support\LazyCollection;
+use App\ValueObjects\StaleVideoRequeueRuleValueObject;
 use Symfony\Component\Console\Attribute\AsCommand;
 
 #[AsCommand(
     name: 'video-processing:requeue-failed',
     description: 'Requeue failed videos for processing',
 )]
-class RequeueFailedVideosCommand extends AbstractRequeueVideosCommand
+class RequeueFailedVideosCommand extends AbstractRequeueStaleVideosCommand
 {
-    protected function getVideos(VideoRepository $videoRepository): LazyCollection
+    protected function getRequeueRule(): StaleVideoRequeueRuleValueObject
     {
-        return $videoRepository->getLazyForRequeue(
-            now()->subHour(),
-            ProcessingStatusEnum::Failed,
-            chunkSize: 50,
+        return new StaleVideoRequeueRuleValueObject(
+            status: ProcessingStatusEnum::Failed,
+            staleAfterMinutes: 60,
+            errorLogMessage: 'Error requeuing failed videos',
         );
     }
-
-    protected function getErrorLogMessage(): string
-    {
-        return 'Error requeuing failed videos';
-    }
-
 }

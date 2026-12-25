@@ -4,6 +4,7 @@
 
 @source '../../../../app/Filament/Standard/**/*';
 @source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/components/filament/offer-review.blade.php';
 @source '../../../../resources/views/onboarding/**/*';
 @source '../../../../resources/views/components/public/brand.blade.php';
 @source '../../../../resources/views/components/public/language*.blade.php';
