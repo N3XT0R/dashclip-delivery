@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Webhooks**: The events to choose from when creating or editing an endpoint, and in the list of endpoints, show their names again instead of internal keys.</change>
+</feature>
