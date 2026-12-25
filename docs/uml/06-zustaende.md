@@ -91,6 +91,32 @@ stateDiagram-v2
     skipped --> [*]
 ```
 
+## Webhook-Zustellung (`WebhookDelivery.status`, `WebhookDeliveryStatusEnum`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending : Ereignis für einen<br/>abonnierten Endpunkt
+    pending --> succeeded : Endpunkt antwortet mit 2xx
+    pending --> pending : Fehler oder Zeitüberschreitung,<br/>neuer Versuch nach 1, 5, 15, 60 Minuten
+    pending --> failed : fünfter Versuch fehlgeschlagen<br/>oder Adresse in privatem Netz
+    succeeded --> [*]
+    failed --> [*]
+```
+
+Eine Testsendung aus dem Bereich für Einsender wird sofort und nur einmal versucht: sie endet direkt in
+`succeeded` oder `failed`.
+
+## Ähnliches Video (`VideoSimilarityMatch.status`, `VideoSimilarityStatusEnum`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> open : Ingest findet ein ähnliches<br/>früheres Video (Wert ab 0,8)
+    open --> confirmed : Admin bestätigt die Kopie
+    open --> dismissed : Admin verwirft den Hinweis
+    confirmed --> [*]
+    dismissed --> [*]
+```
+
 ## Lauf (`Batch.type`, `BatchTypeEnum`)
 
 Ein `Batch` hat keinen Lebenszyklus, sondern einen Typ: `assign` (Verteilung), `notify`
