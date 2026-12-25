@@ -5,12 +5,29 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Models\Video;
+use App\Services\Webhook\WebhookVideoEventService;
 use Illuminate\Database\Eloquent\Model;
 use Log;
 use Throwable;
 
 class VideoObserver extends BaseObserver
 {
+    /** A new video means its file arrived; the team's endpoints hear about it. */
+    public function created(Video|Model $model): void
+    {
+        app(WebhookVideoEventService::class)->uploadCompleted($model);
+    }
+
+    public function updated(Video|Model $model): void
+    {
+        if ($model->wasChanged('processing_status')) {
+            $previous = $model->getRawOriginal('processing_status');
+            app(WebhookVideoEventService::class)->processingStatusChanged(
+                $model,
+                $previous === null ? null : (string) $previous
+            );
+        }
+    }
 
     public function forceDeleting(Video|Model $model): bool
     {

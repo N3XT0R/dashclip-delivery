@@ -102,4 +102,16 @@ class TeamPolicy
         return $this->teamRepository->isUserOwnerOfTeam($user, $team) ||
             $this->roleRepository->canAccessEverything($user);
     }
+
+    /**
+     * Webhook endpoints receive data about all of the team's videos, so only its owner manages them.
+     *
+     * @param User $user the acting user
+     * @param Team|null $team the team
+     * @return bool
+     */
+    public function manageWebhooks(User $user, ?Team $team): bool
+    {
+        return $this->manageChannels($user, $team);
+    }
 }
