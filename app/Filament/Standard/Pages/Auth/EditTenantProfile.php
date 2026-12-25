@@ -49,6 +49,8 @@ class EditTenantProfile extends BaseProfile
                 ->label(__('teams.actions.delete'))
                 ->color('danger')
                 ->requiresConfirmation()
+                // the team created with the account stays, only further teams can be deleted
+                ->visible(fn (): bool => !$this->tenant->is_personal)
                 ->modalDescription(__('teams.actions.delete_description'))
                 ->action(function (): void {
                     /** @var Team $team */

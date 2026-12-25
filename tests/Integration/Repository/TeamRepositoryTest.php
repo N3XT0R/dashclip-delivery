@@ -30,6 +30,17 @@ class TeamRepositoryTest extends DatabaseTestCase
         $this->assertSame($team->getKey(), $this->teamRepository->getDefaultTeamForUser($user)->getKey());
     }
 
+    public function testDefaultTeamIsThePersonalOneEvenWhenAFurtherTeamComesFirst(): void
+    {
+        $user = User::withoutEvents(static fn (): User => User::factory()->create());
+        $further = $this->teamRepository->createTeamForOwner($user, 'Family');
+        $personal = $this->teamRepository->createOwnTeamForUser($user);
+
+        $this->assertTrue($personal->is_personal);
+        $this->assertFalse($further->refresh()->is_personal);
+        $this->assertTrue($this->teamRepository->getDefaultTeamForUser($user)->is($personal));
+    }
+
     public function testGetDefaultTeamForUserReturnsNull(): void
     {
         User::unsetEventDispatcher();

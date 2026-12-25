@@ -140,7 +140,7 @@ readonly class TeamMembershipService
     {
         $this->assertOwner($team, $owner);
 
-        if ($this->teams->getDefaultTeamForUser($owner)?->is($team)) {
+        if ($team->is_personal) {
             throw new TeamDeletionNotAllowedException('teams.errors.personal_team');
         }
 

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="fixed">**Teams**: The team created together with an account can no longer be deleted, and its delete button is gone. It also stays the default team when its owner creates further teams.</change>
+</feature>
