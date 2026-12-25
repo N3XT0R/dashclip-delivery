@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**Webhooks**: Team owners can register HTTPS endpoints that are notified when an upload completes, the processing status of a video changes or a channel downloads a video. Every notification is signed, carries a stable event id and is retried a limited number of times; the delivery state of each endpoint is visible in the team settings.</change>
+</feature>

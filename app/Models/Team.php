@@ -60,6 +60,11 @@ class Team extends Model
      * The channel assignments of this team, including channels that are currently paused.
      * @return HasMany<ChannelTeamPivot>
      */
+    public function webhooks(): HasMany
+    {
+        return $this->hasMany(Webhook::class);
+    }
+
     public function channelAssignments(): HasMany
     {
         return $this->hasMany(ChannelTeamPivot::class);

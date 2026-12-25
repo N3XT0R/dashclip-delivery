@@ -33,6 +33,16 @@ final class VideoObserverTest extends DatabaseTestCase
         Storage::disk('local')->assertMissing($videoPath);
     }
 
+    public function testVideoWithoutStoredFileIsDeletedWithoutTouchingStorage(): void
+    {
+        Storage::fake('local');
+        $video = Video::factory()->create(['path' => '', 'disk' => 'local']);
+
+        $this->assertTrue($video->forceDelete());
+
+        $this->assertDatabaseMissing('videos', ['id' => $video->getKey()]);
+    }
+
     public function testDeletingStopsWhenPrimaryFileDeletionFails(): void
     {
         $hash = 'd2b4c9f1e3a54b6c8d9e0fa1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1';
