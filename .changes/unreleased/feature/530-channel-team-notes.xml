@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**My offers**: Channel teams can leave internal comments and one to five star ratings on offers, with author and time. A column shows how many notes an offer has and its average rating, and the offer's notes show who put it on the shared watchlist or took it off. Submitters and other channels never see these notes, and notes change neither the offer nor its deadline.</change>
+</feature>

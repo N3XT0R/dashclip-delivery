@@ -28,6 +28,7 @@ final class Columns
             $this->createdAt($page),
             $this->downloadedAt($page),
             $this->returnedAt($page),
+            $this->teamNotes(),
         ];
     }
 
@@ -35,6 +36,24 @@ final class Columns
      | Public component factories
      | -----------------------------------------------------------------
      */
+
+    /** Number of internal team notes and their average rating, empty without notes. */
+    public function teamNotes(): TextColumn
+    {
+        return TextColumn::make('team_notes_count')
+            ->label(__('offer_team_notes.column'))
+            ->formatStateUsing(static function (int $state, Assignment $record): string {
+                $average = $record->getAttribute('team_notes_avg_rating');
+                if ($state === 0) {
+                    return '-';
+                }
+
+                return $average === null
+                    ? (string) $state
+                    : sprintf('%d · ★ %s', $state, number_format((float) $average, 1, ',', ''));
+            })
+            ->toggleable();
+    }
 
     public function videoPreview(MyOffers $page): ViewColumn
     {
