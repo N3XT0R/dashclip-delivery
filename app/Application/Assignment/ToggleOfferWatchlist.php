@@ -6,6 +6,7 @@ namespace App\Application\Assignment;
 
 use App\Models\Assignment;
 use App\Models\User;
+use App\Repository\OfferTeamNoteRepository;
 use App\Repository\OfferWatchlistRepository;
 
 /**
@@ -32,6 +33,13 @@ readonly class ToggleOfferWatchlist
         } else {
             $this->watchlist->add($assignment, $user);
         }
+
+        // the watchlist is shared by the channel team, so changes stay traceable
+        activity('assignments')
+            ->causedBy($user)
+            ->performedOn($assignment)
+            ->withProperties(['assignment_id' => $assignment->getKey(), 'channel_id' => $assignment->channel_id])
+            ->log($isOnWatchlist ? OfferTeamNoteRepository::WATCHLIST_REMOVED : OfferTeamNoteRepository::WATCHLIST_ADDED);
 
         $assignment->unsetRelation('watchlistEntry');
 

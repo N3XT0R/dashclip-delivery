@@ -8,6 +8,7 @@ use App\Application\Assignment\ToggleOfferWatchlist;
 use App\Enum\StatusEnum;
 use App\Models\Assignment;
 use App\Models\User;
+use App\Repository\OfferTeamNoteRepository;
 use Tests\DatabaseTestCase;
 
 final class ToggleOfferWatchlistTest extends DatabaseTestCase
@@ -56,5 +57,24 @@ final class ToggleOfferWatchlistTest extends DatabaseTestCase
         $assignment->delete();
 
         $this->assertDatabaseCount('offer_watchlist_entries', 0);
+    }
+
+    public function testEveryChangeOfTheSharedMarkIsTraceable(): void
+    {
+        $assignment = Assignment::factory()->create();
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+        $toggle = $this->app->make(ToggleOfferWatchlist::class);
+
+        $toggle->handle($assignment, $first);
+        $toggle->handle($assignment, $second);
+
+        $history = $this->app->make(OfferTeamNoteRepository::class)->watchlistHistory($assignment);
+        self::assertSame(
+            [OfferTeamNoteRepository::WATCHLIST_REMOVED, OfferTeamNoteRepository::WATCHLIST_ADDED],
+            $history->pluck('description')->all()
+        );
+        self::assertTrue($history->first()->causer->is($second));
+        self::assertTrue($history->last()->causer->is($first));
     }
 }

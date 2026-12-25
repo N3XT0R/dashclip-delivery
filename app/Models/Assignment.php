@@ -99,6 +99,11 @@ class Assignment extends Model
         return $this->hasOne(OfferWatchlistEntry::class);
     }
 
+    public function teamNotes(): HasMany
+    {
+        return $this->hasMany(OfferTeamNote::class);
+    }
+
     public function latestDownload(): HasOne
     {
         return $this->hasOne(Download::class)->latestOfMany('downloaded_at');

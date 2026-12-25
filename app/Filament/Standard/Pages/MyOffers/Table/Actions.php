@@ -38,6 +38,7 @@ final readonly class Actions
     {
         return [
             $this->viewDetails($page),
+            app(TeamNotesActionFactory::class)->make(),
             app(UsageReferenceActionFactory::class)->make(),
             $this->downloadAgain($page),
             $this->download($page),
