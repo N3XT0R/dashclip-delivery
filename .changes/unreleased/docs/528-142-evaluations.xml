@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**Planning**: Two proposals for review: resumable uploads as the basis for a desktop upload client, and cloud storage that each team connects itself before the platform opens to everyone.</change>
+</feature>
