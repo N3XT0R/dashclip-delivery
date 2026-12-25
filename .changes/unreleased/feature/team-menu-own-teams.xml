@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Teams**: A new team, for example for a family, can be created from the user menu. On creation, existing videos can be moved into it, and it starts with the same channel selection. Uploads then land in the team last opened, and the personal team only serves as fallback.</change>
+  <change type="changed">**Team menu**: The team menu appears once there is a shared team and lists shared teams only. Nobody can be invited into the personal team; the members page offers creating a team instead.</change>
+  <change type="fixed">**Uploads**: Imported files no longer land in an arbitrary team when the uploader owns more than one.</change>
+</feature>

@@ -9,6 +9,8 @@ return [
         'display_name_helper' => 'Optional, for example "The Miller family". Channels see this name for videos uploaded by any member of the team.',
         'use_shared_name' => 'Use the shared name for all members',
         'use_shared_name_helper' => 'When switched off, channels see each member\'s own submitter name.',
+        'take_over_videos' => '{1} Move my existing video into this team|[2,*] Move my existing :count videos into this team',
+        'take_over_videos_helper' => 'Moved videos are visible to the team members and count towards its statistics. Without moving, they stay in your own video list only. New uploads land in this team from now on.',
     ],
     'register' => [
         'label' => 'Create team',
@@ -16,6 +18,8 @@ return [
     'members' => [
         'navigation_label' => 'Team members',
         'title' => 'Team members',
+        'personal_heading' => 'No shared team yet',
+        'personal_description' => 'To invite family members or other people by email, create a team first, for example "The Miller family". Uploads then land in that team.',
         'invitations_heading' => 'Open invitations',
         'no_invitations' => 'No open invitations.',
         'invitation_expires' => 'valid until :date',
@@ -35,7 +39,7 @@ return [
         'remove' => 'Remove',
         'revoke' => 'Revoke',
         'delete' => 'Delete team',
-        'delete_description' => 'Only teams without videos can be deleted. Your personal team stays.',
+        'delete_description' => 'Only teams without videos can be deleted. Your uploads then land in your personal area again.',
     ],
     'notifications' => [
         'invited' => 'Invitation sent to :email',
@@ -51,6 +55,7 @@ return [
         'invitation_invalid' => 'This invitation is no longer valid. Ask the team owner for a new one.',
         'invitation_other_account' => 'This invitation was sent to another e-mail address. Sign in with that address to accept it.',
         'personal_team' => 'Your personal team cannot be deleted.',
+        'personal_team_invite' => 'Nobody can be invited into your personal area. Create a team for that.',
         'has_videos' => 'The team still has videos and cannot be deleted.',
     ],
     'mail' => [

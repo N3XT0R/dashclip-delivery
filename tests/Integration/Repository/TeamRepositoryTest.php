@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Repository;
 
+use App\Models\Channel;
 use App\Models\Team;
 use App\Models\User;
 use App\Repository\TeamRepository;
@@ -39,6 +40,88 @@ class TeamRepositoryTest extends DatabaseTestCase
         $this->assertTrue($personal->is_personal);
         $this->assertFalse($further->refresh()->is_personal);
         $this->assertTrue($this->teamRepository->getDefaultTeamForUser($user)->is($personal));
+    }
+
+    public function testWorkingTeamIsThePersonalOneWithoutASharedTeam(): void
+    {
+        $user = User::factory()->withOwnTeam()->create();
+
+        $working = $this->teamRepository->getWorkingTeamForUser($user);
+
+        $this->assertTrue($working->is_personal);
+        $this->assertFalse($this->teamRepository->hasSharedTeam($user));
+        $this->assertTrue($this->teamRepository->getSwitchableTeamsForUser($user)->sole()->is($working));
+    }
+
+    public function testWorkingTeamIsTheNewestSharedTeamUntilOneIsRemembered(): void
+    {
+        $user = User::factory()->withOwnTeam()->create();
+        $older = $this->teamRepository->createTeamForOwner($user, 'Familie Müller');
+        $newer = $this->teamRepository->createTeamForOwner($user, 'Dashcam WG');
+
+        $this->assertTrue($this->teamRepository->hasSharedTeam($user));
+        $this->assertTrue($this->teamRepository->getWorkingTeamForUser($user)->is($newer));
+
+        $this->teamRepository->rememberCurrentTeam($user, $older);
+
+        $this->assertSame($older->getKey(), $user->refresh()->current_team_id);
+        $this->assertTrue($this->teamRepository->getWorkingTeamForUser($user)->is($older));
+        $this->assertEqualsCanonicalizing(
+            [$older->getKey(), $newer->getKey()],
+            $this->teamRepository->getSwitchableTeamsForUser($user)->modelKeys()
+        );
+    }
+
+    public function testPersonalTeamIsNeverRemembered(): void
+    {
+        $user = User::factory()->withOwnTeam()->create();
+        $shared = $this->teamRepository->createTeamForOwner($user, 'Familie Müller');
+        $this->teamRepository->rememberCurrentTeam($user, $shared);
+
+        $this->teamRepository->rememberCurrentTeam($user, $this->teamRepository->getDefaultTeamForUser($user));
+
+        $this->assertSame($shared->getKey(), $user->refresh()->current_team_id);
+    }
+
+    public function testWorkingTeamFallsBackWhenTheRememberedTeamWasLeft(): void
+    {
+        $owner = User::factory()->withOwnTeam()->create();
+        $member = User::factory()->withOwnTeam()->create();
+        $family = $this->teamRepository->createTeamForOwner($owner, 'Familie Müller');
+        $family->users()->attach($member);
+        $this->teamRepository->rememberCurrentTeam($member, $family);
+
+        $family->users()->detach($member);
+
+        $this->assertTrue($this->teamRepository->getWorkingTeamForUser($member->refresh())->is_personal);
+    }
+
+    public function testRememberedTeamIsClearedWhenItIsDeleted(): void
+    {
+        $user = User::factory()->withOwnTeam()->create();
+        $shared = $this->teamRepository->createTeamForOwner($user, 'Familie Müller');
+        $this->teamRepository->rememberCurrentTeam($user, $shared);
+
+        $shared->delete();
+
+        $this->assertNull($user->refresh()->current_team_id);
+        $this->assertTrue($this->teamRepository->getWorkingTeamForUser($user)->is_personal);
+    }
+
+    public function testCopyChannelSelectionGivesTheNewTeamTheSameChannelsAndQuotas(): void
+    {
+        $user = User::factory()->withOwnTeam()->create();
+        $personal = $this->teamRepository->getDefaultTeamForUser($user);
+        $channel = Channel::factory()->create();
+        $personal->channelAssignments()->create(['channel_id' => $channel->getKey(), 'quota' => 7]);
+        $shared = $this->teamRepository->createTeamForOwner($user, 'Familie Müller');
+
+        $this->teamRepository->copyChannelSelection($personal, $shared);
+
+        $copy = $shared->channelAssignments()->sole();
+        $this->assertSame($channel->getKey(), $copy->channel_id);
+        $this->assertSame(7, $copy->quota);
+        $this->assertSame(1, $personal->channelAssignments()->count());
     }
 
     public function testGetDefaultTeamForUserReturnsNull(): void

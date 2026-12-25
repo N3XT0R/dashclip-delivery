@@ -36,7 +36,7 @@ readonly class UploadVideoUseCase
         $path = $file->store('', 'videos');
 
         try {
-            $team = $this->teamRepository->getDefaultTeamForUser($user);
+            $team = $this->teamRepository->getWorkingTeamForUser($user);
             $video = DB::transaction(function () use ($path, $file, $startSec, $endSec, $user, $team): Video {
                 $video = $this->videoRepository->create([
                     'original_name' => $file->getClientOriginalName(),

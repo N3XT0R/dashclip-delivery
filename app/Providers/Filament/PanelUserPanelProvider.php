@@ -10,6 +10,7 @@ use App\Filament\Standard\Pages\Auth\EditTenantProfile;
 use App\Filament\Standard\Pages\Auth\RegisterTeam;
 use App\Filament\Standard\Pages\Auth\Register;
 use App\Filament\Pages\Auth\Login;
+use App\Http\Middleware\RememberCurrentTeam;
 use App\Http\Middleware\SetDefaultTenant;
 use App\Http\Middleware\SetGuestLocale;
 use App\Filament\Standard\Pages\ChannelApplication;
@@ -19,9 +20,12 @@ use App\Filament\Standard\Resources\VideoResource;
 use App\Filament\Standard\Widgets\InfoCsvCheckWidget;
 use App\Filament\Standard\Widgets\OnboardingWizard;
 use App\Models\Team;
+use App\Models\User;
+use App\Repository\TeamRepository;
 use App\Providers\Filament\Traits\PanelMiddlewareTrait;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use BezhanSalleh\FilamentShield\Middleware\SyncShieldTenant;
+use Filament\Actions\Action;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Email\EmailAuthentication;
 use Filament\Enums\ThemeMode;
@@ -33,6 +37,7 @@ use Filament\PanelProvider;
 use Filament\Support\Assets\Js;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Foundation\Vite;
@@ -102,8 +107,15 @@ class PanelUserPanelProvider extends PanelProvider
                 slugAttribute: 'slug',
                 ownershipRelationship: 'teams',
             )
-            // members of a family team switch between it and their personal team here
-            ->tenantMenu()
+            // the menu lists shared teams only; the personal team is the silent fallback
+            ->tenantMenu(fn (): bool => $this->hasSharedTeam())
+            ->userMenuItems([
+                Action::make('create_team')
+                    ->label(fn (): string => __('teams.register.label'))
+                    ->icon(Heroicon::OutlinedUserGroup)
+                    ->url(fn (): ?string => Filament::getTenantRegistrationUrl())
+                    ->visible(fn (): bool => !$this->hasSharedTeam()),
+            ])
             ->tenantRegistration(RegisterTeam::class)
             ->tenantProfile(EditTenantProfile::class)
             ->profile(EditProfile::class, isSimple: false)
@@ -167,10 +179,22 @@ class PanelUserPanelProvider extends PanelProvider
             );
     }
 
+    /**
+     * Whether the signed-in user belongs to a team besides the personal one.
+     * @return bool
+     */
+    protected function hasSharedTeam(): bool
+    {
+        $user = Filament::auth()->user();
+
+        return $user instanceof User && app(TeamRepository::class)->hasSharedTeam($user);
+    }
+
     protected function addTenantMiddlewares(Panel $panel): Panel
     {
         return $panel->tenantMiddleware([
             SyncShieldTenant::class,
+            RememberCurrentTeam::class,
         ], isPersistent: true)
             // the profile route has no tenant; follow-up requests need the same default team as the page
             ->persistentMiddleware([SetDefaultTenant::class]);

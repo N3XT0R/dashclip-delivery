@@ -152,6 +152,27 @@ class VideoRepository
         return Video::query()->hasUsersClips($user)->count();
     }
 
+    /**
+     * Count the videos of a team, deleted ones included.
+     * @param Team $team
+     * @return int
+     */
+    public function countForTeam(Team $team): int
+    {
+        return Video::withTrashed()->where('team_id', $team->getKey())->count();
+    }
+
+    /**
+     * Move every video of one team, deleted ones included, into another team.
+     * @param Team $from
+     * @param Team $to
+     * @return int number of moved videos
+     */
+    public function moveToTeam(Team $from, Team $to): int
+    {
+        return Video::withTrashed()->where('team_id', $from->getKey())->update(['team_id' => $to->getKey()]);
+    }
+
     public function getVideosWithoutTeam(): Collection
     {
         return Video::query()->whereNull('team_id')->get();
