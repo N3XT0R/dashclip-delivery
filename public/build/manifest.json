@@ -1,20 +1,20 @@
 {
-  "_bootstrap-dZ21-gdR.js": {
-    "file": "assets/bootstrap-dZ21-gdR.js",
+  "_bootstrap-CKvVEpUD.js": {
+    "file": "assets/bootstrap-CKvVEpUD.js",
     "name": "bootstrap"
   },
   "resources/css/app.css": {
-    "file": "assets/app-C3kAK_Py.css",
+    "file": "assets/app-_2-u5RzU.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
   "resources/css/filament/admin/theme.css": {
-    "file": "assets/theme-DYT85Yzx.css",
+    "file": "assets/theme-iQgNY2yj.css",
     "src": "resources/css/filament/admin/theme.css",
     "isEntry": true
   },
   "resources/css/filament/standard/theme.css": {
-    "file": "assets/theme-CE1_yoTe.css",
+    "file": "assets/theme-BLbU26vG.css",
     "src": "resources/css/filament/standard/theme.css",
     "isEntry": true
   },
@@ -24,17 +24,17 @@
     "isEntry": true
   },
   "resources/css/public.css": {
-    "file": "assets/public-Civ3GDGT.css",
+    "file": "assets/public-CHmYriD7.css",
     "src": "resources/css/public.css",
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DPNuDeKn.js",
+    "file": "assets/app-DJ8fI8xf.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_bootstrap-dZ21-gdR.js"
+      "_bootstrap-CKvVEpUD.js"
     ],
     "css": [
       "assets/app-Bv9XE-cB.css"
@@ -47,12 +47,12 @@
     "isEntry": true
   },
   "resources/js/offers.js": {
-    "file": "assets/offers-DlVpAgWO.js",
+    "file": "assets/offers-BBF55kq6.js",
     "name": "offers",
     "src": "resources/js/offers.js",
     "isEntry": true,
     "imports": [
-      "_bootstrap-dZ21-gdR.js"
+      "_bootstrap-CKvVEpUD.js"
     ]
   },
   "resources/js/public.js": {
