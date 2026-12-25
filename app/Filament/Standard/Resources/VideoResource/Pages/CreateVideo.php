@@ -4,6 +4,7 @@ namespace App\Filament\Standard\Resources\VideoResource\Pages;
 
 use App\Events\Video\VideoQueuedForIngest;
 use App\Filament\Standard\Resources\VideoResource;
+use App\Filament\Standard\Resources\VideoResource\Concerns\SuggestsScenes;
 use App\Models\Clip;
 use App\Models\Team;
 use App\Models\Video;
@@ -33,6 +34,8 @@ use Illuminate\Support\Str;
 
 class CreateVideo extends CreateRecord
 {
+    use SuggestsScenes;
+
     protected static string $resource = VideoResource::class;
 
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::ArrowUpTray;
@@ -79,6 +82,7 @@ class CreateVideo extends CreateRecord
                             ->extraAttributes(['class' => 'text-sm text-gray-500 italic'])
                             ->columnSpanFull(),
                         $this->timeFields(),
+                        $this->getSceneSuggestionComponent(),
                         $this->getClipSelectorComponent(),
                         Textarea::make('clip.note')->label(__('filament.video_upload.form.fields.note'))
                             ->rows(5)
