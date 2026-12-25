@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**Video upload**: After uploading, submitters can ask for scene suggestions. Moments where the picture changes abruptly are offered as clip ranges that can be played, applied or dismissed. A suggestion never changes the video, and the clip range can still be set by hand, also when nothing is found or the analysis fails.</change>
+</feature>
