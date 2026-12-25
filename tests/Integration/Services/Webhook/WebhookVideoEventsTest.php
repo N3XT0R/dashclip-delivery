@@ -15,7 +15,6 @@ use App\Models\Team;
 use App\Models\Video;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
-use App\Services\Webhook\WebhookPublisher;
 use Illuminate\Support\Facades\Queue;
 use Tests\DatabaseTestCase;
 
@@ -93,14 +92,5 @@ final class WebhookVideoEventsTest extends DatabaseTestCase
         $this->assertSame('Road Watch', $delivery->payload['data']['channel']['name']);
         $this->assertSame($video->getKey(), $delivery->payload['data']['video']['id']);
         $this->assertNotNull($delivery->payload['data']['downloaded_at']);
-    }
-
-    public function testTestEventGoesToTheEndpointWhateverItSubscribedTo(): void
-    {
-        $webhook = Webhook::factory()->for($this->team)->subscribedTo([WebhookEventEnum::DOWNLOADED])->create();
-
-        app(WebhookPublisher::class)->sendTest($webhook);
-
-        $this->assertSame(WebhookEventEnum::TEST->value, WebhookDelivery::query()->sole()->event);
     }
 }

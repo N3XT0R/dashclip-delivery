@@ -6,7 +6,7 @@ return [
     'navigation_label' => 'Webhooks',
     'model_label' => 'Webhook',
     'plural_model_label' => 'Webhooks',
-    'subheading' => 'Eigene Systeme werden benachrichtigt, sobald mit den Videos deines Teams etwas passiert. Jede Benachrichtigung ist mit dem Geheimnis des Endpunkts signiert, fehlgeschlagene Zustellungen werden einige Male wiederholt.',
+    'subheading' => 'Deine eigenen Systeme werden benachrichtigt, sobald mit deinen Videos etwas passiert. Jede Benachrichtigung ist mit dem Geheimnis des Endpunkts signiert, fehlgeschlagene Zustellungen werden einige Male wiederholt.',
     'empty_state' => 'Lege eine HTTPS-Adresse an, um Benachrichtigungen zu Uploads, Verarbeitung und Downloads deiner Videos zu erhalten.',
     'no_deliveries' => 'Noch nichts gesendet',
     'fields' => [
@@ -50,11 +50,20 @@ return [
         'verify_step_compare' => 'Beide Signaturen zeitkonstant vergleichen und alte Zeitstempel ablehnen, etwa älter als fünf Minuten.',
         'verify_step_dedupe' => 'Wiederholungen tragen dieselbe Ereignis-ID. Jede ID nur einmal verarbeiten, sie steht im Header',
     ],
+    'test' => [
+        'heading' => 'Testereignis senden',
+        'description' => 'Sendet sofort eine Benachrichtigung an diesen Endpunkt, auch wenn er inaktiv ist oder das Ereignis nicht abonniert hat. So kannst du dein System beim Anbinden mit jedem Ereignis ausprobieren.',
+        'event' => 'Ereignis simulieren',
+        'submit' => 'Jetzt senden',
+        'payload_heading' => 'Gesendeter Inhalt',
+        'payload_hint' => 'Beispieldaten in der echten Form. Das Feld "test": true kennzeichnet Testsendungen, ID und Zeitpunkt sind bei jeder Sendung neu. Der Versuch erscheint unter "Zustellungen" und wird nicht wiederholt.',
+        'succeeded' => 'Zugestellt, dein Endpunkt antwortete mit HTTP :status',
+        'failed' => 'Zustellung fehlgeschlagen',
+    ],
     'validation' => [
         'url' => 'Gib eine absolute HTTPS-Adresse ohne Benutzername, Passwort oder Leerzeichen ein.',
     ],
     'notifications' => [
-        'test_queued' => 'Testereignis eingereiht',
         'secret_rotated' => 'Neues Geheimnis erstellt',
     ],
 ];

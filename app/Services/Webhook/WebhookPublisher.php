@@ -42,14 +42,23 @@ readonly class WebhookPublisher
     }
 
     /**
-     * Sends a test event to one endpoint, whatever it subscribed to.
+     * The payload sent for an event; a test is marked so receivers can tell it from real events.
      *
-     * @param Webhook $webhook the endpoint
-     * @return void
+     * @param WebhookEventEnum $event the event
+     * @param array<string, mixed> $data event data, the `data` member of the payload
+     * @param bool $isTest whether this is a test notification
+     * @return array<string, mixed>
      */
-    public function sendTest(Webhook $webhook): void
+    public function buildPayload(WebhookEventEnum $event, array $data, bool $isTest = false): array
     {
-        $this->queue($webhook, WebhookEventEnum::TEST, ['message' => 'This is a test event.']);
+        return [
+            'id' => (string) Str::uuid(),
+            'type' => $event->value,
+            'version' => self::PAYLOAD_VERSION,
+            'occurred_at' => now()->toIso8601String(),
+            ...($isTest ? ['test' => true] : []),
+            'data' => $data,
+        ];
     }
 
     /**
@@ -57,13 +66,7 @@ readonly class WebhookPublisher
      */
     private function queue(Webhook $webhook, WebhookEventEnum $event, array $data): void
     {
-        $delivery = $this->webhooks->createDelivery($webhook, [
-            'id' => (string) Str::uuid(),
-            'type' => $event->value,
-            'version' => self::PAYLOAD_VERSION,
-            'occurred_at' => now()->toIso8601String(),
-            'data' => $data,
-        ]);
+        $delivery = $this->webhooks->createDelivery($webhook, $this->buildPayload($event, $data));
 
         SendWebhookDeliveryJob::dispatch((int) $delivery->getKey())->afterCommit();
     }

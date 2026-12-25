@@ -16,7 +16,10 @@ use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
+use App\Services\Webhook\WebhookHostResolver;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Mockery;
 use Livewire\Livewire;
 use Tests\DatabaseTestCase;
 
@@ -109,13 +112,34 @@ final class ListWebhooksTest extends DatabaseTestCase
         $this->assertStringStartsWith('whsec_', $webhook->secret);
     }
 
-    public function testTestEventIsQueuedForTheEndpoint(): void
+    public function testTestShowsThePayloadAndReportsASuccessfulDelivery(): void
     {
-        $webhook = Webhook::factory()->for($this->team)->create();
+        $this->resolvesTo(['93.184.216.34']);
+        Http::fake(['https://hooks.example.com/*' => Http::response('', 200)]);
+        $webhook = Webhook::factory()->for($this->team)->create(['url' => 'https://hooks.example.com/in']);
 
-        Livewire::test(ListWebhooks::class)->callTableAction('send_test', $webhook);
+        Livewire::test(ListWebhooks::class)
+            ->mountTableAction('send_test', $webhook)
+            ->assertMountedActionModalSee('webhook.test')
+            ->setTableActionData(['event' => WebhookEventEnum::UPLOAD_COMPLETED->value])
+            ->assertMountedActionModalSee('example.mp4')
+            ->callMountedTableAction()
+            ->assertNotified(__('webhooks.test.succeeded', ['status' => 200]));
 
-        $this->assertSame(WebhookEventEnum::TEST->value, WebhookDelivery::query()->sole()->event);
+        $this->assertSame(WebhookEventEnum::UPLOAD_COMPLETED->value, WebhookDelivery::query()->sole()->event);
+    }
+
+    public function testTestReportsAFailedDelivery(): void
+    {
+        $this->resolvesTo(['93.184.216.34']);
+        Http::fake(['https://hooks.example.com/*' => Http::response('', 404)]);
+        $webhook = Webhook::factory()->for($this->team)->create(['url' => 'https://hooks.example.com/in']);
+
+        Livewire::test(ListWebhooks::class)
+            ->callTableAction('send_test', $webhook, ['event' => WebhookEventEnum::TEST->value])
+            ->assertNotified(__('webhooks.test.failed'));
+
+        $this->assertSame(WebhookDeliveryStatusEnum::FAILED, WebhookDelivery::query()->sole()->status);
     }
 
     public function testMembersWhoDoNotOwnTheTeamCannotManageEndpoints(): void
@@ -142,6 +166,16 @@ final class ListWebhooksTest extends DatabaseTestCase
         $this->assertSame(__('webhooks.model_label'), WebhookResource::getModelLabel());
         $this->assertSame(__('webhooks.plural_model_label'), WebhookResource::getPluralModelLabel());
         $this->assertSame(__('nav.settings'), WebhookResource::getNavigationGroup());
+    }
+
+    /**
+     * @param list<string> $addresses
+     */
+    private function resolvesTo(array $addresses): void
+    {
+        $resolver = Mockery::mock(WebhookHostResolver::class);
+        $resolver->allows('resolve')->andReturn($addresses);
+        $this->app->instance(WebhookHostResolver::class, $resolver);
     }
 
     private function signIn(User $user): void

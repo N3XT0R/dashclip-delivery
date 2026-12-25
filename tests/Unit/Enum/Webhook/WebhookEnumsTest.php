@@ -22,6 +22,14 @@ final class WebhookEnumsTest extends TestCase
         $this->assertSame('Test event', WebhookEventEnum::TEST->label());
     }
 
+    public function testTestCanSimulateEveryEventStartingWithTheTestEvent(): void
+    {
+        $options = WebhookEventEnum::testOptions();
+
+        $this->assertSame(WebhookEventEnum::TEST->value, array_key_first($options));
+        $this->assertEqualsCanonicalizing(array_column(WebhookEventEnum::cases(), 'value'), array_keys($options));
+    }
+
     public function testDeliveryStatesHaveLabelsAndColors(): void
     {
         $this->assertSame(
