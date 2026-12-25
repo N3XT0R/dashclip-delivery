@@ -22,16 +22,18 @@ class Team extends Model
         'use_shared_name',
         'slug',
         'owner_id',
+        'is_personal',
     ];
 
     protected $casts = [
         'owner_id' => 'int',
         'use_shared_name' => 'bool',
+        'is_personal' => 'bool',
     ];
 
     protected function scopeIsOwnTeam(Builder $query, User $user): Builder
     {
-        return $query->where('owner_id', $user->getKey());
+        return $query->where('owner_id', $user->getKey())->where('is_personal', true);
     }
 
     public function invitations(): HasMany

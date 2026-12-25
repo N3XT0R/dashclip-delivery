@@ -13,6 +13,7 @@ use App\Mail\TeamInvitationMail;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use App\Models\Video;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
@@ -128,9 +129,19 @@ final class TeamPagesTest extends DatabaseTestCase
         $personal = $this->app->make(TeamRepository::class)->getDefaultTeamForUser($this->owner);
         $this->signIn($this->owner, $personal);
         Livewire::test(EditTenantProfile::class)
-            ->callAction('delete_team')
-            ->assertNotified(__('teams.errors.personal_team'));
+            ->assertActionHidden('delete_team');
         $this->assertModelExists($personal);
+    }
+
+    public function testTeamWithVideosIsNotDeleted(): void
+    {
+        Video::factory()->create(['team_id' => $this->team->getKey()]);
+
+        Livewire::test(EditTenantProfile::class)
+            ->callAction('delete_team')
+            ->assertNotified(__('teams.errors.has_videos'));
+
+        $this->assertModelExists($this->team);
     }
 
     public function testSubmitterCreatesAFurtherTeam(): void

@@ -22,6 +22,7 @@ class TeamRepository
         $team = Team::query()->create([
             'name' => $user->name."'s Team",
             'owner_id' => $user->getKey(),
+            'is_personal' => true,
         ]);
 
         $user->teams()->attach($team);

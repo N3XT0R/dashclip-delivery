@@ -129,6 +129,7 @@ final class TeamMembershipServiceTest extends DatabaseTestCase
         $member = User::factory()->create();
 
         $this->assertRefused('teams.errors.personal_team', fn () => $this->memberships->delete($personal, $this->owner));
+        $this->assertModelExists($personal);
         $this->assertRefused('teams.errors.has_videos', fn () => $this->memberships->delete($withVideo, $this->owner));
         $this->assertRefused('teams.errors.owner_only', fn () => $this->memberships->delete($this->team, $member));
 

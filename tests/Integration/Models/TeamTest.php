@@ -14,7 +14,8 @@ final class TeamTest extends DatabaseTestCase
     public function testRelationshipsAndScopes(): void
     {
         $owner = User::factory()->create();
-        $team = Team::factory()->forUser($owner)->create();
+        $team = Team::factory()->forUser($owner)->create(['is_personal' => true]);
+        $further = Team::factory()->forUser($owner)->create();
         $member = User::factory()->create();
 
         $team->users()->attach($member->getKey());
@@ -34,5 +35,6 @@ final class TeamTest extends DatabaseTestCase
 
         $ownTeams = Team::query()->isOwnTeam($owner)->get();
         $this->assertTrue($ownTeams->contains($team));
+        $this->assertFalse($ownTeams->contains($further));
     }
 }
