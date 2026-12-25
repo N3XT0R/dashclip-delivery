@@ -9,14 +9,14 @@ gantt
     axisFormat %H:%M
 
     section Täglich
-    Datenbank aufräumen            :02:00, 15m
-    Abgelaufene Angebote beenden   :03:00, 15m
-    Verteilte Videos markieren     :03:30, 15m
-    Gelöschte Videos bereinigen    :04:00, 15m
-    Inaktive Benutzer erinnern     :09:00, 15m
+    Datenbank aufräumen            :t1, 02:00, 15m
+    Abgelaufene Angebote beenden   :t2, 03:00, 15m
+    Verteilte Videos markieren     :t3, 03:30, 15m
+    Gelöschte Videos bereinigen    :t4, 04:00, 15m
+    Inaktive Benutzer erinnern     :t5, 09:00, 15m
 
     section Montags
-    weekly:run                     :08:00, 30m
+    Wochenlauf                     :t6, 08:00, 30m
 ```
 
 | Takt              | Befehle                                                                           |
