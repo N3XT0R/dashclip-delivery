@@ -10,6 +10,7 @@ use App\Filament\Standard\Pages\Auth\EditTenantProfile;
 use App\Filament\Standard\Pages\Auth\RegisterTeam;
 use App\Filament\Standard\Pages\Auth\Register;
 use App\Filament\Pages\Auth\Login;
+use App\Http\Middleware\SetDefaultTenant;
 use App\Http\Middleware\SetGuestLocale;
 use App\Filament\Standard\Pages\ChannelApplication;
 use App\Filament\Standard\Pages\Dashboard;
@@ -170,7 +171,9 @@ class PanelUserPanelProvider extends PanelProvider
     {
         return $panel->tenantMiddleware([
             SyncShieldTenant::class,
-        ], isPersistent: true);
+        ], isPersistent: true)
+            // the profile route has no tenant; follow-up requests need the same default team as the page
+            ->persistentMiddleware([SetDefaultTenant::class]);
     }
 
     protected function addMFA(Panel $panel): Panel
