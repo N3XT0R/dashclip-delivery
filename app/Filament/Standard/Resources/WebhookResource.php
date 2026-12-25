@@ -46,6 +46,9 @@ class WebhookResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBolt;
 
+    /** Shortest own secret accepted; generated secrets are longer. */
+    public const int MIN_SECRET_LENGTH = 32;
+
     public static function getNavigationLabel(): string
     {
         return __('webhooks.navigation_label');
@@ -92,6 +95,38 @@ class WebhookResource extends Resource
         return 'whsec_'.Str::random(40);
     }
 
+    /**
+     * Optional own signing secret, for receiving systems that expect a secret they chose. Empty
+     * means a random one.
+     * @return TextInput
+     */
+    public static function secretField(): TextInput
+    {
+        return TextInput::make('custom_secret')
+            ->label(__('webhooks.fields.custom_secret'))
+            ->helperText(__('webhooks.fields.custom_secret_helper'))
+            ->password()
+            ->revealable()
+            ->minLength(self::MIN_SECRET_LENGTH)
+            ->maxLength(255)
+            ->regex('/^\S+$/')
+            ->validationMessages(['regex' => __('webhooks.validation.custom_secret')])
+            ->columnSpanFull();
+    }
+
+    /**
+     * The secret to store: the own one when given, otherwise a new random one.
+     * @param array<string, mixed> $data form data, `custom_secret` is removed
+     * @return array<string, mixed>
+     */
+    public static function withSecret(array $data): array
+    {
+        $customSecret = $data['custom_secret'] ?? null;
+        unset($data['custom_secret']);
+
+        return [...$data, 'secret' => filled($customSecret) ? $customSecret : static::newSecret()];
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema
@@ -115,6 +150,8 @@ class WebhookResource extends Resource
                 Toggle::make('is_active')
                     ->label(__('webhooks.fields.is_active'))
                     ->default(true),
+                // changing the secret later goes through "new secret", so the old one is never shown in the form
+                static::secretField()->visibleOn('create'),
             ]);
     }
 
@@ -231,11 +268,12 @@ class WebhookResource extends Resource
             ->label(__('webhooks.actions.rotate_secret'))
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('warning')
-            ->requiresConfirmation()
             ->modalDescription(__('webhooks.actions.rotate_secret_description'))
+            ->modalSubmitActionLabel(__('webhooks.actions.rotate_secret'))
+            ->schema([static::secretField()])
             ->authorize(static fn (Webhook $record): bool => static::canEdit($record))
-            ->action(static function (Webhook $record): void {
-                $record->forceFill(['secret' => static::newSecret()])->save();
+            ->action(static function (Webhook $record, array $data): void {
+                $record->forceFill(['secret' => static::withSecret($data)['secret']])->save();
                 Notification::make()->title(__('webhooks.notifications.secret_rotated'))->success()->send();
             });
     }

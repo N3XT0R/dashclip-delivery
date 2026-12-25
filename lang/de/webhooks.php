@@ -15,6 +15,8 @@ return [
         'events' => 'Ereignisse',
         'is_active' => 'Aktiv',
         'last_delivery' => 'Letzte Zustellung',
+        'custom_secret' => 'Eigenes Geheimnis (optional)',
+        'custom_secret_helper' => 'Für empfangende Systeme, die ein selbst gewähltes HMAC-Geheimnis erwarten. Mindestens 32 Zeichen ohne Leerzeichen. Leer lassen, dann wird ein sicheres Geheimnis erzeugt.',
     ],
     'events' => [
         'video_upload_completed' => 'Upload abgeschlossen',
@@ -39,7 +41,7 @@ return [
         'secret' => 'Geheimnis anzeigen',
         'send_test' => 'Testereignis senden',
         'rotate_secret' => 'Neues Geheimnis',
-        'rotate_secret_description' => 'Das bisherige Geheimnis gilt sofort nicht mehr. Hinterlege das neue in deinem empfangenden System.',
+        'rotate_secret_description' => 'Das bisherige Geheimnis gilt sofort nicht mehr. Gib ein eigenes ein oder lass das Feld leer, dann wird eines erzeugt. Hinterlege das neue in deinem empfangenden System.',
         'close' => 'Schließen',
     ],
     'secret' => [
@@ -62,6 +64,7 @@ return [
     ],
     'validation' => [
         'url' => 'Gib eine absolute HTTPS-Adresse ohne Benutzername, Passwort oder Leerzeichen ein.',
+        'custom_secret' => 'Das Geheimnis darf keine Leerzeichen enthalten.',
     ],
     'notifications' => [
         'secret_rotated' => 'Neues Geheimnis erstellt',
