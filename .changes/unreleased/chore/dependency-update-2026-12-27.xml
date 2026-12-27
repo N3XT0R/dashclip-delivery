@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="security">**Dependencies**: Updated the date library to 3.17.0 to resolve two advisories about excessive CPU time when parsing long localized dates and intervals, and the spreadsheet library to 4.33.1 to resolve its published advisory. Guzzle, the passkey libraries, OAuth and the build tooling were refreshed as well.</change>
+</feature>
