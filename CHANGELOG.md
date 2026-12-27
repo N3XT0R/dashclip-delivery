@@ -9,6 +9,191 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.14.0] - 2026-12-25
+
+### Added
+- **Planning**: Two proposals for review: resumable uploads as the basis for a desktop upload
+  client, and cloud storage that each team connects itself before the platform opens to everyone.
+- **Clip usage**: Channel operators can record an optional reference and HTTPS video link for
+  downloaded offers, for example the episode a clip appears in. Administrators see the same evidence
+  in the offer details.
+- **Video upload**: The preview range can be picked on a timeline next to the video, by dragging two
+  handles or with the arrow keys. The start and end time fields stay in sync and remain editable.
+- **Teams**: Submitters can create further teams, for example for a family, and invite members by
+  e-mail. Everyone keeps their own sign-in, the owner can remove members, members can leave, and
+  empty teams can be deleted. Members switch between their teams in the side menu, and uploads
+  belong to the team currently selected.
+- **Teams**: A team can set a shared submitter name. Channels then see this name for uploads of
+  every member instead of the individual names.
+- **Video history**: Submitters can follow uploads, processing steps, offer rounds, downloads,
+  returns and expirations on the video details page. The latest dated event is highlighted and
+  missing timestamps are marked as unknown.
+- **Distribution status**: Submitters waiting for a first offer can see when processing finished,
+  why the last run left their video waiting and when the next regular run is scheduled, where known.
+- **Statistics**: Submitters see for a chosen period how many of their videos were submitted,
+  offered and downloaded, per week and per channel. Every video counts once per number, so repeated
+  downloads do not inflate the result.
+- **WebDAV upload**: Submitters can check their info.csv on the WebDAV page before they pack and
+  upload a large archive. The check uses the same rules as the upload, names line and fix for every
+  problem, and stores nothing.
+- **Video resubmission**: Submitters can offer a finished video once more without uploading it
+  again, at the earliest four weeks after its last offer ended and while its files are still stored.
+  Before confirming they see whether it is allowed and why not. Channels that downloaded or returned
+  the video do not get it again, and the history so far is kept.
+- **Notification settings**: The profile lets users choose per event whether they are notified by
+  email, in the portal, or both. Required account notices are shown as such and cannot be switched
+  off, and email choices made earlier stay in effect.
+- **My offers**: Channels can put available offers on a watchlist shared by their team and show only
+  those to download them together. Marking an offer changes neither its status nor its deadline, and
+  expired or returned offers no longer appear on the watchlist.
+- **Offer review**: Channel operators can review available offers in table order, control playback
+  and navigation from the keyboard, select clips across pages for a ZIP download and confirm returns
+  without opening each detail view.
+- **Download center**: Channel operators can find their own ZIP requests, inspect packed and skipped
+  videos, download ready archives for one day and retry failed or expired requests while the request
+  is still listed.
+- **Scheduled reception pauses**: Channel operators can set a start and end time for a break from
+  new offers. Existing offers keep their deadlines and an indefinite pause stays in effect until
+  turned off.
+- **Offer returns**: Channels can pick an optional reason when they return an offer, such as off
+  topic, technical quality or already known. Each return keeps its own reason, apart from the
+  channel's private note, and the administration sees the returns per channel and reason in the
+  distribution analytics. Submitters do not see the reasons.
+- **My offers**: Channels can filter their offers by clip duration, file size, uploader, offer date
+  and their own notes. Active filters show their unit and can be removed one by one or all at once.
+- **Distribution trial run**: Administrators can compare the distribution with the current weekly
+  channel quotas and with changed ones on the same data, per channel and with assigned, deferred,
+  skipped and waiting videos. The trial run follows the rules of a real distribution and changes
+  nothing: no offers, quotas, runs or messages.
+- **Distribution analytics**: Administrators with batch access can compare available places,
+  utilization, preferred and rotation offers by channel and team, and see how long completed videos
+  have waited for a first offer.
+- **System health**: Administrators see storage usage, waiting and failed jobs and the last
+  successful run of every scheduled process on one page. Late or failed processes are flagged with
+  their time and a next check, and values that cannot be measured are marked as such.
+- **Video administration**: Administrators can filter videos by processing failure, stalled
+  processing, overdue start or a week without a first offer. The list shows recent progress, retry
+  counts and troubleshooting hints without exposing raw error messages.
+- **Weekly report**: After every weekly distribution administrators receive a report with the run
+  status, offers made, backlog, downloads, returns and failed processing of the week. Empty, partly
+  successful and failed runs are told apart, figures without data are shown as such, and a repeated
+  run in the same week sends no second report.
+- **Storage forecast**: The system health page shows per storage target the space used by videos,
+  the growth expected for the next 30 days, the files of deleted videos due for removal and the
+  weekly intake and removals. A short history or an unknown capacity is shown as such, and pending
+  removals only count as free space once they ran.
+- **Video upload**: After uploading, submitters can ask for scene suggestions. Moments where the
+  picture changes abruptly are offered as clip ranges that can be played, applied or dismissed. A
+  suggestion never changes the video, and the clip range can still be set by hand, also when nothing
+  is found or the analysis fails.
+- **Similar videos**: New videos are compared with all earlier uploads frame by frame, so
+  re-encoded, resized, recoloured or trimmed copies are found even when the file differs.
+  Administrators review the matches on a new page and mark them as the same scene or different.
+  Nothing is deleted or rejected automatically, and submitters never see matches with other people's
+  videos.
+- **Webhooks**: Team owners can register HTTPS endpoints that are notified when an upload completes,
+  the processing status of a video changes or a channel downloads a video. Every notification is
+  signed, carries a stable event id and is retried a limited number of times; the delivery state of
+  each endpoint is visible in the team settings.
+- **My offers**: Channel teams can leave internal comments and one to five star ratings on offers,
+  with author and time. A column shows how many notes an offer has and its average rating, and the
+  offer's notes show who put it on the shared watchlist or took it off. Submitters and other
+  channels never see these notes, and notes change neither the offer nor its deadline.
+- **Year in review**: Submitters get a private review of a chosen calendar year with their submitted
+  videos, the channels they reached and the videos downloaded at least once, plus a month by month
+  overview. The numbers match the statistics page for the same year, the counting is explained, and
+  years without data say so.
+- **Teams**: A new team, for example for a family, can be created from the user menu. On creation,
+  existing videos can be moved into it, and it starts with the same channel selection. Uploads then
+  land in the team last opened, and the personal team only serves as fallback.
+- **WebDAV uploads**: The WebDAV account pages now explain step by step how to connect the drive and
+  upload ZIP archives, describe every column of the CSV file and offer an example CSV to download.
+- **Webhooks**: An endpoint can use a signing secret of your own choice, entered when creating it or
+  when setting a new secret. Without one, a secure secret is generated as before.
+
+### Changed
+- **Development environment**: Updated tooling adds optional PHP 8.6 support and falls back to the
+  container user when its user identifier is unset. The application remains on PHP 8.5.
+- **Architecture decisions**: Tests that secure existing behavior before a restructuring now have
+  their own place in the test suite, so reviews can tell them apart at a glance.
+- **PHP dependencies**: Updated Laravel to 13.49.0, Filament to 5.12.7 and Guzzle to 8.8.1.
+  Refreshed the admin assets and updated the Dropbox clients to keep streaming large videos with
+  automatic retries.
+- **Architecture decisions**: The test strategy now describes the application's real test layers,
+  and new decision records cover REST status codes, coding conventions, branch names, data changes,
+  flaky tests, logging without personal data, view components, query scopes and builders, and
+  refactoring with characterization tests.
+- **Video processing**: A failed processing step is retried automatically at most five times, with a
+  growing wait of one, two, four and eight hours. A missing source file is not retried at all.
+  Administrators see when the retries are used up and can start the processing again after fixing
+  the cause, without repeating the steps that already succeeded.
+- **Offer previews**: Long offer lists open faster and use less data, because clip previews only
+  load once you start playing them.
+- **Team menu**: The team menu appears once there is a shared team and lists shared teams only.
+  Nobody can be invited into the personal team; the members page offers creating a team instead.
+- **WebDAV uploads**: A ZIP archive whose CSV file cannot be imported completely is no longer taken
+  over in part. Nothing of it is imported, and the uploader receives an email and an in-app message
+  listing every invalid line and why.
+- **Webhooks**: Sending a test now delivers at once and reports right away whether your endpoint
+  accepted it. Every event can be simulated with example data in the real shape, the content is
+  shown before sending, and test notifications carry a test marker.
+
+### Fixed
+- **Video previews**: The offers and video lists now reuse the clips loaded for the page, avoiding a
+  separate database query for every preview.
+- **Weekly distribution**: The weekly run now reports the failed step and stops dependent work. An
+  empty pool succeeds. If only some uploaders fail, available offers are still sent and the run
+  reports a partial failure (exit code 3).
+- **Background tasks**: Distribution, imports, mail processing and video reprocessing no longer
+  start a second time while the same task is still running. Skipped starts are logged, and a task
+  that was aborted can run again after an hour.
+- **Notifications and imports**: The mail about paused video reception is sent once instead of
+  twice, and an uploaded WebDAV archive is processed once.
+- **Setup documentation**: The README and the setup guide now name FFmpeg 9.x as a requirement and
+  explain how existing installations with Debian's FFmpeg 7.1 keep generating previews
+  (FFMPEG_VERIFY_VERSION=false or a FFmpeg 9 build).
+- **Blog links**: References to unpublished articles stay as text until their target is public.
+- **Offer page**: Offers with many clips open faster, because the page loads all clip details at
+  once instead of once per clip.
+- **Teams**: The team created together with an account can no longer be deleted, and its delete
+  button is gone. It also stays the default team when its owner creates further teams.
+- **Video previews**: The FFmpeg program set in the settings is used again when previews are
+  generated for uploaded videos.
+- **Profile**: Opening the profile no longer switches to an error page a moment later; the
+  notifications loaded after the page belong to the same team as the page.
+- **Administration**: Dependency fixes correct relationship summaries and improve authentication,
+  tenant navigation and search.
+- **OAuth**: Dependency fixes preserve access tokens with active refresh tokens during cleanup and
+  improve client identifier validation.
+- **Real-time channels**: Empty channel lists return a JSON object, and unsubscribing only checks
+  the connection's own channels.
+- **API documentation**: Generation logs non-fatal warnings instead of aborting while still
+  rejecting errors.
+- **Team switcher**: The team name in the menu above the navigation is readable again and matches
+  the look of the navigation.
+- **Video lists**: The video overviews for submitters and administrators load faster, because they
+  no longer query the database again for every listed video.
+- **WebDAV upload guide**: The example CSV now downloads as info-beispiel.csv or info-example.csv
+  instead of a file called download without an extension.
+- **Webhooks**: The events to choose from when creating or editing an endpoint, and in the list of
+  endpoints, show their names again instead of internal keys.
+- **Video upload**: The English start and end time labels now ask for minutes and seconds (mm:ss) as
+  the fields expect.
+- **Video upload**: A clip end before its start is reported again with its own message.
+- **Uploads**: Imported files no longer land in an arbitrary team when the uploader owns more than
+  one.
+
+### Security
+- **PHP dependencies**: Updated CommonMark to 2.11.2, phpseclib to 3.0.60 and the PKI framework to
+  1.7.0 to resolve security advisories affecting Markdown processing, SSH and certificate handling.
+- **Dependencies**: Updated Guzzle, PSR-7, Nette PHP Generator and Symfony components to resolve
+  published PHP security advisories. Vite 6.4.6 fixes a critical vulnerability affecting development
+  servers exposed to the network.
+- **Error reports**: Failing database queries no longer put the values they searched for, such as
+  email addresses or tokens, into error messages and logs.
+- **Mail handling**: Automatic answers to replies no longer write the sender's email address into
+  the application log.
+
 ## [4.13.1] - 2026-12-12
 
 ### Changed
