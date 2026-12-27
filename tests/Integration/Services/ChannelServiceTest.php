@@ -9,9 +9,11 @@ use App\DTO\Channel\ChannelApplicationRequestDto;
 use App\Enum\Channel\ApplicationEnum;
 use App\Mail\ChannelWelcomeMail;
 use App\Models\Channel;
+use App\Models\ChannelApplication;
 use App\Models\User;
 use App\Models\Video;
 use App\Services\ChannelService;
+use DomainException;
 use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
 use Tests\DatabaseTestCase;
@@ -195,7 +197,7 @@ class ChannelServiceTest extends DatabaseTestCase
             newChannelYoutubeName: null
         );
 
-        $this->expectException(\DomainException::class);
+        $this->expectException(DomainException::class);
 
         $this->channelService->applyForAccess($dto, $user);
     }
@@ -277,6 +279,27 @@ class ChannelServiceTest extends DatabaseTestCase
         $this->channelService->createNewChannelByChannelApplication($application);
     }
 
+    public function testCreateNewChannelByChannelApplicationRejectsANameThatCountsAsEmpty(): void
+    {
+        $application = $this->applicationForNewChannel('0');
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('Channel name cannot be empty.');
+
+        $this->channelService->createNewChannelByChannelApplication($application);
+    }
+
+    public function testCreateNewChannelByChannelApplicationRejectsAnExistingName(): void
+    {
+        Channel::factory()->create(['name' => 'MegaTV']);
+        $application = $this->applicationForNewChannel(' MegaTV ');
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('A channel with this name already exists.');
+
+        $this->channelService->createNewChannelByChannelApplication($application);
+    }
+
     public function testExistsChannelByNameReturnsTrueWhenChannelExists(): void
     {
         Channel::factory()->create([
@@ -329,4 +352,18 @@ class ChannelServiceTest extends DatabaseTestCase
         $this->assertNull($this->channelService->findPooledChannel($pool, 999999));
     }
 
+
+    private function applicationForNewChannel(string $name): ChannelApplication
+    {
+        return User::factory()->create()->channelApplications()->create([
+            'channel_id' => null,
+            'note' => 'Neuer Kanal',
+            'status' => ApplicationEnum::PENDING->value,
+            'meta' => [
+                'tos_accepted' => true,
+                'tos_accepted_at' => now()->toDateTimeString(),
+                'new_channel' => ['name' => $name],
+            ],
+        ]);
+    }
 }

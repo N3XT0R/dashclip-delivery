@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="fixed">**Weekly distribution**: Videos whose offer expired are offered again when the channels that never had them have no free places left. Before, such channels held back every repeat, so channels with free places received nothing while dozens of videos kept waiting.</change>
+</feature>

@@ -103,42 +103,70 @@ class AssignmentRepository
     }
 
     /**
-     * Channels a video must not be offered to right now, per video.
+     * Channels a video must not be offered to again, per video.
      *
-     * A channel is blocked while its offer is still open, was returned or picked up, and while its
-     * expired offer has used up the configured rounds. As long as a video can still reach a channel
-     * that never had it, channels with an expired offer stay blocked as well, so every channel gets
-     * the video once before any channel gets it again.
+     * A channel is blocked while its offer is still open, was returned or picked up, and once its
+     * expired offer has used up the configured rounds. An expired offer with a round left does not
+     * block its channel: whether it is repeated is decided during the run, see
+     * preloadRepeatableChannels().
      *
      * @param Collection<int, Video> $poolVideos
-     * @param Collection<int, int> $poolChannelIds channels the videos can reach in this run
      * @param int $rounds configured number of offer rounds per channel
      * @return array<int, Collection<int, int>> video_id => blocked channel ids
      */
-    public function preloadBlockedChannels(Collection $poolVideos, Collection $poolChannelIds, int $rounds): array
+    public function preloadBlockedChannels(Collection $poolVideos, int $rounds): array
     {
-        $reachable = $poolChannelIds->map(fn ($id): int => (int)$id)->unique();
+        return $this->offersByVideo($poolVideos)
+            ->map(fn (Collection $rows): Collection => $rows
+                ->reject(fn (Assignment $row): bool => $this->isRepeatable($row, $rounds))
+                ->pluck('channel_id')
+                ->unique()
+                ->values())
+            ->all();
+    }
 
+    /**
+     * Channels whose expired offer of a video may be repeated because a round is left, per video.
+     *
+     * A repeat only takes place when no channel that never had the video can take it in the same
+     * run, so every channel with free places gets the video once before any channel gets it again.
+     *
+     * @param Collection<int, Video> $poolVideos
+     * @param int $rounds configured number of offer rounds per channel
+     * @return array<int, Collection<int, int>> video_id => channel ids that may get the video again
+     */
+    public function preloadRepeatableChannels(Collection $poolVideos, int $rounds): array
+    {
+        return $this->offersByVideo($poolVideos)
+            ->map(fn (Collection $rows): Collection => $rows
+                ->filter(fn (Assignment $row): bool => $this->isRepeatable($row, $rounds))
+                ->pluck('channel_id')
+                ->unique()
+                ->values())
+            ->filter(fn (Collection $channelIds): bool => $channelIds->isNotEmpty())
+            ->all();
+    }
+
+    /**
+     * Every offer of the given videos, grouped by video.
+     *
+     * @param Collection<int, Video> $poolVideos
+     * @return Collection<int, Collection<int, Assignment>>
+     */
+    private function offersByVideo(Collection $poolVideos): Collection
+    {
         return Assignment::query()
             ->whereIn('video_id', $poolVideos->pluck('id'))
             ->get()
-            ->groupBy('video_id')
-            ->map(function (Collection $rows) use ($reachable, $rounds): Collection {
-                $repeatable = $rows->filter(
-                    fn (Assignment $row): bool => $row->status === StatusEnum::EXPIRED->value
-                        && (int)$row->offer_round < $rounds
-                );
-                $blocked = $rows->reject(
-                    fn (Assignment $row): bool => $repeatable->contains('id', $row->getKey())
-                )->pluck('channel_id');
+            ->groupBy('video_id');
+    }
 
-                $hasUntouchedChannel = $reachable->diff($rows->pluck('channel_id'))->isNotEmpty();
-
-                return $hasUntouchedChannel
-                    ? $blocked->concat($repeatable->pluck('channel_id'))->unique()->values()
-                    : $blocked->unique()->values();
-            })
-            ->all();
+    /**
+     * Whether an offer expired and its channel may still get the video in a further round.
+     */
+    private function isRepeatable(Assignment $offer, int $rounds): bool
+    {
+        return $offer->status === StatusEnum::EXPIRED->value && (int)$offer->offer_round < $rounds;
     }
 
     private function findExpiredAssignment(Video $video, Channel $channel): ?Assignment
