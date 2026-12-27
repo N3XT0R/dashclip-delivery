@@ -7,6 +7,7 @@ namespace Tests\Integration\Jobs;
 use App\DTO\Zip\ZipArchiveContentsDto;
 use App\Events\Video\VideoQueuedForIngest;
 use App\Jobs\ProcessWebDavZipJob;
+use App\Models\Clip;
 use App\Models\User;
 use App\Models\Video;
 use App\Notifications\WebDavUploadRejectedNotification;
@@ -132,6 +133,32 @@ final class ProcessWebDavZipJobTest extends DatabaseTestCase
         $this->assertTrue($clip->user->is($user));
         $this->assertSame('Marra', $clip->submitted_by);
         $this->assertSame('Note', $clip->note);
+    }
+
+    public function testCsvOnlyDescribesTheUploadedVideoAndNotAnOlderOneWithTheSameName(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $other = User::factory()->withOwnTeam()->create(['submitted_name' => 'Jonas']);
+        $olderVideo = Video::factory()->create(['original_name' => 'video.mp4']);
+        $olderClip = Clip::factory()->for($olderVideo, 'video')->forUser($other)->create([
+            'start_sec' => 5,
+            'end_sec' => 20,
+            'role' => 'F',
+            'note' => 'Note of Jonas',
+            'submitted_by' => 'Jonas',
+        ]);
+        $user = User::factory()->withOwnTeam()->create(['submitted_name' => 'Mara']);
+
+        $this->importVideo($user, "video.mp4;00:05;00:20;Note of Mara;;F;Mara;\n");
+
+        $this->assertSame('Note of Jonas', $olderClip->refresh()->note);
+        $this->assertSame('Jonas', $olderClip->submitted_by);
+        $this->assertSame(1, $olderVideo->clips()->count());
+        $newClip = Video::query()->whereKeyNot($olderVideo->getKey())->sole()->clips()->sole();
+        $this->assertSame('Note of Mara', $newClip->note);
+        $this->assertSame(5, $newClip->start_sec);
+        $this->assertTrue($newClip->user->is($user));
+        Storage::disk('import')->assertMissing('webdav/42/info.csv');
     }
 
     private function importVideo(User $uploader, string $csvLines = ''): void

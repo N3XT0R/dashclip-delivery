@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\DTO\FileInfoDto;
 use App\Models\Assignment;
+use App\Models\Video;
 use App\ValueObjects\ClipImportResult;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Collection;
@@ -86,14 +87,21 @@ class CsvService
 
     /**
      * Import CSV files from the given disk and base path.
+     *
+     * File names are not unique across accounts, so an upload passes its own videos: without them
+     * a row could end up at an older video of the same name that belongs to someone else.
+     *
      * @param  Filesystem  $disk
      * @param  string  $basePath
+     * @param  bool  $deleteAfterSuccess
+     * @param  Collection<int, Video>|null  $videos  the only videos the rows may describe, null for all stored ones
      * @return ClipImportResult|null
      */
     public function importCsvForDisk(
         Filesystem $disk,
         string $basePath = '',
-        bool $deleteAfterSuccess = false
+        bool $deleteAfterSuccess = false,
+        ?Collection $videos = null,
     ): ?ClipImportResult {
         $csvFiles = $this->listCsvFiles($disk, $basePath);
         if ($csvFiles->isEmpty()) {
@@ -104,7 +112,7 @@ class CsvService
         $infoImporter = app(InfoImporter::class);
 
         foreach ($csvFiles as $csv) {
-            $res = $infoImporter->importInfoFromDisk($disk, $csv->path);
+            $res = $infoImporter->importInfoFromDisk($disk, $csv->path, videos: $videos);
             if ($res->stats->warnings === 0 && $deleteAfterSuccess) {
                 $this->deleteCsvFile($disk, $csv);
             }

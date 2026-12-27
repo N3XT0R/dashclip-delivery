@@ -10,6 +10,7 @@ use App\Models\Video;
 use App\ValueObjects\ClipImportData;
 use App\ValueObjects\ClipImportResult;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Collection;
 use RuntimeException;
 
 class InfoImporter
@@ -54,30 +55,46 @@ class InfoImporter
 
     /**
      * Import clip information from a CSV file stored on the given disk.
+     *
      * @param  Filesystem  $disk
      * @param  string  $path
      * @param  array  $options
      * @param  callable|null  $onWarning
+     * @param  Collection<int, Video>|null  $videos  the videos uploaded with the file; only these can match a row
      * @return ClipImportResult
      */
     public function importInfoFromDisk(
         Filesystem $disk,
         string $path,
         array $options = [],
-        ?callable $onWarning = null
+        ?callable $onWarning = null,
+        ?Collection $videos = null,
     ): ClipImportResult {
         $stream = $disk->readStream($path);
 
-        if ($stream === false) {
+        if ($stream === null) {
             throw new RuntimeException("Kann CSV nicht lesen: {$path}");
         }
 
-        return $this->importFromStream($stream, $options, $onWarning);
+        return $this->importFromStream($stream, $options, $onWarning, $videos);
     }
 
-    public function importFromStream($stream, array $options = [], ?callable $onWarning = null): ClipImportResult
-    {
-        $settings = $this->settingsFrom($options, $onWarning);
+    /**
+     * Import clip information from an open CSV stream and close it.
+     *
+     * @param  resource  $stream
+     * @param  array  $options
+     * @param  callable|null  $onWarning
+     * @param  Collection<int, Video>|null  $videos  the videos uploaded with the file; only these can match a row
+     * @return ClipImportResult
+     */
+    public function importFromStream(
+        $stream,
+        array $options = [],
+        ?callable $onWarning = null,
+        ?Collection $videos = null,
+    ): ClipImportResult {
+        $settings = $this->settingsFrom($options, $onWarning, $videos);
         $result = ClipImportResult::empty();
 
         if ($this->readHeader($stream) === false) {
@@ -115,7 +132,7 @@ class InfoImporter
      */
     private function openCsvOrFail(string $csvPath)
     {
-        $fh = fopen($csvPath, 'rb');
+        $fh = @fopen($csvPath, 'rb');
         if ($fh === false) {
             // Keep original user-facing message
             throw new RuntimeException("Kann CSV nicht öffnen: {$csvPath}");
@@ -136,10 +153,14 @@ class InfoImporter
     /**
      * @param  array{infer-role?:bool, default-bundle?:string|null, default-submitter?:string|null}  $options
      * @param  callable(string):void|null  $onWarning
+     * @param  Collection<int, Video>|null  $videos
      * @return ClipImportSettings
      */
-    private function settingsFrom(array $options, ?callable $onWarning): ClipImportSettings
-    {
+    private function settingsFrom(
+        array $options,
+        ?callable $onWarning,
+        ?Collection $videos = null,
+    ): ClipImportSettings {
         [$inferRole, $defaultBundle, $defaultSubmitter] = $this->parseOptions($options);
 
         return new ClipImportSettings(
@@ -147,6 +168,7 @@ class InfoImporter
             defaultBundle: (string)$defaultBundle,
             defaultSubmitter: (string)$defaultSubmitter,
             onWarning: $onWarning,
+            videos: $videos,
         );
     }
 
@@ -183,7 +205,7 @@ class InfoImporter
 
         $preferredChannelId = $this->resolvePreferredChannel($preferredChannel, $baseName, $onWarning, $result);
 
-        $video = $this->findVideoOrWarn($baseName, $onWarning, $result);
+        $video = $this->findVideoOrWarn($baseName, $settings, $result);
         if (!$video) {
             // Without a video, nothing more to do for this row
             return;
@@ -307,13 +329,16 @@ class InfoImporter
     /**
      * Find video by original name or issue a warning.
      * @param  string  $baseName
-     * @param  callable|null  $onWarning
+     * @param  ClipImportSettings  $settings
      * @param  ClipImportResult  $result
      * @return Video|null
      */
-    private function findVideoOrWarn(string $baseName, ?callable $onWarning, ClipImportResult $result): ?Video
+    private function findVideoOrWarn(string $baseName, ClipImportSettings $settings, ClipImportResult $result): ?Video
     {
-        $video = Video::query()->where('original_name', $baseName)->first();
+        $onWarning = $settings->onWarning();
+        $video = $settings->videos === null
+            ? Video::query()->where('original_name', $baseName)->first()
+            : $this->findUploadedVideo($baseName, $settings->videos);
 
         if (!$video) {
             $result->incrementWarnings();
@@ -324,6 +349,22 @@ class InfoImporter
         }
 
         return $video;
+    }
+
+    /**
+     * Find the video of the current upload by file name, an exact match before one in different case.
+     *
+     * @param  string  $baseName
+     * @param  Collection<int, Video>  $videos
+     * @return Video|null
+     */
+    private function findUploadedVideo(string $baseName, Collection $videos): ?Video
+    {
+        return $videos->first(static fn (Video $video): bool => $video->original_name === $baseName)
+            ?? $videos->first(
+                static fn (Video $video): bool => mb_strtolower((string)$video->original_name)
+                    === mb_strtolower($baseName)
+            );
     }
 
     /**
@@ -428,10 +469,6 @@ class InfoImporter
             $ss = (int)$m[3];
 
             return $h * 3600 + $mm * 60 + $ss;
-        }
-
-        if (preg_match('/^([0-5]?\d):([0-5]\d)$/', $s, $m)) {
-            return ((int)$m[1]) * 60 + (int)$m[2];
         }
 
         if (ctype_digit($s)) {
