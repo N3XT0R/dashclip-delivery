@@ -169,7 +169,7 @@ return [
                 'role' => 'Role',
                 'role_helper_text' => 'Optional: Specifies the camera position or perspective of the video, e.g., Front (F) or Rear (R).',
                 'preferred_channel' => 'Preferred channel',
-                'preferred_channel_helper_text' => 'Optional: pick the channel we should offer your video to first. If that does not work out, because the channel is not accepting videos or has reached its weekly limit, the regular distribution takes over.',
+                'preferred_channel_helper_text' => 'Optional: pick the channel we should offer your video to first. If it has reached its weekly limit, your video waits for one of the next distribution runs. If the channel is not accepting videos, the regular distribution takes over.',
             ],
             'timeline' => [
                 'label' => 'Preview range',

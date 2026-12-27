@@ -10,7 +10,7 @@ return [
         'use_shared_name' => 'Use the shared name for all members',
         'use_shared_name_helper' => 'When switched off, channels see each member\'s own submitter name.',
         'take_over_videos' => '{1} Move my existing video into this team|[2,*] Move my existing :count videos into this team',
-        'take_over_videos_helper' => 'Moved videos are visible to the team members and count towards its statistics. Without moving, they stay in your own video list only. New uploads land in this team from now on.',
+        'take_over_videos_helper' => 'Moved videos belong to the team and are distributed through its channels. In the video list and the statistics, everyone still sees only their own videos. New uploads land in this team from now on.',
     ],
     'register' => [
         'label' => 'Create team',
@@ -63,7 +63,7 @@ return [
         'heading' => 'Join :team',
         'intro_by' => ':name invites you to the team :team.',
         'intro' => 'You are invited to the team :team.',
-        'explanation' => 'Team members share their videos and upload under the team\'s name, each with their own sign-in. If you have no account yet, register with this e-mail address first.',
+        'explanation' => 'Team members submit their videos together through the channels of the team, each with their own sign-in. If you have no account yet, register with this e-mail address first.',
         'button' => 'Accept invitation',
         'expires' => 'The invitation is valid until :date.',
         'signature' => 'Best regards, your :app team',

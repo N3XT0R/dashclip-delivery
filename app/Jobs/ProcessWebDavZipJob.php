@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Application\Video\AssignWebDavUploaderUseCase;
 use App\DTO\FileInfoDto;
 use App\Events\Video\VideoQueuedForIngest;
 use App\Models\User;
@@ -45,16 +46,21 @@ final class ProcessWebDavZipJob implements ShouldQueue
      * An archive whose CSV cannot be imported completely is rejected before extraction:
      * it is deleted and the uploader is told what is wrong.
      *
+     * Every new video is assigned to a submitter right away: the account named in the CSV, otherwise
+     * the uploader.
+     *
      * @param UnzipServiceInterface $unzip
      * @param VideoService $videoService
      * @param CsvService $csvService
      * @param InfoCsvValidationService $csvValidation
+     * @param AssignWebDavUploaderUseCase $assignUploader
      */
     public function handle(
         UnzipServiceInterface $unzip,
         VideoService $videoService,
         CsvService $csvService,
         InfoCsvValidationService $csvValidation,
+        AssignWebDavUploaderUseCase $assignUploader,
     ): void {
         $storage = Storage::disk($this->disk);
         $absoluteZip = $storage->path($this->path);
@@ -101,6 +107,10 @@ final class ProcessWebDavZipJob implements ShouldQueue
         $csvService->importCsvForDisk($storage, $userDir, deleteAfterSuccess: true);
 
         foreach ($newVideos as $video) {
+            if ($user !== null) {
+                $assignUploader->handle($video, $user);
+            }
+
             VideoQueuedForIngest::dispatch($video, $user);
         }
 

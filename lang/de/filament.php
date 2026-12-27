@@ -169,7 +169,7 @@ return [
                 'role' => 'Rolle',
                 'role_helper_text' => 'Optional: Gibt die Kameraposition oder Perspektive des Videos an, z. B. Front (F) oder Rear (R)',
                 'preferred_channel' => 'Wunschkanal',
-                'preferred_channel_helper_text' => 'Optional: Wähle den Kanal, dem wir dein Video zuerst anbieten sollen. Klappt das nicht, weil der Kanal gerade keine Videos annimmt oder sein Wochenlimit erreicht hat, läuft die normale Verteilung.',
+                'preferred_channel_helper_text' => 'Optional: Wähle den Kanal, dem wir dein Video zuerst anbieten sollen. Hat er sein Wochenlimit erreicht, wartet dein Video auf einen der nächsten Verteilungsläufe. Nimmt der Kanal gerade keine Videos an, läuft die normale Verteilung.',
             ],
             'timeline' => [
                 'label' => 'Ausschnitt für die Vorschau',

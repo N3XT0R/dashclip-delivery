@@ -27,8 +27,8 @@ final class TokenEndpoints
             - **refresh_token**: exchange a previous `refresh_token` (`client_id`,
               `client_secret`, optional `scope`) for a new access token.
 
-            Personal access tokens are created in the Standard panel, not here. Device
-            tokens are polled here with `grant_type=urn:ietf:params:oauth:grant-type:device_code`.
+            Device tokens are polled here with
+            `grant_type=urn:ietf:params:oauth:grant-type:device_code`.
             TXT,
         summary: 'Issue or refresh an access token',
         requestBody: new OA\RequestBody(
