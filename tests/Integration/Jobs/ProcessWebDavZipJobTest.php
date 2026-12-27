@@ -108,6 +108,52 @@ final class ProcessWebDavZipJobTest extends DatabaseTestCase
         Storage::disk('import')->assertMissing('webdav/42/archive.zip');
     }
 
+    public function testVideoWithoutCsvBelongsToTheUploader(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $user = User::factory()->withOwnTeam()->create(['submitted_name' => 'Mara']);
+
+        $this->importVideo($user);
+
+        $video = Video::query()->sole();
+        $this->assertTrue($video->clips()->sole()->user->is($user));
+        $this->assertSame('Mara', $video->clips()->sole()->submitted_by);
+        $this->assertNotNull($video->team_id);
+    }
+
+    public function testVideoWithUnknownSubmitterNameBelongsToTheUploader(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $user = User::factory()->withOwnTeam()->create(['submitted_name' => 'Mara']);
+
+        $this->importVideo($user, "video.mp4;00:05;00:20;Note;;F;Marra;\n");
+
+        $clip = Video::query()->sole()->clips()->sole();
+        $this->assertTrue($clip->user->is($user));
+        $this->assertSame('Marra', $clip->submitted_by);
+        $this->assertSame('Note', $clip->note);
+    }
+
+    private function importVideo(User $uploader, string $csvLines = ''): void
+    {
+        Storage::fake('import');
+        Storage::disk('import')->put('webdav/42/archive.zip', 'zip-content');
+        Storage::disk('import')->put('webdav/42/video.mp4', 'video-content');
+        if ($csvLines !== '') {
+            Storage::disk('import')->put(
+                'webdav/42/info.csv',
+                "filename;start;end;note;bundle;role;submitted_by;preferred_channel\n" . $csvLines,
+            );
+        }
+        $this->app->instance(UnzipServiceInterface::class, new FakeUnzipService()->withExtractResult(true));
+
+        ProcessWebDavZipJob::dispatchSync(
+            disk: 'import',
+            path: 'webdav/42/archive.zip',
+            userId: $uploader->getKey(),
+        );
+    }
+
     public function testSkipsIfZipExtractionFails(): void
     {
         Event::fake([VideoQueuedForIngest::class]);

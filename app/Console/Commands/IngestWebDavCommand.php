@@ -23,9 +23,11 @@ final class IngestWebDavCommand extends Command implements Isolatable
         $queued = 0;
 
         foreach ($storage->directories($root) as $userDir) {
+            $userId = $this->uploaderIdFromDirectory($userDir);
+
             foreach ($storage->files($userDir) as $file) {
                 if (str_ends_with(strtolower($file), '.zip')) {
-                    ProcessWebDavZipJob::dispatch(disk: $disk, path: $file, userId: null);
+                    ProcessWebDavZipJob::dispatch(disk: $disk, path: $file, userId: $userId);
                     $queued++;
                 }
             }
@@ -34,5 +36,15 @@ final class IngestWebDavCommand extends Command implements Isolatable
         $this->info("Queued {$queued} ZIP archive(s) for ingest.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * The WebDAV server stores uploads in one folder per account owner, named after the user id.
+     */
+    private function uploaderIdFromDirectory(string $userDir): ?int
+    {
+        $name = basename($userDir);
+
+        return ctype_digit($name) ? (int) $name : null;
     }
 }

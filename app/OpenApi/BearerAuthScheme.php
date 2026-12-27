@@ -12,8 +12,7 @@ use OpenApi\Attributes as OA;
 #[OA\SecurityScheme(
     securityScheme: 'bearerAuth',
     type: 'http',
-    description: 'Paste a raw access token: a Personal Access Token created in the Standard '
-        . 'panel, or a token obtained through the device grant.',
+    description: 'Paste a raw access token, for example one obtained through the device grant.',
     bearerFormat: 'JWT',
     scheme: 'bearer',
 )]

@@ -12,6 +12,7 @@ use App\Models\Channel;
 use App\Models\ChannelApplication;
 use App\Models\User;
 use App\Models\Video;
+use App\ValueObjects\VideoAssignmentContext;
 use App\Repository\AssignmentRepository;
 use App\Repository\ChannelRepository;
 use App\Repository\TeamRepository;
@@ -168,37 +169,65 @@ class ChannelService
 
 
     /**
-     * Wählt einen Zielkanal im Round-Robin über den gewichteten Rotationspool.
+     * Pick a target channel round-robin from the weighted rotation pool.
+     *
+     * Channels that never had any video of the group come first. Only when none of them can take
+     * the group in this run, a channel whose expired offer may be repeated gets it again.
      *
      * @param Collection<int,Video> $group
-     * @param Collection<int,Channel> $rotationPool
-     * @param array<int,int> $quota (by reference, wird nicht verändert – nur gelesen)
+     * @param Collection<int,Channel> $rotationPool rotated in place
+     * @param array<int,int> $quota remaining places per channel, only read
      * @param array<int,int> $blockedChannelIds
-     * @param array<int, Collection<int,int>> $assignedChannelsByVideo
+     * @param VideoAssignmentContext $videoContext channels each video already had or may get again
      */
     public function pickTargetChannel(
         Collection $group,
         Collection $rotationPool,
         array $quota,
         array $blockedChannelIds,
-        array $assignedChannelsByVideo
+        VideoAssignmentContext $videoContext,
     ): ?Channel {
-        $rotations = 0;
-        $poolCount = $rotationPool->count();
+        foreach ([false, true] as $repeatsAllowed) {
+            $rotations = 0;
+            $poolCount = $rotationPool->count();
 
-        while ($rotations < $poolCount) {
-            /** @var Channel $candidate */
-            $candidate = $rotationPool->first();
-            // rotate
-            $rotationPool->push($rotationPool->shift());
-            $rotations++;
+            while ($rotations < $poolCount) {
+                /** @var Channel $candidate */
+                $candidate = $rotationPool->first();
+                $rotationPool->push($rotationPool->shift());
+                $rotations++;
 
-            if ($this->channelAcceptsGroup($candidate, $group, $quota, $blockedChannelIds, $assignedChannelsByVideo)) {
-                return $candidate;
+                if (!$repeatsAllowed && $this->isRepeatFor($group, $candidate, $videoContext->repeatableChannelsByVideo)) {
+                    continue;
+                }
+
+                if ($this->channelAcceptsGroup(
+                    $candidate,
+                    $group,
+                    $quota,
+                    $blockedChannelIds,
+                    $videoContext->assignedChannelsByVideo,
+                )) {
+                    return $candidate;
+                }
             }
         }
 
         return null;
+    }
+
+    /**
+     * Whether the channel already had a video of the group and could only get it again as a repeat.
+     *
+     * @param Collection<int,Video> $group
+     * @param array<int, Collection<int,int>> $repeatableChannelsByVideo
+     */
+    public function isRepeatFor(Collection $group, Channel $channel, array $repeatableChannelsByVideo): bool
+    {
+        return $group->some(
+            fn (Video $video): bool => ($repeatableChannelsByVideo[$video->getKey()] ?? collect())
+                ->contains($channel->getKey())
+        );
     }
 
     /**
