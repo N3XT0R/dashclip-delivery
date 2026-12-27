@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Tests\Unit\Commands;
@@ -21,7 +22,28 @@ final class IngestWebDavCommandTest extends TestCase
         $this->artisan('ingest:webdav')->assertExitCode(0);
 
         Queue::assertPushed(ProcessWebDavZipJob::class, 2);
-        Queue::assertPushed(ProcessWebDavZipJob::class, fn($job) => $job->userId === null);
+        Queue::assertPushed(
+            ProcessWebDavZipJob::class,
+            static fn (ProcessWebDavZipJob $job): bool => $job->path === 'webdav/1/archive.zip' && $job->userId === 1,
+        );
+        Queue::assertPushed(
+            ProcessWebDavZipJob::class,
+            static fn (ProcessWebDavZipJob $job): bool => $job->path === 'webdav/2/batch.zip' && $job->userId === 2,
+        );
+    }
+
+    public function testQueuesWithoutUploaderWhenTheDirectoryIsNoUserId(): void
+    {
+        Queue::fake();
+        Storage::fake('import');
+        Storage::disk('import')->put('webdav/shared/archive.zip', 'content');
+
+        $this->artisan('ingest:webdav')->assertExitCode(0);
+
+        Queue::assertPushed(
+            ProcessWebDavZipJob::class,
+            static fn (ProcessWebDavZipJob $job): bool => $job->userId === null,
+        );
     }
 
     public function testDoesNothingWhenNoZipsFound(): void

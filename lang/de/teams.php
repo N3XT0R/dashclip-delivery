@@ -10,7 +10,7 @@ return [
         'use_shared_name' => 'Gemeinsamen Namen für alle Mitglieder verwenden',
         'use_shared_name_helper' => 'Ausgeschaltet sehen Kanäle den eigenen Einsendernamen des jeweiligen Mitglieds.',
         'take_over_videos' => '{1} Mein bisheriges Video in dieses Team übernehmen|[2,*] Meine bisherigen :count Videos in dieses Team übernehmen',
-        'take_over_videos_helper' => 'Übernommene Videos sehen auch die Mitglieder des Teams, und sie zählen zu seiner Statistik. Ohne Übernahme bleiben sie nur in deiner eigenen Videoliste. Neue Uploads landen ab jetzt in diesem Team.',
+        'take_over_videos_helper' => 'Übernommene Videos gehören zum Team und werden über dessen Kanäle verteilt. In der Videoliste und der Statistik sieht weiterhin jede Person nur ihre eigenen Videos. Neue Uploads landen ab jetzt in diesem Team.',
     ],
     'register' => [
         'label' => 'Team anlegen',
@@ -63,7 +63,7 @@ return [
         'heading' => 'Tritt :team bei',
         'intro_by' => ':name lädt dich in das Team :team ein.',
         'intro' => 'Du bist in das Team :team eingeladen.',
-        'explanation' => 'Teammitglieder teilen ihre Videos und reichen unter dem Namen des Teams ein, jede Person mit eigener Anmeldung. Wenn du noch kein Konto hast, registriere dich zuerst mit dieser E-Mail-Adresse.',
+        'explanation' => 'Teammitglieder reichen ihre Videos gemeinsam über die Kanäle des Teams ein, jede Person mit eigener Anmeldung. Wenn du noch kein Konto hast, registriere dich zuerst mit dieser E-Mail-Adresse.',
         'button' => 'Einladung annehmen',
         'expires' => 'Die Einladung ist bis :date gültig.',
         'signature' => 'Viele Grüße, dein :app-Team',
