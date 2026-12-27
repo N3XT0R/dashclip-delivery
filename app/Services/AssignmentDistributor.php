@@ -101,11 +101,14 @@ readonly class AssignmentDistributor
                     blockedByVideo: $channelVideoBlockRepository->preloadActiveBlocks($videosOfUploader),
                     assignedChannelsByVideo: $assignmentRepo->preloadBlockedChannels(
                         $videosOfUploader,
-                        $channelPoolDto->channels->pluck('id'),
                         $this->configuredRounds(),
                     ),
                     preferredChannelIdByVideo: app(PreferredChannelService::class)
                         ->preloadForVideos($videosOfUploader),
+                    repeatableChannelsByVideo: $assignmentRepo->preloadRepeatableChannels(
+                        $videosOfUploader,
+                        $this->configuredRounds(),
+                    ),
                 );
 
                 // 6) ValueObject
@@ -280,7 +283,7 @@ readonly class AssignmentDistributor
             $run->channelPool->rotationPool,
             $run->channelPool->quota,
             $blockedChannelIds,
-            $run->videoContext->assignedChannelsByVideo
+            $run->videoContext,
         );
 
         // Defensive fallback: pickTargetChannel returns null only in rare
@@ -320,14 +323,16 @@ readonly class AssignmentDistributor
             return 'fallthrough';
         }
 
-        // Any video in the group already sits on the wished channel → the wish
+        // Any video in the group already sat on the wished channel → the wish
         // is fulfilled or unfulfillable as an atomic group; fall through to the
         // round-robin rather than deferring forever (channelAcceptsGroup would
-        // reject the group on the "already assigned" rule every run).
+        // reject the group on the "already assigned" rule every run). A repeat
+        // of an expired offer is left to the round-robin as well, so channels
+        // that never had the video still come first.
         $anyAlreadyOnPreferred = $group->some(function ($video) use ($preferredChannelId, $run) {
             $assigned = $run->videoContext->assignedChannelsByVideo[$video->getKey()] ?? collect();
             return $assigned->contains($preferredChannelId);
-        });
+        }) || $channelService->isRepeatFor($group, $channel, $run->videoContext->repeatableChannelsByVideo);
         if ($anyAlreadyOnPreferred) {
             return 'fallthrough';
         }

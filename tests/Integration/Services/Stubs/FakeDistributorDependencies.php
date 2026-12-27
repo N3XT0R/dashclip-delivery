@@ -107,6 +107,10 @@ final class FakeDistributorDependencies
         $this->assignmentRepository
             ->shouldReceive('preloadBlockedChannels')
             ->andReturn([]);
+
+        $this->assignmentRepository
+            ->shouldReceive('preloadRepeatableChannels')
+            ->andReturn([]);
     }
 
     private static function fakeClipRepository(): MockInterface
