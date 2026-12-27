@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**WebDAV uploads**: The details from a CSV file now only reach the videos of the same upload. Before, notes and sections could end up at an older video with the same file name, even one of another account.</change>
+</feature>

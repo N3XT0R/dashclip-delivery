@@ -41,7 +41,8 @@ final class ProcessWebDavZipJob implements ShouldQueue
 
     /**
      * Extract the uploaded ZIP archive, queue each extracted video file for ingest,
-     * and import any accompanying CSV metadata file (same format as info.csv).
+     * and import any accompanying CSV metadata file (same format as info.csv). The metadata only
+     * reaches the videos of this upload folder, never a stored video that has the same name.
      *
      * An archive whose CSV cannot be imported completely is rejected before extraction:
      * it is deleted and the uploader is told what is wrong.
@@ -83,6 +84,7 @@ final class ProcessWebDavZipJob implements ShouldQueue
 
         $expectedCount = 0;
         $processedCount = 0;
+        $uploadedVideos = collect();
         $newVideos = [];
 
         foreach ($storage->files($userDir) as $relativePath) {
@@ -98,13 +100,14 @@ final class ProcessWebDavZipJob implements ShouldQueue
             $fileInfo = FileInfoDto::fromPath($relativePath);
             $video = $videoService->createVideoBydDiskAndFileInfoDto($this->disk, $storage, $fileInfo);
             $processedCount++;
+            $uploadedVideos->push($video);
 
             if ($video->wasRecentlyCreated) {
                 $newVideos[] = $video;
             }
         }
 
-        $csvService->importCsvForDisk($storage, $userDir, deleteAfterSuccess: true);
+        $csvService->importCsvForDisk($storage, $userDir, deleteAfterSuccess: true, videos: $uploadedVideos);
 
         foreach ($newVideos as $video) {
             if ($user !== null) {
