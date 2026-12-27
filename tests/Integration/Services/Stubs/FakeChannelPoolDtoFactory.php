@@ -10,6 +10,6 @@ final class FakeChannelPoolDtoFactory
 {
     public static function make(): ChannelPoolDto
     {
-        return new ChannelPoolDto(collect(), collect(), []);
+        return new ChannelPoolDto(collect(), []);
     }
 }

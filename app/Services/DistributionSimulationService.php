@@ -15,12 +15,17 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Console\CommandMutex;
 use Illuminate\Support\Facades\DB;
+use Random\Engine\Xoshiro256StarStar;
+use Random\Randomizer;
 
 /**
  * Runs the regular distribution twice on the same data, once with the current weekly quotas and
  * once with changed ones, and rolls everything back. Bundles, blocks, preferred channels and
- * rotation therefore follow exactly the rules of a real run, while offers, quotas, wait reasons
+ * weights therefore follow exactly the rules of a real run, while offers, quotas, wait reasons
  * and runs stay untouched. The distribution itself sends no messages.
+ *
+ * Channels are drawn at random. Both runs start from the same seed, so a difference between them
+ * comes from the quotas and not from the draw; the next real run draws anew.
  */
 class DistributionSimulationService
 {
@@ -54,8 +59,9 @@ class DistributionSimulationService
                 ]])
                 ->all();
 
-            $current = $this->simulateRun(static fn (): null => null);
-            $scenario = $this->simulateRun(fn () => $this->simulation->applyWeeklyQuotas(
+            $seed = random_int(0, PHP_INT_MAX);
+            $current = $this->simulateRun($seed, static fn (): null => null);
+            $scenario = $this->simulateRun($seed, fn () => $this->simulation->applyWeeklyQuotas(
                 array_map(static fn (array $channel): int => $channel['scenario_quota'], $channels)
             ));
         } finally {
@@ -68,15 +74,16 @@ class DistributionSimulationService
     }
 
     /**
+     * @param int $seed start of the channel draws
      * @param callable(): mixed $prepare changes made before the run, undone with it
      */
-    private function simulateRun(callable $prepare): DistributionSimulationResultDto
+    private function simulateRun(int $seed, callable $prepare): DistributionSimulationResultDto
     {
         DB::beginTransaction();
 
         try {
             $prepare();
-            $totals = $this->distributor->distribute();
+            $totals = $this->distributor->distribute(randomizer: new Randomizer(new Xoshiro256StarStar($seed)));
 
             return new DistributionSimulationResultDto($totals, $this->simulation->offersOfLatestRun());
         } finally {

@@ -25,7 +25,7 @@ return [
     'unlimited' => 'Praktisch unbegrenzt',
     'assigned' => 'Zugeteilt',
     'preferred' => 'Wunschkanal',
-    'rotation' => 'Rotation',
+    'rotation' => 'Auslosung',
     'usage' => 'Auslastung',
     'timing' => 'Die Kennzahlen über jeder Tabelle gelten für den gesamten Lauf. Für fertig verarbeitete Videos ohne Angebot messen wir vom Anlegen des Videos bis zum Laufende. Die Zeit für die Verarbeitung zählt mit.',
     'limits' => 'Freie Plätze zeigen die Restquote beim ersten Einsatz der Gruppe. Team- und Kanalquoten teilen sich bereits vergebene Plätze und dürfen nicht addiert werden. Bei einer festen Vorgabe pro Einsender zählen dessen Plätze einzeln. Ohne freie Plätze entfällt die Prozentangabe.',
@@ -49,6 +49,6 @@ return [
             'waiting' => 'Wartend (alle Plätze vergeben)',
             'failed' => 'Fehlgeschlagen',
         ],
-        'deviation' => 'Die bereits in dieser Woche gemachten Angebote werden von der Quote abgezogen, wie in einem echten Lauf. Ein späterer echter Lauf kann abweichen, wenn sich der Bestand bis dahin ändert. Teams mit eigenen Kanalquoten behalten diese.',
+        'deviation' => 'Die bereits in dieser Woche gemachten Angebote werden von der Quote abgezogen, wie in einem echten Lauf. Beide Rechnungen verwenden dieselbe Auslosung der Kanäle. Ein späterer echter Lauf lost neu und kann deshalb abweichen. Teams mit eigenen Kanalquoten behalten diese.',
     ],
 ];

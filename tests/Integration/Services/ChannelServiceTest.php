@@ -6,6 +6,7 @@ namespace Tests\Integration\Services;
 
 use App\DTO\Channel\ApplicationMetaDto;
 use App\DTO\Channel\ChannelApplicationRequestDto;
+use App\DTO\ChannelPoolDto;
 use App\Enum\Channel\ApplicationEnum;
 use App\Mail\ChannelWelcomeMail;
 use App\Models\Channel;
@@ -13,9 +14,13 @@ use App\Models\ChannelApplication;
 use App\Models\User;
 use App\Models\Video;
 use App\Services\ChannelService;
+use App\ValueObjects\VideoAssignmentContext;
 use DomainException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use InvalidArgumentException;
+use Random\Engine\Xoshiro256StarStar;
+use Random\Randomizer;
 use Tests\DatabaseTestCase;
 
 class ChannelServiceTest extends DatabaseTestCase
@@ -51,7 +56,6 @@ class ChannelServiceTest extends DatabaseTestCase
 
         // Assert
         $this->assertCount(2, $dto->channels);
-        $this->assertCount(3, $dto->rotationPool);
         $this->assertEqualsCanonicalizing([$channelA->id, $channelB->id], $dto->channels->pluck('id')->all());
         $this->assertEquals([$channelA->id => 3, $channelB->id => 5], $dto->quota);
     }
@@ -81,12 +85,76 @@ class ChannelServiceTest extends DatabaseTestCase
 
         // Assert
         $this->assertCount(2, $dto->channels);
-        $this->assertCount(3, $dto->rotationPool);
 
         $this->assertEquals([
             $channelA->id => $quotaOverride,
             $channelB->id => $quotaOverride,
         ], $dto->quota);
+    }
+
+    public function testTheFirstPlaceIsDrawnAmongChannelsOfTheSameWeight(): void
+    {
+        Channel::query()->delete();
+        $channels = Channel::factory()->count(3)->create(['weight' => 1]);
+        $pool = $this->drawPool($channels, 1);
+
+        $wins = collect(range(1, 3000))->countBy(fn (): int => (int)$this->pick($pool)?->getKey());
+
+        foreach ($channels as $channel) {
+            self::assertEqualsWithDelta(1000, $wins[$channel->getKey()], 120);
+        }
+    }
+
+    public function testAHigherWeightLowersTheShareOfAChannel(): void
+    {
+        Channel::query()->delete();
+        $rare = Channel::factory()->create(['weight' => 3]);
+        $last = Channel::factory()->create(['weight' => 999]);
+        $normal = Channel::factory()->create(['weight' => 1]);
+        $pool = $this->drawPool(collect([$rare, $last, $normal]), 1000);
+
+        foreach (range(1, 120) as $ignored) {
+            $pool->offers[(int)$this->pick($pool)?->getKey()]++;
+        }
+
+        self::assertEqualsWithDelta(30, $pool->offers[$rare->getKey()], 2);
+        self::assertEqualsWithDelta(90, $pool->offers[$normal->getKey()], 2);
+        self::assertLessThanOrEqual(1, $pool->offers[$last->getKey()]);
+    }
+
+    public function testAVeryHighWeightStillGetsWhatNoOtherChannelCanTake(): void
+    {
+        Channel::query()->delete();
+        $last = Channel::factory()->create(['weight' => 999]);
+        $full = Channel::factory()->create(['weight' => 1]);
+        $pool = new ChannelPoolDto(collect([$last, $full]), [$last->getKey() => 1, $full->getKey() => 0]);
+
+        self::assertTrue($this->pick($pool)?->is($last));
+    }
+
+    /**
+     * Channels without an offer this week and a draw that starts from a fixed seed.
+     *
+     * @param Collection<int, Channel> $channels
+     */
+    private function drawPool(Collection $channels, int $quota): ChannelPoolDto
+    {
+        return new ChannelPoolDto(
+            $channels,
+            $channels->mapWithKeys(static fn (Channel $channel): array => [$channel->getKey() => $quota])->all(),
+            $channels->mapWithKeys(static fn (Channel $channel): array => [$channel->getKey() => 0])->all(),
+            new Randomizer(new Xoshiro256StarStar(7)),
+        );
+    }
+
+    private function pick(ChannelPoolDto $pool): ?Channel
+    {
+        return $this->channelService->pickTargetChannel(
+            collect([new Video()]),
+            $pool,
+            [],
+            new VideoAssignmentContext([], [], []),
+        );
     }
 
     public function testGetEligibleForWelcomeMailSelectsCorrectChannels(): void

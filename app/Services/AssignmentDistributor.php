@@ -22,6 +22,7 @@ use App\ValueObjects\DistributionRunResult;
 use App\ValueObjects\VideoAssignmentContext;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Random\Randomizer;
 use RuntimeException;
 
 /**
@@ -44,9 +45,10 @@ readonly class AssignmentDistributor
      * Distribute new and requeueable videos across channels.
      *
      * @param int|null $quotaOverride optional quota per channel
+     * @param Randomizer $randomizer source of the channel draws, seeded to repeat a run
      * @return array{assigned:int, skipped:int, deferred:int, waiting:int, failed:int}
      */
-    public function distribute(?int $quotaOverride = null): array
+    public function distribute(?int $quotaOverride = null, Randomizer $randomizer = new Randomizer()): array
     {
         $batchService = $this->batchService;
         $assignmentRepo = $this->assignmentRepository;
@@ -78,13 +80,14 @@ readonly class AssignmentDistributor
             $teamId = $uploaderType === UploaderTypeEnum::TEAM->value ? $uploaderPool->videos->first()->team_id : 0;
             $places[$teamId] ??= [];
 
-            // 3) Kanäle + Rotationspool + Quotas
+            // 3) Kanäle + Quotas
             try {
                 $channelPoolDto = $this->prepareChannelsOrAbort(
                     $quotaOverride,
                     $batch,
                     $uploaderType,
-                    $uploaderId
+                    $uploaderId,
+                    $randomizer,
                 );
 
                 $places[$teamId] = DistributionReportService::availablePlaces(
@@ -164,13 +167,15 @@ readonly class AssignmentDistributor
         ?int $quotaOverride,
         Batch $batch,
         string $uploaderType,
-        string|int $uploaderId
+        string|int $uploaderId,
+        Randomizer $randomizer = new Randomizer(),
     ): ChannelPoolDto {
         $channelService = app(ChannelService::class);
         $channelPoolDto = $channelService->prepareChannelsAndPool(
             $quotaOverride,
             $uploaderType,
-            $uploaderId
+            $uploaderId,
+            $randomizer,
         );
 
         if ($channelPoolDto->channels->isEmpty()) {
@@ -247,7 +252,7 @@ readonly class AssignmentDistributor
 
     /**
      * Decide where a single group goes: its preferred channel when that channel
-     * is usable, otherwise the weighted round-robin.
+     * is usable, otherwise the weighted draw.
      *
      * @param Collection<int,Video> $group
      * @param array<int,int> $blockedChannelIds
@@ -270,7 +275,7 @@ readonly class AssignmentDistributor
     }
 
     /**
-     * Place a group through the weighted round-robin channel pool.
+     * Place a group through the weighted channel draw.
      *
      * @param Collection<int,Video> $group
      * @param array<int,int> $blockedChannelIds
@@ -280,8 +285,7 @@ readonly class AssignmentDistributor
     {
         $channel = app(ChannelService::class)->pickTargetChannel(
             $group,
-            $run->channelPool->rotationPool,
-            $run->channelPool->quota,
+            $run->channelPool,
             $blockedChannelIds,
             $run->videoContext,
         );
@@ -317,7 +321,7 @@ readonly class AssignmentDistributor
         AssignmentRun $run
     ): string {
         $channelService = app(ChannelService::class);
-        $channel = $channelService->findPooledChannel($run->channelPool->rotationPool, $preferredChannelId);
+        $channel = $channelService->findPooledChannel($run->channelPool->channels, $preferredChannelId);
 
         if ($channel === null) {
             return 'fallthrough';
@@ -325,9 +329,9 @@ readonly class AssignmentDistributor
 
         // Any video in the group already sat on the wished channel → the wish
         // is fulfilled or unfulfillable as an atomic group; fall through to the
-        // round-robin rather than deferring forever (channelAcceptsGroup would
+        // draw rather than deferring forever (channelAcceptsGroup would
         // reject the group on the "already assigned" rule every run). A repeat
-        // of an expired offer is left to the round-robin as well, so channels
+        // of an expired offer is left to the draw as well, so channels
         // that never had the video still come first.
         $anyAlreadyOnPreferred = $group->some(function ($video) use ($preferredChannelId, $run) {
             $assigned = $run->videoContext->assignedChannelsByVideo[$video->getKey()] ?? collect();

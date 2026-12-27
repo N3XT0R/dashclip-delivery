@@ -53,6 +53,21 @@ final class DistributionSimulationServiceTest extends DatabaseTestCase
         }
     }
 
+    public function testUnchangedQuotasGiveTheSameResultAlthoughChannelsAreDrawn(): void
+    {
+        foreach (range(1, 6) as $number) {
+            $this->channel('Channel ' . $number, 20);
+        }
+        foreach (range(1, 12) as $ignored) {
+            $this->video();
+        }
+
+        $comparison = $this->app->make(DistributionSimulationService::class)->compare([]);
+
+        self::assertSame(12, $comparison->current->totals['assigned']);
+        self::assertSame($comparison->current->offersByChannel, $comparison->scenario->offersByChannel);
+    }
+
     public function testRefusesWhileARealDistributionRuns(): void
     {
         $mutex = $this->app->make(CacheCommandMutex::class);
