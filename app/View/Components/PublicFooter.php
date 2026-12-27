@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\View\Components;
 
+use App\Constants\Config\PublicWebsiteConfigEntry;
 use App\Repository\ChannelRepository;
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use App\Services\Contracts\ConfigServiceInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -16,7 +17,7 @@ class PublicFooter extends Component
      */
     public function __construct(
         private readonly ChannelRepository $channelRepository,
-        private readonly ConfigRepository $config,
+        private readonly ConfigServiceInterface $settings,
     ) {
     }
 
@@ -36,7 +37,7 @@ class PublicFooter extends Component
      */
     private function helpCenterUrl(): ?string
     {
-        $url = $this->config->get('app.help_center_url');
+        $url = $this->settings->get(PublicWebsiteConfigEntry::HELP_CENTER_URL, 'default', '');
 
         return filled($url) ? (string) $url : null;
     }

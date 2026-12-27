@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\View\Components;
 
+use App\Constants\Config\PublicWebsiteConfigEntry;
 use App\Repository\ChannelRepository;
+use App\Services\Contracts\ConfigServiceInterface;
 use App\View\Components\PublicFooter;
 use Illuminate\Database\Eloquent\Collection;
 use Mockery;
@@ -14,9 +16,7 @@ final class PublicFooterTest extends TestCase
 {
     public function testRenderPassesChannelsAndTheConfiguredHelpCenter(): void
     {
-        config(['app.help_center_url' => 'https://help.example.test']);
-
-        $view = $this->footer()->render();
+        $view = $this->footer('https://help.example.test')->render();
 
         self::assertSame('components.public.footer', $view->name());
         self::assertTrue($view->getData()['channels']->isEmpty());
@@ -25,16 +25,19 @@ final class PublicFooterTest extends TestCase
 
     public function testRenderPassesNoHelpCenterWhenNoneIsConfigured(): void
     {
-        config(['app.help_center_url' => null]);
-
-        self::assertNull($this->footer()->render()->getData()['helpCenterUrl']);
+        self::assertNull($this->footer('')->render()->getData()['helpCenterUrl']);
     }
 
-    private function footer(): PublicFooter
+    private function footer(string $helpCenterUrl): PublicFooter
     {
         $channels = Mockery::mock(ChannelRepository::class);
         $channels->shouldReceive('getHomepageChannels')->once()->andReturn(new Collection());
+        $settings = Mockery::mock(ConfigServiceInterface::class);
+        $settings->shouldReceive('get')
+            ->once()
+            ->with(PublicWebsiteConfigEntry::HELP_CENTER_URL, 'default', '')
+            ->andReturn($helpCenterUrl);
 
-        return new PublicFooter($channels, $this->app->make('config'));
+        return new PublicFooter($channels, $settings);
     }
 }

@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Unit\View\Components\Public;
 
+use App\Constants\Config\PublicWebsiteConfigEntry;
+use App\Services\Contracts\ConfigServiceInterface;
 use App\View\Components\Public\Navigation;
+use Mockery;
 use Tests\TestCase;
 
 final class NavigationTest extends TestCase
 {
     public function testRenderOmitsTheHelpCenterWhenNoneIsConfigured(): void
     {
-        config(['app.help_center_url' => '']);
         $this->app->setLocale('de');
 
-        $view = $this->app->make(Navigation::class)->render();
+        $view = $this->navigation('')->render();
 
         self::assertSame('components.public.navigation', $view->name());
         self::assertSame([
@@ -33,13 +35,23 @@ final class NavigationTest extends TestCase
 
     public function testRenderAddsTheConfiguredHelpCenterAfterTheBlog(): void
     {
-        config(['app.help_center_url' => 'https://help.example.test']);
         $this->app->setLocale('en');
 
-        $links = $this->app->make(Navigation::class)->render()->getData()['links'];
+        $links = $this->navigation('https://help.example.test')->render()->getData()['links'];
 
         self::assertSame(['Blog', 'Help center'], array_slice(array_keys($links), -2));
         self::assertSame(route('blog.en.index'), $links['Blog']);
         self::assertSame('https://help.example.test', $links['Help center']);
+    }
+
+    private function navigation(string $helpCenterUrl): Navigation
+    {
+        $settings = Mockery::mock(ConfigServiceInterface::class);
+        $settings->shouldReceive('get')
+            ->once()
+            ->with(PublicWebsiteConfigEntry::HELP_CENTER_URL, 'default', '')
+            ->andReturn($helpCenterUrl);
+
+        return new Navigation($settings);
     }
 }

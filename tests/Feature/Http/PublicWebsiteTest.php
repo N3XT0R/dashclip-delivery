@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Http;
 
 use DOMDocument;
+use App\Constants\Config\PublicWebsiteConfigEntry;
+use App\Facades\Cfg;
 use App\Models\Channel;
 use DOMXPath;
 use Tests\DatabaseTestCase;
@@ -158,10 +160,10 @@ final class PublicWebsiteTest extends DatabaseTestCase
             return new DOMXPath($document);
         };
 
-        config(['app.help_center_url' => null]);
+        Cfg::set(PublicWebsiteConfigEntry::HELP_CENTER_URL, '', 'default');
         $this->assertSame(0, $xpathFor()->query('//a[text()="Hilfe-Center"]')->length);
 
-        config(['app.help_center_url' => 'https://help.example.test']);
+        Cfg::set(PublicWebsiteConfigEntry::HELP_CENTER_URL, 'https://help.example.test', 'default');
         $xpath = $xpathFor();
         $this->assertSame(2, $xpath->query('//header//nav//a[@href="https://help.example.test" and text()="Hilfe-Center"]')->length);
         $this->assertSame(1, $xpath->query('//footer//a[@href="https://help.example.test" and text()="Hilfe-Center"]')->length);

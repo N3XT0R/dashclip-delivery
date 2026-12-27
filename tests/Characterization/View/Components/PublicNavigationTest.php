@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Characterization\View\Components;
 
+use App\Services\Contracts\ConfigServiceInterface;
 use Illuminate\Support\Facades\Blade;
+use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -25,7 +27,9 @@ final class PublicNavigationTest extends TestCase
     #[DataProvider('locales')]
     public function testRendersThePublicHeader(string $locale): void
     {
-        config(['app.help_center_url' => null]);
+        $settings = Mockery::mock(ConfigServiceInterface::class);
+        $settings->shouldReceive('get')->andReturn('');
+        $this->app->instance(ConfigServiceInterface::class, $settings);
         $this->app->setLocale($locale);
 
         $html = preg_replace('/\s+/', ' ', trim(Blade::render('<x-public.navigation />')));

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\View\Components\Public;
 
-use Illuminate\Contracts\Config\Repository as ConfigRepository;
+use App\Constants\Config\PublicWebsiteConfigEntry;
+use App\Services\Contracts\ConfigServiceInterface;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -14,9 +15,9 @@ use Illuminate\View\Component;
 final class Navigation extends Component
 {
     /**
-     * Resolve the configuration that holds the optional help center address.
+     * Resolve the settings that hold the optional help center address.
      */
-    public function __construct(private readonly ConfigRepository $config)
+    public function __construct(private readonly ConfigServiceInterface $settings)
     {
     }
 
@@ -51,7 +52,7 @@ final class Navigation extends Component
             'Blog' => route($this->isEnglish() ? 'blog.en.index' : 'blog.index'),
         ];
 
-        $helpCenterUrl = $this->config->get('app.help_center_url');
+        $helpCenterUrl = $this->settings->get(PublicWebsiteConfigEntry::HELP_CENTER_URL, 'default', '');
         if (filled($helpCenterUrl)) {
             $links[__('public.help_center')] = (string) $helpCenterUrl;
         }
