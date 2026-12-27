@@ -28,7 +28,7 @@ return [
                 'note' => 'Freie Anmerkung zur Situation, die der Kanal sehen soll.',
                 'bundle' => 'Gemeinsame Kennung für Videos, die zusammengehören, zum Beispiel Front- und Heckkamera derselben Situation.',
                 'role' => 'Kameraposition innerhalb eines Bündels: F für Front, R für Heck.',
-                'submitted_by' => 'Name, unter dem du als Einsender genannt werden möchtest.',
+                'submitted_by' => 'Name, unter dem du als Einsender genannt werden möchtest. Leer lassen für deinen Einsender-Namen aus dem Profil.',
                 'preferred_channel' => 'Optional der Name eines Kanals, der das Video bevorzugt erhalten soll.',
             ],
             'examples' => [

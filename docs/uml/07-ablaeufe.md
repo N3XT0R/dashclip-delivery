@@ -34,8 +34,9 @@ sequenceDiagram
 ```
 
 WebDAV-Uploads laufen über `ZipUploadedListener` und `ProcessWebDavZipJob`: das ZIP wird entpackt,
-und jede enthaltene Datei geht in denselben Ablauf. Das Team bekommt ein importiertes Video über
-`AssignVideoToTeam`: es ist das Team, in dem der Einsender zuletzt gearbeitet hat, sonst sein
+und jede enthaltene Datei geht in denselben Ablauf. `AssignWebDavUploaderUseCase` ordnet neue Videos dem
+in der CSV genannten Konto zu, sonst dem Hochladenden. Das Team bekommt ein importiertes Video über
+`VideoService::assignVideoToOwnTeam`: es ist das Team, in dem der Einsender zuletzt gearbeitet hat, sonst sein
 persönliches Team. Im Upload-Formular kann sich der Einsender Clipbereiche um plötzliche Bildwechsel
 vorschlagen lassen (`SceneSuggestionService`, lokal mit FFmpeg).
 
