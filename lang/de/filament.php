@@ -282,6 +282,8 @@ return [
             'video_name' => 'Videoname',
             'videos' => 'Videos',
             'weekly_quota' => 'Wochenquote',
+            'weight' => 'Gewicht',
+            'weight_helper' => 'Je höher, desto seltener kommt der Kanal dran. 1 ist normal, bei 3 bekommt er etwa ein Drittel der Angebote, bei 999 praktisch nur dann eines, wenn kein anderer Kanal das Video nehmen kann.',
         ],
         'messages' => [
             'config_save_failed_title' => 'Speichern fehlgeschlagen',

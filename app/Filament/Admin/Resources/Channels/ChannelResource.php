@@ -57,6 +57,8 @@ class ChannelResource extends Resource
                 ->maxLength(255)
                 ->required(),
             TextInput::make('weight')
+                ->label(__('filament.admin.labels.weight'))
+                ->helperText(__('filament.admin.labels.weight_helper'))
                 ->numeric(),
             TextInput::make('weekly_quota')
                 ->label(__('filament.admin.labels.weekly_quota'))
@@ -88,6 +90,7 @@ class ChannelResource extends Resource
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('weight')
+                    ->label(__('filament.admin.labels.weight'))
                     ->sortable(),
                 TextColumn::make('weekly_quota')
                     ->label(__('filament.admin.labels.weekly_quota'))

@@ -282,6 +282,8 @@ return [
             'video_name' => 'Video Name',
             'videos' => 'Videos',
             'weekly_quota' => 'Weekly quota',
+            'weight' => 'Weight',
+            'weight_helper' => 'The higher, the less often it is this channel\'s turn. 1 is normal, at 3 it gets about a third of the offers, at 999 practically only what no other channel can take.',
         ],
         'messages' => [
             'config_save_failed_title' => 'Save failed',

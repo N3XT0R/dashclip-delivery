@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="changed">**Weekly distribution**: The channel for each video is now drawn at random instead of following a fixed order, so the same channels no longer come first every week. Channels with fewer offers in the week still go first. The weight of a channel puts it back: 1 is normal, with 3 it gets about a third of the offers, with 999 practically only what no other channel can take. Before, a higher weight put a channel in front.</change>
+  <change type="changed">**Channel administration**: The weight field explains what the value does.</change>
+</feature>
