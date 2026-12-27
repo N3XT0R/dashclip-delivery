@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+    <change type="added">**Help center**: The public website can link to a separate help or FAQ site next to the blog and in the footer. The address is maintained in the admin settings and preset to the DashClip help center; an empty address hides the link.</change>
+</feature>

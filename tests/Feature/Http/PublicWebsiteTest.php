@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Http;
 
 use DOMDocument;
+use App\Constants\Config\PublicWebsiteConfigEntry;
+use App\Facades\Cfg;
 use App\Models\Channel;
 use DOMXPath;
 use Tests\DatabaseTestCase;
@@ -146,5 +148,25 @@ final class PublicWebsiteTest extends DatabaseTestCase
         );
         $this->assertSame(1, $xpath->query('.//button[@data-youtube-load and @aria-label]', $embed->item(0))->length);
         $this->get(route('datenschutz'))->assertOk()->assertSee('youtube-nocookie.com');
+    }
+
+    public function testHelpCenterIsLinkedInHeaderAndFooterOnlyWhenConfigured(): void
+    {
+        $this->withoutVite();
+        $xpathFor = function (): DOMXPath {
+            $document = new DOMDocument();
+            @$document->loadHTML('<?xml encoding="UTF-8">'.$this->get('/')->assertOk()->getContent());
+
+            return new DOMXPath($document);
+        };
+
+        Cfg::set(PublicWebsiteConfigEntry::HELP_CENTER_URL, '', 'default');
+        $this->assertSame(0, $xpathFor()->query('//a[text()="Hilfe-Center"]')->length);
+
+        Cfg::set(PublicWebsiteConfigEntry::HELP_CENTER_URL, 'https://help.example.test', 'default');
+        $xpath = $xpathFor();
+        $this->assertSame(2, $xpath->query('//header//nav//a[@href="https://help.example.test" and text()="Hilfe-Center"]')->length);
+        $this->assertSame(1, $xpath->query('//footer//a[@href="https://help.example.test" and text()="Hilfe-Center"]')->length);
+        $this->assertSame(1, $xpath->query('//header//nav/div/a[text()="Blog"]/following-sibling::a[1][text()="Hilfe-Center"]')->length);
     }
 }
