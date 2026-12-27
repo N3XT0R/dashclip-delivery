@@ -124,6 +124,19 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Help Center
+    |--------------------------------------------------------------------------
+    |
+    | Address of an external help or FAQ site, for example
+    | https://help.dashclip-delivery.net. When set, the public website links to
+    | it next to the blog and in the footer. Leave it empty to hide the link.
+    |
+    */
+
+    'help_center_url' => env('APP_HELP_CENTER_URL'),
+
     'footer' => [
         'roadmap' => 'https://github.com/users/N3XT0R/projects/11/views/1',
         'issues' => 'https://github.com/N3XT0R/dashclip-delivery/issues',

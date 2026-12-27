@@ -11,6 +11,7 @@ return [
     'featured_channels' => 'Some of the channels on our platform',
     'offers' => 'Offers',
     'help' => 'Help',
+    'help_center' => 'Help center',
     'login' => 'Log in',
     'register' => 'Register',
     'menu' => 'Menu',
