@@ -211,14 +211,26 @@ class AssignmentRepository
     }
 
     /**
-     * Count assignments created for each channel since a given point in time.
+     * Count the offers each channel got since a given point in time.
+     *
+     * A repeated offer reuses its old row and keeps the old created_at, so it counts by the start of
+     * the run that opened the further round.
      *
      * @return Collection<int, int> channel_id => assignment count
      */
     public function countAssignmentsByChannelSince(CarbonInterface $since): Collection
     {
         return Assignment::query()
-            ->where('created_at', '>=', $since)
+            ->where(static function (Builder $query) use ($since): void {
+                $query->where('created_at', '>=', $since)
+                    ->orWhere(static function (Builder $repeat) use ($since): void {
+                        $repeat->where('offer_round', '>', 1)
+                            ->whereHas(
+                                'batch',
+                                static fn (Builder $batch): Builder => $batch->where('started_at', '>=', $since)
+                            );
+                    });
+            })
             ->select('channel_id')
             ->selectRaw('COUNT(*) as assignments_count')
             ->groupBy('channel_id')

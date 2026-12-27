@@ -225,8 +225,12 @@ class InfoImporter
             endSec: $endSec,
             role: $role
         );
+        $placeholder = $clip === null ? $this->findPlaceholderClip($video) : null;
 
-        if ($clip) {
+        if ($placeholder !== null) {
+            $this->fillPlaceholderClip($placeholder, $startSec, $endSec, $role, $data);
+            $result->addUpdated($placeholder);
+        } elseif ($clip) {
             if ($this->updateClipIfDirty($clip, $data)) {
                 $result->addUpdated($clip);
             }
@@ -395,6 +399,42 @@ class InfoImporter
                 fn ($q) => $q->whereNull('role')
             )
             ->first();
+    }
+
+    /**
+     * The clip a WebDAV video without a CSV line got only to belong to its uploader.
+     *
+     * Nobody has described it yet, so the first described clip takes its place instead of being
+     * added next to it.
+     */
+    private function findPlaceholderClip(Video $video): ?Clip
+    {
+        $clips = Clip::query()->where('video_id', $video->getKey())->limit(2)->get();
+        $clip = $clips->count() === 1 ? $clips->first() : null;
+        $description = ['start_sec', 'end_sec', 'role', 'note', 'bundle_key', 'preferred_channel'];
+
+        return $clip !== null && $clip->user_id !== null && array_filter($clip->only($description), filled(...)) === []
+            ? $clip
+            : null;
+    }
+
+    /**
+     * Describe the placeholder clip with the imported row; it keeps the account it belongs to.
+     */
+    private function fillPlaceholderClip(
+        Clip $clip,
+        ?int $startSec,
+        ?int $endSec,
+        string $role,
+        ClipImportData $data
+    ): void {
+        $clip->fill([
+            'start_sec' => $startSec,
+            'end_sec' => $endSec,
+            'role' => $role !== '' ? $role : null,
+        ])->save();
+
+        $this->updateClipIfDirty($clip, $data);
     }
 
     /**

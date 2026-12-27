@@ -81,6 +81,35 @@ final class AssignWebDavUploaderUseCaseTest extends DatabaseTestCase
         $this->assertSame('Someone', $clip->submitted_by);
     }
 
+    public function testOwnNameMeansTheUploaderAlthoughAnotherAccountHasTheSameName(): void
+    {
+        $this->user('Mara');
+        $uploader = $this->user('Mara');
+        $video = Video::factory()->create(['team_id' => null]);
+        $bySubmitterName = $this->clip($video, ' mara ');
+        $byAccountName = $this->clip($video, 'Mara Account');
+
+        $this->assign($video, $uploader);
+
+        $this->assertTrue($bySubmitterName->refresh()->user->is($uploader));
+        $this->assertTrue($byAccountName->refresh()->user->is($uploader));
+        $this->assertSame($uploader->ownTeams()->sole()->getKey(), $video->refresh()->team_id);
+    }
+
+    public function testVideoThatAlreadyBelongsToSomeoneKeepsItsTeam(): void
+    {
+        $uploader = $this->user('Mara');
+        $video = Video::factory()->create(['team_id' => null]);
+        $this->assign($video, $uploader);
+        $team = $video->refresh()->team_id;
+        $this->app->make(TeamRepository::class)->createTeamForOwner($uploader, 'Family');
+
+        $this->assign($video, $uploader);
+
+        $this->assertSame($team, $video->refresh()->team_id);
+        $this->assertSame(1, $video->clips()->count());
+    }
+
     private function assign(Video $video, User $uploader): void
     {
         $this->app->make(AssignWebDavUploaderUseCase::class)->handle($video, $uploader);

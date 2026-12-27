@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**Weekly distribution**: Offers that a channel gets again in a further round now count towards its weekly quota, so a second run in the same week no longer exceeds it.</change>
+  <change type="fixed">**WebDAV uploads**: Your own name in the CSV file now always means your account, even when another account has the same name.</change>
+  <change type="fixed">**WebDAV uploads**: When processing an archive is interrupted, the next attempt continues with the videos already unpacked and assigns them to the uploader.</change>
+  <change type="fixed">**WebDAV uploads**: A CSV file that arrives after its video now describes the existing section instead of adding a second, empty one.</change>
+</feature>
