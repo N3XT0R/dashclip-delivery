@@ -30,12 +30,14 @@
                     <input
                         type="range" min="0" step="1" :max="duration" :value="start"
                         x-on:input="move('start', $event.target.value)"
+                        x-on:change="$wire.$refresh()"
                         aria-label="{{ __('filament.video_upload.form.timeline.start') }}"
                         class="dashclip-range pointer-events-none absolute inset-0 w-full appearance-none bg-transparent"
                     >
                     <input
                         type="range" min="0" step="1" :max="duration" :value="end"
                         x-on:input="move('end', $event.target.value)"
+                        x-on:change="$wire.$refresh()"
                         aria-label="{{ __('filament.video_upload.form.timeline.end') }}"
                         class="dashclip-range pointer-events-none absolute inset-0 w-full appearance-none bg-transparent"
                     >
