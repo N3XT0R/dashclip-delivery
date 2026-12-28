@@ -9,6 +9,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.15.0] - 2026-12-28
+
+### Added
+- **Help center**: The public website can link to a separate help or FAQ site next to the blog and
+  in the footer. The address is maintained in the admin settings and preset to the DashClip help
+  center; an empty address hides the link.
+
+### Changed
+- **Weekly distribution**: The channel for each video is now drawn at random instead of following a
+  fixed order, so the same channels no longer come first every week. Channels with fewer offers in
+  the week still go first. The weight of a channel puts it back: 1 is normal, with 3 it gets about a
+  third of the offers, with 999 practically only what no other channel can take. Before, a higher
+  weight put a channel in front.
+- **Channel administration**: The weight field explains what the value does.
+
+### Fixed
+- **WebDAV uploads**: The details from a CSV file now only reach the videos of the same upload.
+  Before, notes and sections could end up at an older video with the same file name, even one of
+  another account.
+- **Weekly distribution**: Videos whose offer expired are offered again when the channels that never
+  had them have no free places left. Before, such channels held back every repeat, so channels with
+  free places received nothing while dozens of videos kept waiting.
+- **Weekly distribution**: Offers that a channel gets again in a further round now count towards its
+  weekly quota, so a second run in the same week no longer exceeds it.
+- **WebDAV uploads**: Your own name in the CSV file now always means your account, even when another
+  account has the same name.
+- **WebDAV uploads**: When processing an archive is interrupted, the next attempt continues with the
+  videos already unpacked and assigns them to the uploader.
+- **WebDAV uploads**: A CSV file that arrives after its video now describes the existing section
+  instead of adding a second, empty one.
+- **WebDAV uploads**: Videos without a CSV line, without a submitter name or with a name that
+  matches no account now belong to the person who uploaded them. Before, they appeared in nobody's
+  video overview. The submitter name in the CSV is optional now; left empty, the name from the
+  profile is used.
+- **WebDAV uploads**: The uploader is also told about a rejected archive when the regular scan picks
+  it up instead of the upload itself.
+- **Video upload**: The hint for the preferred channel now says that the video waits for a later run
+  when the channel has reached its weekly limit.
+- **Teams**: Creating a team and the invitation email no longer claim that members see each other's
+  videos.
+- **API documentation**: It no longer refers to personal access tokens from the portal, which cannot
+  be created there, and names the place where OAuth clients are managed.
+
+### Security
+- **Dependencies**: Updated the date library to 3.17.0 to resolve two advisories about excessive CPU
+  time when parsing long localized dates and intervals, and the spreadsheet library to 4.33.1 to
+  resolve its published advisory. Guzzle, the passkey libraries, OAuth and the build tooling were
+  refreshed as well.
+
 ## [4.14.0] - 2026-12-25
 
 ### Added
