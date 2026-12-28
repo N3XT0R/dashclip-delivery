@@ -8,6 +8,8 @@ use App\Enum\Blog\PostStatusEnum;
 use App\Exceptions\Blog\BlogSeedCoverMissingException;
 use App\Models\Post;
 use App\Models\PostTranslation;
+use App\Services\AnnouncementService;
+use App\Services\Blog\BlogPresentationService;
 use Database\Seeders\Concerns\SeedsBlogContent;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -63,6 +65,11 @@ class ReleaseNewsSeeder extends Seeder
                     'is_indexable' => true,
                 ]);
             }
+            $blog = app(BlogPresentationService::class);
+            app(AnnouncementService::class)->announceRelease($version, [
+                'de' => $blog->url('show', 'de', ['slug' => $release['translations']['de']['slug']]),
+                'en' => $blog->url('show', 'en', ['slug' => $release['translations']['en']['slug']]),
+            ]);
             $this->command?->info('The '.$version.' release news has been published in German and English.');
         });
     }
