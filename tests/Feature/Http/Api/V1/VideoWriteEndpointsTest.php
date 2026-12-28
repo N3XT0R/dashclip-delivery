@@ -57,6 +57,25 @@ final class VideoWriteEndpointsTest extends DatabaseTestCase
         Event::assertDispatched(VideoQueuedForIngest::class);
     }
 
+    public function testStoreAcceptsCategoriesAndNamesTheAcceptedOnesOtherwise(): void
+    {
+        Storage::fake('videos');
+        Event::fake([VideoQueuedForIngest::class]);
+        $this->actingUser(['videos:write']);
+        $send = fn (array $categories) => $this->post('/api/v1/videos', [
+            'file' => UploadedFile::fake()->create('dashcam.mp4', 2048, 'video/mp4'),
+            'clip' => ['start_sec' => 0, 'end_sec' => 10, 'categories' => $categories],
+        ], ['Accept' => 'application/json']);
+
+        $send(['wildlife', 'near-miss'])->assertCreated()->assertJsonPath('data.categories', [
+            ['slug' => 'near-miss', 'name_de' => 'Beinahe-Unfall', 'name_en' => 'Near miss'],
+            ['slug' => 'wildlife', 'name_de' => 'Wildwechsel', 'name_en' => 'Wildlife'],
+        ]);
+
+        $message = $send(['flowers'])->assertUnprocessable()->json('errors')['clip.categories.0'][0];
+        $this->assertStringContainsString('near-miss, accident', $message);
+    }
+
     public function testStoreUsesTheSharedNameOfTheUploadersTeam(): void
     {
         Storage::fake('videos');

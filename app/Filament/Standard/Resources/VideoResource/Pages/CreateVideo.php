@@ -9,6 +9,7 @@ use App\Models\Clip;
 use App\Models\Team;
 use App\Models\Video;
 use App\Repository\ClipRepository;
+use App\Repository\EventCategoryRepository;
 use App\Repository\TeamRepository;
 use App\Services\Channel\UploadTargetChannelService;
 use App\Services\Team\SubmitterNameService;
@@ -90,6 +91,7 @@ class CreateVideo extends CreateRecord
                             ->rows(5)
                             ->autosize()
                             ->trim(),
+                        $this->getCategoriesComponent(),
                         TextInput::make('clip.bundle_key')
                             ->label(__('filament.video_upload.form.fields.bundle_key'))
                             ->datalist(
@@ -252,6 +254,19 @@ class CreateVideo extends CreateRecord
             ->visible($channels->isNotEmpty());
     }
 
+    /** What the video shows, chosen from the list of the administrators. */
+    protected function getCategoriesComponent(): Select
+    {
+        $options = app(EventCategoryRepository::class)->options();
+
+        return Select::make('clip.categories')
+            ->label(__('event_categories.plural'))
+            ->helperText(__('event_categories.hints.upload'))
+            ->multiple()
+            ->options($options)
+            ->visible($options !== []);
+    }
+
     /**
      * The team the uploaded video belongs to, which also scopes the selectable channels.
      *
@@ -304,7 +319,10 @@ class CreateVideo extends CreateRecord
         $data['clip']['video_id'] = $model->getKey();
         $data['clip']['user_id'] = auth()->id();
         $data['clip']['submitted_by'] = app(SubmitterNameService::class)->forUpload($user, $team);
-        app(ClipRepository::class)->create($this->applyPreferredChannel($data['clip'], $team));
+        $categoryIds = $data['clip']['categories'] ?? [];
+        unset($data['clip']['categories']);
+        $clips = app(ClipRepository::class);
+        $clips->syncCategories($clips->create($this->applyPreferredChannel($data['clip'], $team)), $categoryIds);
         return $model;
     }
 

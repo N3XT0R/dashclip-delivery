@@ -10,6 +10,7 @@ use App\Events\Video\VideoQueuedForIngest;
 use App\Models\User;
 use App\Models\Video;
 use App\Repository\ClipRepository;
+use App\Repository\EventCategoryRepository;
 use App\Repository\TeamRepository;
 use App\Repository\VideoRepository;
 use Illuminate\Http\UploadedFile;
@@ -24,20 +25,28 @@ readonly class UploadVideoUseCase
         private ClipRepository $clipRepository,
         private VideoRepository $videoRepository,
         private SubmitterNameService $submitterNames,
+        private EventCategoryRepository $eventCategories,
     ) {
     }
 
     /**
      * Store the uploaded file on the videos disk, create the video record with
      * its initial clip and queue it for the ingest pipeline.
+     *
+     * @param list<string> $categorySlugs what the clip shows
      */
-    public function handle(UploadedFile $file, int $startSec, int $endSec, User $user): Video
-    {
+    public function handle(
+        UploadedFile $file,
+        int $startSec,
+        int $endSec,
+        User $user,
+        array $categorySlugs = [],
+    ): Video {
         $path = $file->store('', 'videos');
 
         try {
             $team = $this->teamRepository->getWorkingTeamForUser($user);
-            $video = DB::transaction(function () use ($path, $file, $startSec, $endSec, $user, $team): Video {
+            $video = DB::transaction(function () use ($path, $file, $startSec, $endSec, $user, $team, $categorySlugs): Video {
                 $video = $this->videoRepository->create([
                     'original_name' => $file->getClientOriginalName(),
                     'ext' => strtoupper($file->getClientOriginalExtension()),
@@ -48,13 +57,14 @@ readonly class UploadVideoUseCase
                     'team_id' => $team?->getKey(),
                 ]);
 
-                $this->clipRepository->create([
+                $clip = $this->clipRepository->create([
                     'video_id' => $video->getKey(),
                     'user_id' => $user->getKey(),
                     'submitted_by' => $this->submitterNames->forUpload($user, $team),
                     'start_sec' => $startSec,
                     'end_sec' => $endSec,
                 ]);
+                $this->clipRepository->syncCategories($clip, $this->eventCategories->idsForSlugs($categorySlugs));
 
                 return $video;
             });

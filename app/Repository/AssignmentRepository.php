@@ -307,7 +307,7 @@ class AssignmentRepository
      */
     public function fetchForZip(Batch $batch, Channel $channel, Collection $ids): EloquentCollection
     {
-        return Assignment::with('video.clips.preferredChannel')
+        return Assignment::with(['video.clips.preferredChannel', 'video.clips.categories'])
             ->where('batch_id', $batch->getKey())
             ->where('channel_id', $channel->getKey())
             ->whereIn('id', $ids)
@@ -323,7 +323,7 @@ class AssignmentRepository
      */
     public function fetchForZipForChannel(Channel $channel, Collection $ids): EloquentCollection
     {
-        return Assignment::with('video.clips.preferredChannel')
+        return Assignment::with(['video.clips.preferredChannel', 'video.clips.categories'])
             ->where('channel_id', $channel->getKey())
             ->whereIn('id', $ids)
             ->whereIn('status', StatusEnum::getReadyStatus())
@@ -338,7 +338,10 @@ class AssignmentRepository
      */
     public function fetchDownloadableForChannel(Channel $channel, Collection $ids, ?Batch $batch = null): EloquentCollection
     {
-        return Assignment::with('videoWithTrashed.clipsWithTrashed.preferredChannel')
+        return Assignment::with([
+            'videoWithTrashed.clipsWithTrashed.preferredChannel',
+            'videoWithTrashed.clipsWithTrashed.categories',
+        ])
             ->where('channel_id', $channel->getKey())
             ->when($batch, fn (Builder $query) => $query->where('batch_id', $batch->getKey()))
             ->whereIn('id', $ids)

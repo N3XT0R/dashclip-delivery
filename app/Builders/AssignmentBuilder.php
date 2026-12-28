@@ -46,6 +46,21 @@ final class AssignmentBuilder extends Builder
     }
 
     /**
+     * Offers whose video shows at least one of the given event categories.
+     *
+     * @param array<int, int|string> $categoryIds Ids of the categories.
+     *
+     * @return $this
+     */
+    public function hasCategories(array $categoryIds): static
+    {
+        return $this->whereHas(
+            'videoWithTrashed.clipsWithTrashed.categories',
+            static fn (Builder $categories): Builder => $categories->whereIn('event_categories.id', $categoryIds),
+        );
+    }
+
+    /**
      * Offers a channel can still download: queued or notified, not expired, and their video still exists.
      *
      * @return $this

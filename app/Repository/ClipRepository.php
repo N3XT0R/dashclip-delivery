@@ -75,13 +75,24 @@ class ClipRepository
             ->get()
             ->groupBy('bundle_key')
             ->map(
-                fn(Collection $group) => $group->pluck('video_id')->unique()->values()
+                fn (Collection $group) => $group->pluck('video_id')->unique()->values()
             );
     }
 
     public function create(array $data): Clip
     {
         return Clip::query()->create($data);
+    }
+
+    /**
+     * Replace the categories of the clip.
+     *
+     * @param list<int> $categoryIds
+     * @return bool whether anything changed
+     */
+    public function syncCategories(Clip $clip, array $categoryIds): bool
+    {
+        return array_filter($clip->categories()->sync($categoryIds)) !== [];
     }
 
     /**

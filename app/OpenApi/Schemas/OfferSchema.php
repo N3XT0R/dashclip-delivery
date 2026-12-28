@@ -14,6 +14,11 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'video_id', type: 'integer'),
         new OA\Property(property: 'channel_id', type: 'integer'),
         new OA\Property(property: 'note', type: 'string', nullable: true),
+        new OA\Property(
+            property: 'categories',
+            type: 'array',
+            items: new OA\Items(ref: '#/components/schemas/EventCategory'),
+        ),
         new OA\Property(property: 'expires_at', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
     ],

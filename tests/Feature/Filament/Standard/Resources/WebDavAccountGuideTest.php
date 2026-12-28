@@ -47,10 +47,10 @@ final class WebDavAccountGuideTest extends DatabaseTestCase
             fclose($handle);
 
             $this->assertSame(
-                ["\u{FEFF}filename", 'start', 'end', 'note', 'bundle', 'role', 'submitted_by', 'preferred_channel'],
+                ["\u{FEFF}filename", 'start', 'end', 'note', 'bundle', 'role', 'submitted_by', 'preferred_channel', 'categories'],
                 $header
             );
-            $this->assertCount(8, $firstRow);
+            $this->assertCount(9, $firstRow);
         }
     }
 

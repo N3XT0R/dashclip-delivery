@@ -21,6 +21,7 @@ class OfferResource extends JsonResource
             'video_id' => $this->video_id,
             'channel_id' => $this->channel_id,
             'note' => $this->note,
+            'categories' => EventCategoryResource::collection($this->videoWithTrashed?->shownCategories() ?? []),
             'expires_at' => $this->expires_at?->toIso8601String(),
             'created_at' => $this->created_at?->toIso8601String(),
         ];

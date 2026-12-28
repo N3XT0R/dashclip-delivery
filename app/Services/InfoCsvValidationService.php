@@ -19,17 +19,29 @@ use App\DTO\Zip\ZipArchiveContentsDto;
 class InfoCsvValidationService
 {
     /** @var list<string> */
-    public const array COLUMNS = ['filename', 'start', 'end', 'note', 'bundle', 'role', 'submitted_by', 'preferred_channel'];
+    public const array COLUMNS = [
+        'filename',
+        'start',
+        'end',
+        'note',
+        'bundle',
+        'role',
+        'submitted_by',
+        'preferred_channel',
+        'categories',
+    ];
 
-    /** Files written before preferred_channel existed are still accepted. */
+    /** Files written before preferred_channel and categories existed are still accepted. */
     private const int MIN_COLUMNS = 7;
 
     private const string DELIMITER = ';';
 
     private const string TIME_PATTERN = '/^(?:(\d+):)?([0-5]?\d):([0-5]\d)$/';
 
-    public function __construct(private readonly PreferredChannelService $preferredChannelService)
-    {
+    public function __construct(
+        private readonly PreferredChannelService $preferredChannelService,
+        private readonly EventCategoryService $eventCategories,
+    ) {
     }
 
     /**
@@ -164,6 +176,17 @@ class InfoCsvValidationService
         if ($values['preferred_channel'] !== ''
             && $this->preferredChannelService->resolveRawValue($values['preferred_channel']) === null) {
             $problems[] = new InfoCsvProblemDto($file, $line, 'channel_unknown', ['channel' => $values['preferred_channel']]);
+        }
+
+        foreach ($this->eventCategories->resolve($values['categories'])->unknown as $value => $suggestion) {
+            $problems[] = $suggestion === null
+                ? new InfoCsvProblemDto($file, $line, 'category_unknown', ['category' => (string) $value])
+                : new InfoCsvProblemDto(
+                    $file,
+                    $line,
+                    'category_misspelled',
+                    ['category' => (string) $value, 'suggestion' => $suggestion],
+                );
         }
 
         return $problems;

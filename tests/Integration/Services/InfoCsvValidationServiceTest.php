@@ -7,6 +7,7 @@ namespace Tests\Integration\Services;
 use App\DTO\Import\InfoCsvProblemDto;
 use App\DTO\Zip\ZipArchiveContentsDto;
 use App\Models\Channel;
+use App\Models\EventCategory;
 use App\Services\InfoCsvValidationService;
 use Tests\DatabaseTestCase;
 
@@ -35,6 +36,25 @@ final class InfoCsvValidationServiceTest extends DatabaseTestCase
         $this->assertSame([], $problems);
     }
 
+    public function testReportsUnknownCategoriesWithASuggestionForTypos(): void
+    {
+        $this->app->setLocale('de');
+        EventCategory::factory()->inactive()->create(['slug' => 'retired']);
+        $csv = "filename;start;end;note;bundle;role;submitted_by;preferred_channel;categories\n"
+            . "a.mp4;;;;;;;;wildwechsel, NEAR-MISS , Severe weather\n"
+            . "a.mp4;;;;;;;;Wildwexel,Blumen,retired\n";
+
+        $problems = $this->app->make(InfoCsvValidationService::class)->validateWithoutVideos('info.csv', $csv);
+
+        $this->assertSame([
+            'info.csv, Zeile 3: Die Kategorie "Wildwexel" gibt es nicht. Meintest du "Wildwechsel"?',
+            'info.csv, Zeile 3: Die Kategorie "Blumen" gibt es nicht.'
+                . ' Die verfügbaren Kategorien stehen in der Anleitung.',
+            'info.csv, Zeile 3: Die Kategorie "retired" gibt es nicht.'
+                . ' Die verfügbaren Kategorien stehen in der Anleitung.',
+        ], array_map(static fn (InfoCsvProblemDto $problem): string => $problem->message(), $problems));
+    }
+
     public function testRejectsEmptyFileAndWrongHeader(): void
     {
         $problems = $this->validate(['a.csv', 'b.csv'], [
@@ -54,7 +74,7 @@ final class InfoCsvValidationServiceTest extends DatabaseTestCase
             ."video.mp4;1:5;abc;;;;;\n"
             ."video.mp4;00:20;00:10;;;;;Unknown\n"
             ."video.mp4;10;10;;;;;Paused\n"
-            ."video.mp4;;;;;;;;extra\n";
+            ."video.mp4;;;;;;;;;extra\n";
 
         $problems = $this->validate(['video.mp4', 'info.csv'], ['info.csv' => $csv]);
 

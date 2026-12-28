@@ -14,6 +14,7 @@ use App\Models\Channel;
 use App\Models\Clip;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\EventCategory;
 use App\Models\Video;
 use App\Repository\AssignmentRepository;
 use App\Repository\TeamRepository;
@@ -80,6 +81,19 @@ final class ViewVideoTest extends DatabaseTestCase
 
         Assignment::factory()->forVideo($video)->create();
         $page->call('$refresh')->assertDontSeeText('Warten auf das erste Angebot');
+    }
+
+    public function testViewVideoShowsItsCategories(): void
+    {
+        $this->app->setLocale('en');
+        $video = Video::factory()->for($this->tenant)->withClips(1, $this->user)->create();
+        $page = fn () => Livewire::test(ViewVideo::class, ['record' => $video->getKey()]);
+        $page()->assertDontSeeText('Categories');
+
+        $video->clips->first()?->categories()
+            ->attach(EventCategory::query()->where('slug', 'wildlife')->value('id'));
+
+        $page()->assertSeeText(['Categories', 'Wildlife']);
     }
 
     public function testViewVideoShowsFormattedDurationAndStatus(): void

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Number;
 use Spatie\Activitylog\LogOptions;
@@ -88,6 +89,20 @@ class Video extends Model
     public function clipsWithTrashed(): HasMany
     {
         return $this->hasMany(Clip::class)->withTrashed();
+    }
+
+    /**
+     * The event categories of all clips, each one once and in the order set by the administrators.
+     *
+     * @return Collection<int, EventCategory>
+     */
+    public function shownCategories(): Collection
+    {
+        return $this->clipsWithTrashed
+            ->flatMap(static fn (Clip $clip): Collection => $clip->categories)
+            ->unique(static fn (EventCategory $category): int => (int) $category->getKey())
+            ->sortBy('sort_order')
+            ->values();
     }
 
     public function team(): BelongsTo

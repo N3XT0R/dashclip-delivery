@@ -14,12 +14,16 @@ namespace App\ValueObjects;
  */
 final readonly class ClipImportData
 {
+    /**
+     * @param list<int> $categoryIds
+     */
     public function __construct(
         public string $note,
         public string $bundle,
         public string $submittedBy,
         public string $preferredChannel,
         public ?int $preferredChannelId,
+        public array $categoryIds = [],
     ) {
     }
 

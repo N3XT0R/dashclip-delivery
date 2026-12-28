@@ -27,11 +27,11 @@ class OfferService
     {
         $items = $this->assignments
             ->fetchPending($batch, $channel)
-            ->loadMissing(['video.clips', 'videoWithTrashed.clipsWithTrashed']);
+            ->loadMissing(['video.clips', 'videoWithTrashed.clipsWithTrashed.categories']);
 
         $pickedUp = $this->assignments
             ->fetchPickedUp($batch, $channel)
-            ->loadMissing(['video.clips', 'videoWithTrashed.clipsWithTrashed']);
+            ->loadMissing(['video.clips', 'videoWithTrashed.clipsWithTrashed.categories']);
 
         $this->addTempUrlToAssignments($items);
         $this->addTempUrlToAssignments($pickedUp);
