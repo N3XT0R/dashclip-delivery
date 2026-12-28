@@ -10,6 +10,7 @@ use App\Events\Video\VideoQueuedForIngest;
 use App\Filament\Standard\Resources\VideoResource\Pages\CreateVideo;
 use App\Models\Channel;
 use App\Models\Clip;
+use App\Models\EventCategory;
 use App\Models\Team;
 use App\Models\User;
 use App\Repository\TeamRepository;
@@ -146,6 +147,17 @@ final class CreateVideoTest extends DatabaseTestCase
         );
 
         $this->assertDatabaseMissing(Clip::class, ['preferred_channel_id' => $foreign->getKey()]);
+    }
+
+    public function testChosenCategoriesAreStoredOnTheClip(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $category = EventCategory::query()->where('slug', 'wildlife')->sole();
+
+        $this->createVideoThroughForm(['clip.categories' => [$category->getKey()]]);
+
+        $clip = Clip::query()->latest('id')->firstOrFail();
+        self::assertSame(['wildlife'], $clip->categories->pluck('slug')->all());
     }
 
     public function testNavigationNamesTheUploadPage(): void

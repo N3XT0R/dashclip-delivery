@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Categories**: You can describe a video with categories such as near miss, wildlife or severe weather, both in the upload form and in the new last column of the info.csv. Files without this column still work. Administrators maintain the list in German and English.</change>
+  <change type="added">**My offers**: Channels see the categories in the offer list, in the details and in the info.csv of a download, and can filter their offers by them.</change>
+  <change type="added">**CSV check**: Unknown categories are reported with their line and, for typing errors, with a suggestion.</change>
+  <change type="added">**API**: Videos and offers include their categories, and an upload accepts them.</change>
+</feature>

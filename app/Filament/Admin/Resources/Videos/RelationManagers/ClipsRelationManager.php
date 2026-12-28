@@ -40,6 +40,11 @@ class ClipsRelationManager extends RelationManager
                 TextColumn::make('preferredChannel.name')
                     ->label(__('filament.admin.labels.preferred_channel'))
                     ->default('-'),
+                TextColumn::make('categories.name')
+                    ->label(__('event_categories.plural'))
+                    ->badge()
+                    ->color('gray')
+                    ->placeholder('-'),
                 TextColumn::make('submitted_by')->label(__('filament.admin.labels.submitted_by')),
                 TextColumn::make('created_at')->dateTime()->since()->dateTimeTooltip(),
             ])

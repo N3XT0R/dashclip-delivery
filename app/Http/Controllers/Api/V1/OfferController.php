@@ -34,7 +34,8 @@ class OfferController extends ApiController
 
     private function visibleOffers(Request $request): Builder
     {
-        return $this->assignmentRepository->visibleForUser($this->apiUser($request));
+        return $this->assignmentRepository->visibleForUser($this->apiUser($request))
+            ->with('videoWithTrashed.clipsWithTrashed.categories');
     }
 
     #[OA\Get(

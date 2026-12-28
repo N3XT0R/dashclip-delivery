@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Console\Commands\AssignDistribute;
+use App\DTO\Channel\ChannelInterestDto;
 use App\DTO\Distribution\DistributionComparisonDto;
 use App\DTO\Distribution\DistributionSimulationResultDto;
 use App\Exceptions\Distribution\DistributionAlreadyRunningException;
@@ -20,7 +21,7 @@ use Random\Randomizer;
 
 /**
  * Runs the regular distribution twice on the same data, once with the current weekly quotas and
- * once with changed ones, and rolls everything back. Bundles, blocks, preferred channels and
+ * once with changed ones or changed interest profiles, and rolls everything back. Bundles, blocks, preferred channels and
  * weights therefore follow exactly the rules of a real run, while offers, quotas, wait reasons
  * and runs stay untouched. The distribution itself sends no messages.
  *
@@ -38,9 +39,10 @@ class DistributionSimulationService
 
     /**
      * @param array<int, int> $scenarioQuotas weekly quota by channel id; channels left out keep theirs
+     * @param array<int, ChannelInterestDto> $scenarioInterests interest profile by channel id, likewise
      * @throws DistributionAlreadyRunningException while a real distribution runs
      */
-    public function compare(array $scenarioQuotas): DistributionComparisonDto
+    public function compare(array $scenarioQuotas, array $scenarioInterests = []): DistributionComparisonDto
     {
         if ($this->distributionMutex()->exists(app(AssignDistribute::class))) {
             throw new DistributionAlreadyRunningException('A distribution is running, try the simulation afterwards.');
@@ -61,9 +63,14 @@ class DistributionSimulationService
 
             $seed = random_int(0, PHP_INT_MAX);
             $current = $this->simulateRun($seed, static fn (): null => null);
-            $scenario = $this->simulateRun($seed, fn () => $this->simulation->applyWeeklyQuotas(
-                array_map(static fn (array $channel): int => $channel['scenario_quota'], $channels)
-            ));
+            $scenario = $this->simulateRun($seed, function () use ($channels, $scenarioInterests): void {
+                $this->simulation->applyWeeklyQuotas(
+                    array_map(static fn (array $channel): int => $channel['scenario_quota'], $channels)
+                );
+                foreach ($scenarioInterests as $channelId => $interest) {
+                    $this->simulation->applyInterest($channelId, $interest);
+                }
+            });
         } finally {
             while (DB::transactionLevel() > $level) {
                 DB::rollBack();

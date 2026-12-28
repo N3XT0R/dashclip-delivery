@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\DTO\ChannelPoolDto;
 use App\Models\Batch;
 use App\Models\Channel;
 use App\Repository\DistributionReportRepository;
@@ -36,17 +37,44 @@ final readonly class DistributionReportService
     }
 
     /**
+     * Add what the interest profiles did in one pool to the counts of the run.
+     *
+     * @param array<int, array{matched: int, excluded: int}> $counts by channel ID
+     * @return array<int, array{matched: int, excluded: int}>
+     */
+    public static function addProfileEffects(array $counts, ChannelPoolDto $pool): array
+    {
+        foreach (array_keys($pool->matched + $pool->excluded) as $id) {
+            $counts[$id] = [
+                'matched' => ($counts[$id]['matched'] ?? 0) + ($pool->matched[$id] ?? 0),
+                'excluded' => ($counts[$id]['excluded'] ?? 0) + ($pool->excluded[$id] ?? 0),
+            ];
+        }
+
+        return $counts;
+    }
+
+    /**
      * Snapshot only pools considered by the run, including their paused channels.
      *
      * @param array<int, array<int, int>> $places Per-channel capacities keyed by team ID, zero for regular uploads.
+     * @param array<int, array<int, array{matched: int, excluded: int}>> $profiles Effects of the interest profiles, keyed alike.
      */
-    public function record(Batch $batch, array $places): void
+    public function record(Batch $batch, array $places, array $profiles = []): void
     {
         $rows = [];
         $offers = $this->reports->offers($batch);
         foreach ($this->reports->channels() as $channel) {
             foreach ($this->pools($channel, $places) as $id => $name) {
-                $rows[] = $this->row($channel, $name, $places[$id][$channel->id] ?? 0, $offers[$id][$channel->id] ?? []);
+                $rows[] = [
+                    ...$this->row(
+                        $channel,
+                        $name,
+                        $places[$id][$channel->id] ?? 0,
+                        $offers[$id][$channel->id] ?? [],
+                    ),
+                    ...$profiles[$id][$channel->id] ?? ['matched' => 0, 'excluded' => 0],
+                ];
             }
         }
 

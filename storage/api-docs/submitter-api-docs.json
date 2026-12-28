@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Submitter API",
-        "version": "1.0.1"
+        "version": "1.1.0"
     },
     "servers": [
         {
@@ -361,6 +361,14 @@
                                             },
                                             "end_sec": {
                                                 "type": "integer"
+                                            },
+                                            "categories": {
+                                                "type": "array",
+                                                "description": "Optional slugs of event categories. An unknown slug returns 422 with the list of accepted ones",
+                                                "items": {
+                                                    "type": "string",
+                                                    "example": "near-miss"
+                                                }
                                             }
                                         },
                                         "required": [
@@ -589,6 +597,24 @@
     },
     "components": {
         "schemas": {
+            "EventCategory": {
+                "type": "object",
+                "description": "What a video shows, from a list the administrators maintain",
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "example": "near-miss"
+                    },
+                    "name_de": {
+                        "type": "string",
+                        "example": "Beinahe-Unfall"
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "example": "Near miss"
+                    }
+                }
+            },
             "PaginationLinks": {
                 "type": "object",
                 "properties": {
@@ -697,6 +723,12 @@
                             "failed",
                             "deleted"
                         ]
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventCategory"
+                        }
                     },
                     "created_at": {
                         "type": "string",

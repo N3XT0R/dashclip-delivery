@@ -7,6 +7,7 @@ namespace App\Services;
 use App\DTO\Import\ClipImportSettings;
 use App\Models\Clip;
 use App\Models\Video;
+use App\Repository\ClipRepository;
 use App\ValueObjects\ClipImportData;
 use App\ValueObjects\ClipImportResult;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -16,12 +17,14 @@ use RuntimeException;
 class InfoImporter
 {
     private const string CSV_DELIMITER = ';';
-    private const int ROW_COLUMNS = 8;
+    private const int ROW_COLUMNS = 9;
 
-    public function __construct(private readonly PreferredChannelService $preferredChannelService)
-    {
+    public function __construct(
+        private readonly PreferredChannelService $preferredChannelService,
+        private readonly EventCategoryService $eventCategories,
+        private readonly ClipRepository $clips,
+    ) {
     }
-
 
     /**
      * Import clip information from a CSV file.
@@ -183,7 +186,8 @@ class InfoImporter
     {
         $inferRole = $settings->inferRole;
         $onWarning = $settings->onWarning();
-        [$filename, $start, $end, $note, $bundle, $role, $submittedBy, $preferredChannel] = $this->sanitizeRow($row);
+        [$filename, $start, $end, $note, $bundle, $role, $submittedBy, $preferredChannel, $categories]
+            = $this->sanitizeRow($row);
 
         // Skip empty lines (no filename)
         if ($filename === '') {
@@ -205,6 +209,8 @@ class InfoImporter
 
         $preferredChannelId = $this->resolvePreferredChannel($preferredChannel, $baseName, $onWarning, $result);
 
+        $categoryIds = $this->resolveCategories($categories, $baseName, $onWarning, $result);
+
         $video = $this->findVideoOrWarn($baseName, $settings, $result);
         if (!$video) {
             // Without a video, nothing more to do for this row
@@ -217,6 +223,7 @@ class InfoImporter
             submittedBy: $submittedBy,
             preferredChannel: $preferredChannel,
             preferredChannelId: $preferredChannelId,
+            categoryIds: $categoryIds,
         );
 
         $clip = $this->findExistingClip(
@@ -271,19 +278,37 @@ class InfoImporter
     }
 
     /**
+     * Resolve the categories of a row; every unknown one is reported and left out.
+     *
+     * @param  callable(string):void|null  $onWarning
+     * @return list<int>
+     */
+    private function resolveCategories(
+        string $rawValue,
+        string $baseName,
+        ?callable $onWarning,
+        ClipImportResult $result
+    ): array {
+        $resolved = $this->eventCategories->resolve($rawValue);
+        foreach (array_keys($resolved->unknown) as $unknown) {
+            $result->incrementWarnings();
+            if ($onWarning) {
+                $onWarning("Kategorie '{$unknown}' nicht gefunden für filename='{$baseName}'");
+            }
+        }
+
+        return $resolved->ids;
+    }
+
+    /**
      * Ensure row has the expected number of columns and trim values (incl. BOM).
      * @param  list<string|null>  $row
-     * @return array{0:string,1:string,2:string,3:string,4:string,5:string,6:string,7:string}
+     * @return list<string>
      */
     private function sanitizeRow(array $row): array
     {
         $row = array_pad($row, self::ROW_COLUMNS, '');
-        /** @var array{0:string,1:string,2:string,3:string,4:string,5:string,6:string,7:string} $mapped */
-        $mapped = array_map(fn ($v) => $this->trimUtf8Bom((string)$v), $row);
-
-        [$filename, $start, $end, $note, $bundle, $role, $submittedBy, $preferredChannel] = $mapped;
-
-        return [$filename, $start, $end, $note, $bundle, $role, $submittedBy, $preferredChannel];
+        return array_map(fn ($v) => $this->trimUtf8Bom((string)$v), $row);
     }
 
     /**
@@ -471,7 +496,10 @@ class InfoImporter
             $clip->save();
         }
 
-        return $dirty;
+        $hasNewCategories = $data->categoryIds !== []
+            && $this->clips->syncCategories($clip, $data->categoryIds);
+
+        return $dirty || $hasNewCategories;
     }
 
     /**
@@ -485,13 +513,16 @@ class InfoImporter
         string $role,
         ClipImportData $data
     ): Clip {
-        return Clip::query()->create([
+        $clip = Clip::query()->create([
             'video_id' => $video->getKey(),
             'start_sec' => $startSec,
             'end_sec' => $endSec,
             'role' => $role !== '' ? $role : null,
             ...$data->toClipAttributes(),
         ]);
+        $this->clips->syncCategories($clip, $data->categoryIds);
+
+        return $clip;
     }
 
     // === Existing helpers (behavior preserved) ================================

@@ -31,7 +31,8 @@ class VideoController extends ApiController
 
     private function visibleVideos(Request $request): Builder
     {
-        return $this->videoRepository->visibleForUser($this->apiUser($request));
+        return $this->videoRepository->visibleForUser($this->apiUser($request))
+            ->with('clipsWithTrashed.categories');
     }
 
     #[OA\Get(
@@ -181,6 +182,13 @@ class VideoController extends ApiController
                             properties: [
                                 new OA\Property(property: 'start_sec', type: 'integer', minimum: 0),
                                 new OA\Property(property: 'end_sec', type: 'integer'),
+                                new OA\Property(
+                                    property: 'categories',
+                                    description: 'Optional slugs of event categories. An unknown slug returns '
+                                        . '422 with the list of accepted ones',
+                                    type: 'array',
+                                    items: new OA\Items(type: 'string', example: 'near-miss'),
+                                ),
                             ],
                             type: 'object',
                         ),
@@ -215,6 +223,7 @@ class VideoController extends ApiController
             startSec: (int)$request->validated('clip.start_sec'),
             endSec: (int)$request->validated('clip.end_sec'),
             user: $this->apiUser($request),
+            categorySlugs: $request->validated('clip.categories', []),
         );
 
         return (new VideoResource($video))

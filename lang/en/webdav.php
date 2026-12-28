@@ -30,6 +30,7 @@ return [
                 'role' => 'Camera position within a bundle: F for front, R for rear.',
                 'submitted_by' => 'Name you want to be credited with as the submitter. Leave empty to use the submitter name from your profile.',
                 'preferred_channel' => 'Optionally the name of a channel that should preferably receive the video.',
+                'categories' => 'Optionally one or more categories, separated by commas. Available are: :categories.',
             ],
             'examples' => [
                 'filename' => 'traffic_light_front_F.mp4',
@@ -40,6 +41,7 @@ return [
                 'role' => 'F',
                 'submitted_by' => 'Alex',
                 'preferred_channel' => 'DashboardHeroes',
+                'categories' => 'Near miss, Accident',
             ],
         ],
         'download' => 'Download example CSV',
@@ -66,5 +68,7 @@ return [
         'invalid_time' => 'The time ":value" in column :column is invalid. Allowed are MM:SS, H:MM:SS or seconds.',
         'end_before_start' => 'The end (:end) is not after the start (:start).',
         'channel_unknown' => 'The channel ":channel" does not exist or is not accepting videos right now.',
+        'category_unknown' => 'The category ":category" does not exist. The guide lists the available categories.',
+        'category_misspelled' => 'The category ":category" does not exist. Did you mean ":suggestion"?',
     ],
 ];

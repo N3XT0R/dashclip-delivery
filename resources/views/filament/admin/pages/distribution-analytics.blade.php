@@ -26,6 +26,7 @@
     <div class="space-y-2 text-sm text-gray-600 dark:text-gray-300">
         <p>{{ __('distribution.timing') }}</p>
         <p>{{ __('distribution.limits') }}</p>
+        <p>{{ __('distribution.profile_hint') }}</p>
     </div>
 
     @forelse ($runs as $run)
@@ -61,7 +62,7 @@
                         <caption class="sr-only">{{ __('distribution.run', ['id' => $run['id'], 'end' => $run['end']]) }}</caption>
                         <thead>
                             <tr class="bg-gray-50 dark:bg-white/5">
-                                @foreach (['channel', 'pool', 'places', 'assigned', 'preferred', 'rotation', 'usage'] as $column)
+                                @foreach (['channel', 'pool', 'places', 'assigned', 'preferred', 'rotation', 'matched', 'excluded', 'usage'] as $column)
                                     <th scope="col" class="px-3 py-2 {{ $loop->index < 2 ? 'text-start' : 'text-end' }}">{{ __('distribution.' . $column) }}</th>
                                 @endforeach
                             </tr>
@@ -79,6 +80,9 @@
                                     <td class="px-3 py-3 text-end">{{ $row['places'] ?? __('distribution.unlimited') }}</td>
                                     @foreach (['assigned', 'preferred', 'rotation'] as $metric)
                                         <td class="px-3 py-3 text-end">{{ $row[$metric] }}</td>
+                                    @endforeach
+                                    @foreach (['matched', 'excluded'] as $metric)
+                                        <td class="px-3 py-3 text-end">{{ $row[$metric] ?? '–' }}</td>
                                     @endforeach
                                     <td class="px-3 py-3 text-end font-semibold">{{ $row['usage'] === null ? '–' : $row['usage'] . '%' }}</td>
                                 </tr>

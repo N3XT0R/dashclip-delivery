@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Repository\EventCategoryRepository;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreVideoRequest extends FormRequest
 {
@@ -27,7 +29,29 @@ class StoreVideoRequest extends FormRequest
             'clip' => ['required', 'array'],
             'clip.start_sec' => ['required', 'integer', 'min:0'],
             'clip.end_sec' => ['required', 'integer', 'gt:clip.start_sec'],
+            'clip.categories' => ['sometimes', 'array'],
+            'clip.categories.*' => ['string', 'distinct', Rule::in($this->categorySlugs())],
         ];
+    }
+
+    /**
+     * Name the accepted categories, so a client can correct its request without another lookup.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'clip.categories.*.in' => 'Unknown category. Accepted: ' . implode(', ', $this->categorySlugs()) . '.',
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function categorySlugs(): array
+    {
+        return app(EventCategoryRepository::class)->active()->pluck('slug')->all();
     }
 
     /**

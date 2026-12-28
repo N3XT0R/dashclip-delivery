@@ -27,6 +27,9 @@ return [
     'preferred' => 'Wunschkanal',
     'rotation' => 'Auslosung',
     'usage' => 'Auslastung',
+    'matched' => 'Nach Profil',
+    'excluded' => 'Durch Profil ausgeschlossen',
+    'profile_hint' => 'Nach Profil zählt Angebote aus der Auslosung, bei denen eine bevorzugte Kategorie des Kanals passte. Durch Profil ausgeschlossen zählt Videos, die der Kanal sonst hätte bekommen können.',
     'timing' => 'Die Kennzahlen über jeder Tabelle gelten für den gesamten Lauf. Für fertig verarbeitete Videos ohne Angebot messen wir vom Anlegen des Videos bis zum Laufende. Die Zeit für die Verarbeitung zählt mit.',
     'limits' => 'Freie Plätze zeigen die Restquote beim ersten Einsatz der Gruppe. Team- und Kanalquoten teilen sich bereits vergebene Plätze und dürfen nicht addiert werden. Bei einer festen Vorgabe pro Einsender zählen dessen Plätze einzeln. Ohne freie Plätze entfällt die Prozentangabe.',
     'simulation' => [

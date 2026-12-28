@@ -19,6 +19,11 @@ use OpenApi\Attributes as OA;
             type: 'string',
             enum: ['pending', 'running', 'completed', 'failed', 'deleted'],
         ),
+        new OA\Property(
+            property: 'categories',
+            type: 'array',
+            items: new OA\Items(ref: '#/components/schemas/EventCategory'),
+        ),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
     ],

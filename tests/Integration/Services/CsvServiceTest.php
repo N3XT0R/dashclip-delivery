@@ -10,6 +10,7 @@ use App\Models\Assignment;
 use App\Models\Batch;
 use App\Models\Channel;
 use App\Models\Clip;
+use App\Models\EventCategory;
 use App\Models\Video;
 use App\Services\CsvService;
 use Tests\DatabaseTestCase;
@@ -94,7 +95,7 @@ class CsvServiceTest extends DatabaseTestCase
         // Header row
         $header = $parse($lines[0]);
         $this->assertSame(
-            ['filename', 'hash', 'size_mb', 'start', 'end', 'note', 'bundle', 'role', 'submitted_by', 'preferred_channel'],
+            ['filename', 'hash', 'size_mb', 'start', 'end', 'note', 'bundle', 'role', 'submitted_by', 'preferred_channel', 'categories'],
             $header
         );
 
@@ -111,6 +112,7 @@ class CsvServiceTest extends DatabaseTestCase
             '',              // role
             '',              // submitted_by
             '',              // preferred_channel
+            '',              // categories
         ], $rowA);
 
         // Rows for Video B (two clips)
@@ -129,6 +131,7 @@ class CsvServiceTest extends DatabaseTestCase
             'editor',
             'user@example.test',
             '',              // preferred_channel
+            '',              // categories
         ], $rowB1);
 
         // Second clip: 75..130s -> "01:15" .. "02:10"
@@ -143,6 +146,7 @@ class CsvServiceTest extends DatabaseTestCase
             'review',
             'user2@example.test',
             '',              // preferred_channel
+            '',              // categories
         ], $rowB2);
     }
 
@@ -208,5 +212,17 @@ class CsvServiceTest extends DatabaseTestCase
         $lines = array_values(array_filter(explode("\n", trim($csv))));
         $this->assertStringContainsString('preferred_channel', $lines[0]);
         $this->assertStringContainsString('Highway West', $lines[1]);
+    }
+
+    public function testBuildInfoCsvNamesTheCategories(): void
+    {
+        $this->app->setLocale('de');
+        $clip = Clip::factory()->create();
+        $clip->categories()->attach(EventCategory::query()->whereIn('slug', ['wildlife', 'near-miss'])->pluck('id'));
+        $assignment = Assignment::factory()->forVideo($clip->video)->create();
+
+        $csv = $this->csvService->buildInfoCsv(collect([$assignment]));
+
+        $this->assertStringEndsWith(';"Beinahe-Unfall, Wildwechsel"', trim($csv));
     }
 }

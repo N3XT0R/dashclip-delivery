@@ -22,6 +22,7 @@ class VideoResource extends JsonResource
             'bytes' => $this->bytes,
             'human_readable_size' => $this->human_readable_size,
             'processing_status' => $this->processing_status?->value,
+            'categories' => EventCategoryResource::collection($this->shownCategories()),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

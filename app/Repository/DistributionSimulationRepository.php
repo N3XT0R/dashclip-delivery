@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\DTO\Channel\ChannelInterestDto;
 use App\Enum\BatchTypeEnum;
 use App\Models\Assignment;
 use App\Models\Batch;
@@ -29,6 +30,18 @@ class DistributionSimulationRepository
             ->pluck('offers', 'channel_id')
             ->map(static fn (mixed $offers): int => (int) $offers)
             ->all();
+    }
+
+    /** Without model events, so no notice about a channel change goes out. */
+    public function applyInterest(int $channelId, ChannelInterestDto $interest): void
+    {
+        $channel = Channel::query()->findOrFail($channelId);
+        $channel->forceFill([
+            'min_clip_seconds' => $interest->minSeconds,
+            'max_clip_seconds' => $interest->maxSeconds,
+        ])->saveQuietly();
+        $channel->preferredCategories()->sync($interest->preferredCategoryIds);
+        $channel->excludedCategories()->sync($interest->excludedCategoryIds);
     }
 
     /**

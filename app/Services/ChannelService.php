@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\DTO\Channel\ChannelApplicationRequestDto;
 use App\DTO\ChannelPoolDto;
+use App\DTO\Video\VideoClipFactsDto;
 use App\Enum\Channel\ApplicationEnum;
 use App\Enum\UploaderTypeEnum;
 use App\Models\Channel;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Models\Video;
 use App\ValueObjects\VideoAssignmentContext;
 use App\Repository\AssignmentRepository;
+use App\Repository\ChannelInterestRepository;
 use App\Repository\ChannelRepository;
 use App\Repository\TeamRepository;
 use Illuminate\Support\Collection;
@@ -22,8 +24,16 @@ use Random\Randomizer;
 
 class ChannelService
 {
-    public function __construct(protected ChannelRepository $channelRepository)
-    {
+    /**
+     * Position factor of a channel that prefers a category of the group. It moves ahead of channels
+     * with about the same number of offers, while every further offer still puts it back.
+     */
+    private const float PREFERENCE_FACTOR = 0.5;
+
+    public function __construct(
+        protected ChannelRepository $channelRepository,
+        private readonly ChannelInterestRepository $interests,
+    ) {
     }
 
     /**
@@ -79,6 +89,7 @@ class ChannelService
             quota: $quota,
             offers: $weeklyAssignmentCounts->all(),
             randomizer: $randomizer,
+            interests: $this->interests->forChannels($channels),
         );
     }
 
@@ -144,7 +155,8 @@ class ChannelService
      *
      * The channels are drawn anew for every group, see drawOrder(). Channels that never had any
      * video of the group come first. Only when none of them can take the group in this run, a
-     * channel whose expired offer may be repeated gets it again.
+     * channel whose expired offer may be repeated gets it again. A channel whose interest profile
+     * excludes the group is left out and counted in the pool.
      *
      * @param Collection<int,Video> $group
      * @param ChannelPoolDto $pool channels with their remaining places
@@ -157,7 +169,22 @@ class ChannelService
         array $blockedChannelIds,
         VideoAssignmentContext $videoContext,
     ): ?Channel {
-        [$repeats, $fresh] = $this->drawOrder($pool)->partition(
+        $facts = $videoContext->clipFactsOf($group);
+        $accepts = fn (Channel $channel): bool => $this->channelAcceptsGroup(
+            $channel,
+            $group,
+            $pool->quota,
+            $blockedChannelIds,
+            $videoContext->assignedChannelsByVideo,
+        );
+        [$excluded, $interested] = $this->drawOrder($pool, $facts)->partition(
+            static fn (Channel $channel): bool => $pool->interestOf($channel)->rejects($facts)
+        );
+        foreach ($excluded->filter($accepts) as $channel) {
+            $pool->excluded[$channel->getKey()] = ($pool->excluded[$channel->getKey()] ?? 0) + $group->count();
+        }
+
+        [$repeats, $fresh] = $interested->partition(
             fn (Channel $channel): bool => $this->isRepeatFor(
                 $group,
                 $channel,
@@ -165,13 +192,7 @@ class ChannelService
             )
         );
 
-        return $fresh->concat($repeats)->first(fn (Channel $channel): bool => $this->channelAcceptsGroup(
-            $channel,
-            $group,
-            $pool->quota,
-            $blockedChannelIds,
-            $videoContext->assignedChannelsByVideo,
-        ));
+        return $fresh->concat($repeats)->first($accepts);
     }
 
     /**
@@ -182,16 +203,19 @@ class ChannelService
      * drawn. A higher weight puts a channel back: with weight 3 it gets about a third of the offers
      * of a channel with weight 1, with 999 practically only what no other channel can take. The
      * number of draws does not depend on quotas, so two runs from the same seed stay comparable.
+     * A preferred category halves the value.
      *
+     * @param array<int, VideoClipFactsDto> $facts categories and lengths of the group's videos
      * @return Collection<int, Channel>
      */
-    private function drawOrder(ChannelPoolDto $pool): Collection
+    private function drawOrder(ChannelPoolDto $pool, array $facts): Collection
     {
         return $pool->channels
             ->map(static fn (Channel $channel): array => [
                 'channel' => $channel,
                 'position' => (($pool->offers[$channel->getKey()] ?? 0) + $pool->randomizer->nextFloat())
-                    * max(1, (int)$channel->weight),
+                    * max(1, (int)$channel->weight)
+                    * ($pool->interestOf($channel)->prefers($facts) ? self::PREFERENCE_FACTOR : 1),
             ])
             ->sortBy('position')
             ->pluck('channel');

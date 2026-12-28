@@ -200,6 +200,12 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
                         TextEntry::make('video.original_name')
                             ->label(__('my_offers.modal.metadata.filename'))
                             ->default('—'),
+                        TextEntry::make('categories')
+                            ->label(__('event_categories.plural'))
+                            ->state($video?->shownCategories()->pluck('name')->all() ?? [])
+                            ->badge()
+                            ->color('gray')
+                            ->placeholder('—'),
                     ])
                     ->columns(3),
                 Section::make(__('my_offers.usage.heading'))

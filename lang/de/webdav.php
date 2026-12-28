@@ -30,6 +30,7 @@ return [
                 'role' => 'Kameraposition innerhalb eines Bündels: F für Front, R für Heck.',
                 'submitted_by' => 'Name, unter dem du als Einsender genannt werden möchtest. Leer lassen für deinen Einsender-Namen aus dem Profil.',
                 'preferred_channel' => 'Optional der Name eines Kanals, der das Video bevorzugt erhalten soll.',
+                'categories' => 'Optional eine oder mehrere Kategorien, durch Komma getrennt. Verfügbar sind: :categories.',
             ],
             'examples' => [
                 'filename' => 'ampel_front_F.mp4',
@@ -40,6 +41,7 @@ return [
                 'role' => 'F',
                 'submitted_by' => 'Max',
                 'preferred_channel' => 'DashboardHeroes',
+                'categories' => 'Beinahe-Unfall, Unfall',
             ],
         ],
         'download' => 'Beispiel-CSV herunterladen',
@@ -66,5 +68,7 @@ return [
         'invalid_time' => 'Die Zeitangabe ":value" in der Spalte :column ist ungültig. Erlaubt sind MM:SS, H:MM:SS oder Sekunden.',
         'end_before_start' => 'Das Ende (:end) liegt nicht nach dem Beginn (:start).',
         'channel_unknown' => 'Den Kanal ":channel" gibt es nicht oder er nimmt gerade keine Videos an.',
+        'category_unknown' => 'Die Kategorie ":category" gibt es nicht. Die verfügbaren Kategorien stehen in der Anleitung.',
+        'category_misspelled' => 'Die Kategorie ":category" gibt es nicht. Meintest du ":suggestion"?',
     ],
 ];
