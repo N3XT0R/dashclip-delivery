@@ -134,4 +134,14 @@ return [
         ],
         'signature' => 'Best regards<br>Your :app system',
     ],
+    'offers_expiring' => [
+        'subject' => '{1} One offer ends soon|[2,*] :count offers end soon',
+        'headline' => 'Offers end soon',
+        'greeting' => 'Hello :name,',
+        'intro' => '{1} one offer for ":channel" ends within the next :hours hours. After that it can go to another channel.|[2,*] :count offers for ":channel" end within the next :hours hours. After that they can go to other channels.',
+        'watchlist' => 'On your watchlist:',
+        'button' => 'View offers',
+        'opt_out_hint' => 'You can switch this reminder off at any time in your profile under "Notifications".',
+        'signature' => 'Best regards<br>Your :app team',
+    ],
 ];

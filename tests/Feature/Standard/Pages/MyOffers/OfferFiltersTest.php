@@ -65,6 +65,19 @@ final class OfferFiltersTest extends DatabaseTestCase
             );
     }
 
+    public function testExpiringSoonFilterCanBeOpenedByLink(): void
+    {
+        $soon = $this->offer();
+        $soon->update(['expires_at' => now()->addHours(30)]);
+        $later = $this->offer();
+        $later->update(['expires_at' => now()->addHours(60)]);
+
+        Livewire::withQueryParams(['filters' => ['expiring_soon' => ['isActive' => true]]])
+            ->test(MyOffers::class)
+            ->assertCanSeeTableRecords([$soon])
+            ->assertCanNotSeeTableRecords([$later]);
+    }
+
     public function testSizeFilterComparesMegabytes(): void
     {
         $small = $this->offer(video: ['bytes' => 1024 * 1024]);

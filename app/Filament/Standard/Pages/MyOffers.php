@@ -34,6 +34,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use UnitEnum;
 
 class MyOffers extends AbstractChannelOwnerPage implements HasTable
@@ -49,6 +50,14 @@ class MyOffers extends AbstractChannelOwnerPage implements HasTable
     protected static ?int $navigationSort = 10;
 
     public ?string $note = null;
+
+    /**
+     * Kept in the address, so that a reminder can link to the filtered offers.
+     *
+     * @var array<string, mixed>|null
+     */
+    #[Url(as: 'filters')]
+    public ?array $tableFilters = null;
 
     #[Locked]
     public ?int $reviewIndex = null;

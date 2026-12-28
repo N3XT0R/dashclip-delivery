@@ -62,6 +62,7 @@ return [
     'table' => [
         'filters' => [
             'watchlist' => 'Nur Merkliste',
+            'expiring_soon' => 'Läuft bald ab',
             'duration_min' => 'Dauer ab',
             'duration_max' => 'Dauer bis',
             'size_min' => 'Größe ab',

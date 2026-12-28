@@ -222,6 +222,21 @@ class ChannelRepository
             ->exists();
     }
 
+    /**
+     * Users who may work with the offers of the channel.
+     *
+     * @return Collection<int, User>
+     */
+    public function verifiedUsers(Channel $channel): Collection
+    {
+        return $channel->channelUsers()->wherePivot('is_user_verified', true)->get();
+    }
+
+    public function markOfferReminderSent(Channel $channel): void
+    {
+        $channel->forceFill(['offer_reminder_sent_at' => now()])->save();
+    }
+
     public function getChannelApplicationPendingAmount(): int
     {
         return ChannelApplication::query()

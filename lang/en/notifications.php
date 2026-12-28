@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Notifications\ChannelAccessApprovedNotification;
 use App\Notifications\OfferDownloadReadyNotification;
+use App\Notifications\OffersExpiringNotification;
 use App\Notifications\UserInactivityReminderNotification;
 use App\Notifications\UserUploadDuplicatedNotification;
 use App\Notifications\UserUploadProceedNotification;
@@ -25,6 +26,7 @@ return [
             ChannelAccessApprovedNotification::class => 'Notify when channel access is approved',
             UserInactivityReminderNotification::class => 'Remind me when I haven\'t logged in for a while',
             OfferDownloadReadyNotification::class => 'Email me the download link once it is ready',
+            OffersExpiringNotification::class => 'Remind me before offers for my channel end',
         ],
     ],
     'channel_access_approved' => [
@@ -36,5 +38,11 @@ return [
     ],
     'user_upload_proceed' => [
         'body' => 'Your file ":filename" has been successfully processed.',
+    ],
+    'offers_expiring' => [
+        'title' => 'Offers end soon',
+        'body' => '{1} One offer for ":channel" ends within the next :hours hours.|[2,*] :count offers for ":channel" end within the next :hours hours.',
+        'watchlist' => 'On the watchlist:',
+        'action' => 'View offers',
     ],
 ];

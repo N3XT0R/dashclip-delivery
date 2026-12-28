@@ -41,6 +41,7 @@ class Channel extends Model
         'reception_pause_starts_at' => 'datetime',
         'reception_pause_ends_at' => 'datetime',
         'approved_at' => 'datetime',
+        'offer_reminder_sent_at' => 'datetime',
     ];
 
     protected $attributes = [
