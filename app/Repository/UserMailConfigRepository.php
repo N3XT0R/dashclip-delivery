@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Models\User;
 use App\Models\UserMailConfig;
+use App\Notifications\AbstractUserNotification;
 
 class UserMailConfigRepository
 {
@@ -35,16 +36,21 @@ class UserMailConfigRepository
 
     /**
      * Whether the user receives the notification on the channel. The mail preference keeps its
-     * original key, so choices made before per-channel preferences existed stay in effect.
+     * original key, so choices made before per-channel preferences existed stay in effect. Without
+     * a choice the default of the notification applies.
      *
      * @param User $user
-     * @param class-string $notificationClass
+     * @param class-string<AbstractUserNotification> $notificationClass
      * @param string $channel delivery channel, e.g. mail or database
-     * @return bool true unless the user switched the channel off
+     * @return bool
      */
     public function isChannelAllowed(User $user, string $notificationClass, string $channel): bool
     {
-        return $this->isAllowed($user, $this->channelKey($notificationClass, $channel));
+        return $this->isAllowed(
+            $user,
+            $this->channelKey($notificationClass, $channel),
+            $notificationClass::isEnabledByDefault($channel),
+        );
     }
 
     /**

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Notifications**: Submitters are told when a channel downloads one of their videos, with the channel name and a link to the video history. Several downloads within a short time arrive as one message. It appears in the portal by default; an email can be switched on in the profile.</change>
+</feature>

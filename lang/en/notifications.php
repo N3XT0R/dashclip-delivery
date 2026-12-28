@@ -8,6 +8,7 @@ use App\Notifications\OfferDownloadReadyNotification;
 use App\Notifications\UserInactivityReminderNotification;
 use App\Notifications\UserUploadDuplicatedNotification;
 use App\Notifications\UserUploadProceedNotification;
+use App\Notifications\VideoDownloadedNotification;
 
 return [
     'preferences' => [
@@ -27,6 +28,7 @@ return [
             UserInactivityReminderNotification::class => 'Remind me when I haven\'t logged in for a while',
             AccountExportReadyNotification::class => 'Tell me when my data export is ready',
             OfferDownloadReadyNotification::class => 'Email me the download link once it is ready',
+            VideoDownloadedNotification::class => 'Notify me when a channel downloads my video',
         ],
     ],
     'channel_access_approved' => [
@@ -38,5 +40,11 @@ return [
     ],
     'user_upload_proceed' => [
         'body' => 'Your file ":filename" has been successfully processed.',
+    ],
+    'video_downloaded' => [
+        'title' => '{1} Your video was downloaded|[2,*] :count downloads of your videos',
+        'line' => ':title – :channel',
+        'more' => '{1} and one more download|[2,*] and :count more downloads',
+        'action' => '{1} Open video history|[2,*] View downloads',
     ],
 ];
