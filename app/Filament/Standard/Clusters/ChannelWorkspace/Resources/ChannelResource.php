@@ -4,6 +4,7 @@ namespace App\Filament\Standard\Clusters\ChannelWorkspace\Resources;
 
 use App\Filament\Standard\Clusters\ChannelWorkspace\ChannelWorkspace;
 use App\Filament\Standard\Clusters\ChannelWorkspace\Resources\ChannelResource\Pages;
+use App\Filament\Standard\Clusters\ChannelWorkspace\Resources\ChannelResource\Schemas\InterestProfileSection;
 use App\Filament\Standard\Clusters\ChannelWorkspace\Resources\ChannelResource\RelationManagers\UsersRelationManager;
 use App\Filament\Traits\HasChannelAuthorizationTrait;
 use App\Models\Channel;
@@ -84,6 +85,7 @@ class ChannelResource extends Resource
                             Storage::disk('public')->delete($file);
                         }
                     }),
+                app(InterestProfileSection::class)->make(),
             ]);
     }
 
@@ -119,6 +121,21 @@ class ChannelResource extends Resource
                 Infolists\Components\IconEntry::make('show_on_homepage')
                     ->label(__('channel-workspace.channel_resource.show_on_homepage'))
                     ->boolean(),
+                Infolists\Components\TextEntry::make('preferredCategories.name')
+                    ->label(__('channel_interests.preferred'))
+                    ->badge()
+                    ->placeholder('-'),
+                Infolists\Components\TextEntry::make('excludedCategories.name')
+                    ->label(__('channel_interests.excluded'))
+                    ->badge()
+                    ->color('gray')
+                    ->placeholder('-'),
+                Infolists\Components\TextEntry::make('min_clip_seconds')
+                    ->label(__('channel_interests.min_seconds'))
+                    ->placeholder('-'),
+                Infolists\Components\TextEntry::make('max_clip_seconds')
+                    ->label(__('channel_interests.max_seconds'))
+                    ->placeholder('-'),
                 Infolists\Components\ImageEntry::make('logo_path')
                     ->label(__('channel-workspace.channel_resource.logo'))
                     ->disk('public')

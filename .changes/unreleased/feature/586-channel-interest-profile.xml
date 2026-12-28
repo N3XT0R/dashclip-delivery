@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Interest profile**: Channels can name preferred and excluded categories and a minimum and maximum clip length. Preferred videos are more likely to be offered within the existing quotas, excluded ones are not offered. Channels without a profile are treated as before.</change>
+  <change type="added">**Interest profile**: A trial run shows how many offers a changed profile would bring before it is saved.</change>
+  <change type="added">**Distribution report**: The report shows per channel how many offers matched its profile and how many videos the profile excluded.</change>
+</feature>

@@ -27,6 +27,9 @@ return [
     'preferred' => 'Preferred',
     'rotation' => 'Draw',
     'usage' => 'Utilization',
+    'matched' => 'By profile',
+    'excluded' => 'Excluded by profile',
+    'profile_hint' => 'By profile counts offers from the draw that matched a preferred category of the channel. Excluded by profile counts videos the channel could otherwise have received.',
     'timing' => 'Figures above each table cover the entire run. For processed videos with no offer, we measure from video creation to the end of the run. This includes processing time.',
     'limits' => 'Available places reflect remaining quota when a pool was first used. Team and channel quotas share prior assignments and cannot be added together. Per-uploader overrides count each allowance separately. Utilization is omitted when no places were available.',
     'simulation' => [

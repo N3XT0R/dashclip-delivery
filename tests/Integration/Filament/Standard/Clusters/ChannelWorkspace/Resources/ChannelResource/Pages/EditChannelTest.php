@@ -5,15 +5,23 @@ declare(strict_types=1);
 namespace Tests\Integration\Filament\Standard\Clusters\ChannelWorkspace\Resources\ChannelResource\Pages;
 
 use App\Enum\Guard\GuardEnum;
+use App\Console\Commands\AssignDistribute;
 use App\Enum\PanelEnum;
+use App\Enum\ProcessingStatusEnum;
 use App\Enum\Users\RoleEnum;
 use App\Auth\Abilities\AccessChannelPageAbility;
 use App\Auth\Abilities\Contracts\AbilityContract;
 use App\Filament\Standard\Clusters\ChannelWorkspace\Resources\ChannelResource\Pages\EditChannel;
 use App\Models\Channel;
+use App\Models\Clip;
+use App\Models\EventCategory;
 use App\Models\Team;
 use App\Models\User;
+use App\Models\Video;
+use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
+use Filament\Notifications\Notification;
+use Illuminate\Console\CacheCommandMutex;
 use Livewire\Livewire;
 use App\Repository\TeamRepository;
 use Spatie\Permission\Models\Permission;
@@ -158,6 +166,71 @@ final class EditChannelTest extends DatabaseTestCase
         self::assertNull($this->channel->refresh()->reception_pause_starts_at);
         self::assertNull($this->channel->reception_pause_ends_at);
         self::assertTrue($this->channel->is_video_reception_paused);
+    }
+
+    public function testOperatorsMaintainTheirInterestProfile(): void
+    {
+        [$wildlife, $weather] = EventCategory::query()->whereIn('slug', ['wildlife', 'severe-weather'])
+            ->orderBy('sort_order')->pluck('id')->all();
+        $form = Livewire::test(EditChannel::class, ['record' => $this->channel->getKey()])
+            ->fillForm([
+                'preferredCategories' => [$wildlife],
+                'excludedCategories' => [$wildlife],
+                'min_clip_seconds' => 30,
+                'max_clip_seconds' => 20,
+            ])
+            ->call('save')
+            ->assertHasFormErrors(['excludedCategories', 'max_clip_seconds'])
+            ->fillForm(['excludedCategories' => [$weather], 'max_clip_seconds' => 90])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        self::assertSame([$wildlife], $this->channel->preferredCategories()->pluck('event_categories.id')->all());
+        self::assertSame([$weather], $this->channel->excludedCategories()->pluck('event_categories.id')->all());
+        self::assertSame(30, $this->channel->refresh()->min_clip_seconds);
+
+        $form->fillForm([
+            'preferredCategories' => [],
+            'excludedCategories' => [$wildlife],
+            'min_clip_seconds' => null,
+            'max_clip_seconds' => null,
+        ])->call('save')->assertHasNoFormErrors();
+
+        self::assertSame(0, $this->channel->preferredCategories()->count());
+        self::assertSame([$wildlife], $this->channel->excludedCategories()->pluck('event_categories.id')->all());
+        self::assertNull($this->channel->refresh()->max_clip_seconds);
+    }
+
+    public function testOperatorsCanCheckTheEffectBeforeSaving(): void
+    {
+        $this->app->setLocale('en');
+        Channel::query()->whereKeyNot($this->channel->getKey())->delete();
+        $this->channel->update(['weekly_quota' => 5]);
+        $clip = Clip::factory()
+            ->for(Video::factory()->create(['processing_status' => ProcessingStatusEnum::Completed]))
+            ->create();
+        $wildlife = EventCategory::query()->where('slug', 'wildlife')->sole();
+        $clip->categories()->attach($wildlife);
+        $page = Livewire::test(EditChannel::class, ['record' => $this->channel->getKey()])
+            ->fillForm(['excludedCategories' => [$wildlife->getKey()], 'min_clip_seconds' => 1]);
+        $preview = TestAction::make('previewInterests')->schemaComponent(schema: 'form');
+
+        $page->callAction($preview)->assertNotified(
+            Notification::make()->info()->persistent()
+                ->title('Trial run with the videos waiting right now')
+                ->body(__('channel_interests.preview.result', ['current' => 1, 'scenario' => 0]))
+        );
+        self::assertSame(0, $this->channel->excludedCategories()->count());
+
+        $mutex = $this->app->make(CacheCommandMutex::class);
+        $mutex->create($this->app->make(AssignDistribute::class));
+        $page->callAction($preview)->assertNotified(__('distribution.simulation.running'));
+        $mutex->forget($this->app->make(AssignDistribute::class));
+
+        foreach (range(1, 4) as $ignored) {
+            $page->callAction($preview);
+        }
+        $page->assertNotified(__('channel_interests.preview.too_many'));
     }
 
     private function allowChannelAccessAbility(): void

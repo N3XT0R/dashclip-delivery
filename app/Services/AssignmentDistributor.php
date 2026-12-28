@@ -13,6 +13,7 @@ use App\Facades\Cfg;
 use App\Models\Batch;
 use App\Models\Video;
 use App\Repository\AssignmentRepository;
+use App\Repository\ChannelInterestRepository;
 use App\Repository\ChannelVideoBlockRepository;
 use App\Repository\ClipRepository;
 use App\Repository\VideoRepository;
@@ -66,6 +67,7 @@ readonly class AssignmentDistributor
         $total = new DistributionRunResult();
         $totalFailed = 0;
         $places = [];
+        $profiles = [];
 
         /** @var UploaderPoolInfo $uploaderPool */
         foreach ($uploaderPools as $uploaderPool) {
@@ -112,6 +114,8 @@ readonly class AssignmentDistributor
                         $videosOfUploader,
                         $this->configuredRounds(),
                     ),
+                    clipFactsByVideo: app(ChannelInterestRepository::class)
+                        ->clipFacts($videosOfUploader->pluck('id')),
                 );
 
                 // 6) ValueObject
@@ -124,6 +128,10 @@ readonly class AssignmentDistributor
 
                 // 7) Verteilung
                 $total = $total->plus($this->assignGroups($run));
+                $profiles[$teamId] = DistributionReportService::addProfileEffects(
+                    $profiles[$teamId] ?? [],
+                    $channelPoolDto,
+                );
             } catch (\Throwable $e) {
                 $totalFailed += $videosOfUploader->count();
                 $this->recordWaitReasons(['failed' => $videosOfUploader->pluck('id')->all()]);
@@ -140,7 +148,7 @@ readonly class AssignmentDistributor
 
         $total = $total->withFailed($totalFailed);
         $batchService->finishAssignBatch($batch, $total);
-        rescue(static fn () => app(DistributionReportService::class)->record($batch, $places));
+        rescue(static fn () => app(DistributionReportService::class)->record($batch, $places, $profiles));
 
         return $total->toArray();
     }
@@ -297,7 +305,11 @@ readonly class AssignmentDistributor
             return 'skipped';
         }
 
-        $this->assignmentService->assignGroupToChannel($group, $channel, $run);
+        $offered = $this->assignmentService->assignGroupToChannel($group, $channel, $run);
+        $pool = $run->channelPool;
+        if ($pool->interestOf($channel)->prefers($run->videoContext->clipFactsOf($group))) {
+            $pool->matched[$channel->getKey()] = ($pool->matched[$channel->getKey()] ?? 0) + $offered;
+        }
 
         return 'assigned';
     }
@@ -311,7 +323,8 @@ readonly class AssignmentDistributor
      *   - 'assigned'    the group was assigned to the wished channel
      *   - 'deferred'    the wished channel is valid but cannot take the group
      *                   right now (quota/block) — retry next run
-     *   - 'fallthrough' the wished channel is not usable at all (not in pool)
+     *   - 'fallthrough' the wished channel is not usable at all (not in pool
+     *                   or its interest profile excludes the group)
      *                   or the wish is already (partially) fulfilled — use the algorithm
      */
     private function assignToPreferredChannel(
@@ -323,7 +336,10 @@ readonly class AssignmentDistributor
         $channelService = app(ChannelService::class);
         $channel = $channelService->findPooledChannel($run->channelPool->channels, $preferredChannelId);
 
-        if ($channel === null) {
+        if (
+            $channel === null
+            || $run->channelPool->interestOf($channel)->rejects($run->videoContext->clipFactsOf($group))
+        ) {
             return 'fallthrough';
         }
 

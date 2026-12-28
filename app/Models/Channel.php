@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Builders\ChannelBuilder;
+use App\Enum\Channel\InterestEnum;
 use App\Models\Pivots\ChannelUserPivot;
 use Illuminate\Database\Eloquent\Attributes\UseEloquentBuilder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -33,9 +34,13 @@ class Channel extends Model
         'reception_pause_ends_at',
         'approved_at',
         'show_on_homepage',
+        'min_clip_seconds',
+        'max_clip_seconds',
     ];
 
     protected $casts = [
+        'min_clip_seconds' => 'integer',
+        'max_clip_seconds' => 'integer',
         'show_on_homepage' => 'boolean',
         'is_video_reception_paused' => 'boolean',
         'reception_pause_starts_at' => 'datetime',
@@ -86,6 +91,24 @@ class Channel extends Model
     {
         return $this->belongsToMany(Video::class, 'channel_video_blocks')
             ->withPivot('until');
+    }
+
+    /** Event categories the channel would like to be offered first. */
+    public function preferredCategories(): BelongsToMany
+    {
+        return $this->categoriesOfInterest(InterestEnum::PREFERRED);
+    }
+
+    /** Event categories the channel does not want to be offered. */
+    public function excludedCategories(): BelongsToMany
+    {
+        return $this->categoriesOfInterest(InterestEnum::EXCLUDED);
+    }
+
+    private function categoriesOfInterest(InterestEnum $interest): BelongsToMany
+    {
+        return $this->belongsToMany(EventCategory::class, 'channel_event_category')
+            ->withPivotValue('interest', $interest->value);
     }
 
     public function assignedTeams(): BelongsToMany
