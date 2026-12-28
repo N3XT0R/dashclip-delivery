@@ -134,4 +134,12 @@ return [
         ],
         'signature' => 'Best regards<br>Your :app system',
     ],
+    'video_downloaded' => [
+        'subject' => '{1} Your video was downloaded|[2,*] :count downloads of your videos',
+        'greeting' => 'Hello :name,',
+        'intro' => '{1} good news: a channel downloaded your video.|[2,*] good news: channels downloaded your videos.',
+        'button' => 'View all downloads',
+        'opt_out_hint' => 'You can switch this email off at any time in your profile under "Notifications".',
+        'signature' => 'Best regards<br>Your :app team',
+    ],
 ];

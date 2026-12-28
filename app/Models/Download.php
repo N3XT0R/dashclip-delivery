@@ -21,7 +21,8 @@ class Download extends Model
     ];
 
     protected $casts = [
-        'downloaded_at' => 'datetime'
+        'downloaded_at' => 'datetime',
+        'submitter_notified_at' => 'datetime',
     ];
 
     public function assignment(): BelongsTo

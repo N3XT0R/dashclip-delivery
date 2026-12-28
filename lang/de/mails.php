@@ -134,4 +134,12 @@ return [
         ],
         'signature' => 'Viele Grüße<br>Dein :app-System',
     ],
+    'video_downloaded' => [
+        'subject' => '{1} Dein Video wurde heruntergeladen|[2,*] :count Downloads deiner Videos',
+        'greeting' => 'Hallo :name,',
+        'intro' => '{1} gute Nachrichten: Ein Kanal hat dein Video heruntergeladen.|[2,*] gute Nachrichten: Kanäle haben deine Videos heruntergeladen.',
+        'button' => 'Alle Downloads ansehen',
+        'opt_out_hint' => 'Diese Mail kannst du jederzeit in deinem Profil unter „Benachrichtigungen“ abstellen.',
+        'signature' => 'Viele Grüße<br>Dein :app-Team',
+    ],
 ];
