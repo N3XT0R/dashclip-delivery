@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Help in the portal**: Important pages link to the matching guide in the user's language. Administrators decide which guide appears on which pages.</change>
+  <change type="added">**Help in the portal**: A link can be marked as new for a while, for example after a release, and hidden by each user.</change>
+  <change type="added">**Help in the portal**: A search covers the help site and the blog and leads straight to the matching section.</change>
+</feature>

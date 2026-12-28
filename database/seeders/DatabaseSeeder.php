@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             TeamSeeder::class,
             ShieldSeeder::class,
             BlogPermissionSeeder::class,
+            HelpLinkPermissionSeeder::class,
+            HelpLinkSeeder::class,
             AdminSeeder::class,
             PassportScopeTaxonomySeeder::class,
         ]);
