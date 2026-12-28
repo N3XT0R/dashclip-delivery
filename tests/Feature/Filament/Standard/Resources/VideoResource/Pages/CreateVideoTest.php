@@ -16,6 +16,7 @@ use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Process;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Tests\DatabaseTestCase;
@@ -209,6 +210,27 @@ final class CreateVideoTest extends DatabaseTestCase
         $this->createVideoThroughForm(['clip.end_sec' => '20']);
 
         $this->assertDatabaseHas(Clip::class, ['start_sec' => 0, 'end_sec' => 20]);
+    }
+
+    public function testFactsAndHintsAppearAndNeverBlockTheUpload(): void
+    {
+        app()->setLocale('en');
+        Event::fake([VideoQueuedForIngest::class]);
+        Process::fake(['*' => Process::result(
+            '{"streams":[{"width":640,"height":480,"avg_frame_rate":"30/1"}]}'
+        )]);
+        $file = UploadedFile::fake()->create('clip.mp4', 64, 'video/mp4');
+
+        Livewire::test(CreateVideo::class)
+            ->assertDontSee('How to improve your chances')
+            ->set('data.file.' . str()->uuid()->toString(), $file)
+            ->fillForm(['clip.duration' => 300, 'clip.start_sec' => '00:00', 'clip.end_sec' => '05:00'])
+            ->assertSee(['640 × 480', '30 frames per second', 'How to improve your chances'])
+            ->assertSee(['Your video is longer than 3 minutes', 'only 480 lines', 'Your note is empty'])
+            ->fillForm(['clip.start_sec' => '01:00', 'clip.note' => 'A deer crosses the road.'])
+            ->assertDontSee(['Your video is longer than', 'Your note is empty'])
+            ->call('create')
+            ->assertHasNoFormErrors();
     }
 
     /**

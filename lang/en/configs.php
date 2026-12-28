@@ -7,6 +7,7 @@ use App\Constants\Config\EmailConfigEntry;
 use App\Constants\Config\FFMPEGConfigEntry;
 use App\Constants\Config\PrivacyConfigEntry;
 use App\Constants\Config\PublicWebsiteConfigEntry;
+use App\Constants\Config\UploadHintConfigEntry;
 
 return [
     'labels' => [
@@ -26,6 +27,9 @@ return [
         DefaultConfigEntry::INGEST_INBOX_ABSOLUTE_PATH => 'Inbox path for videos (absolute)',
         DefaultConfigEntry::POST_EXPIRY_RETENTION_WEEKS => 'Retention period of deleted videos (in weeks)',
         DefaultConfigEntry::DISTRIBUTION_ROUNDS => 'Offer rounds per video',
+        UploadHintConfigEntry::MIN_SECONDS => 'Upload hint: length in seconds below which a section counts as very short (0 = off)',
+        UploadHintConfigEntry::MAX_SECONDS => 'Upload hint: length in seconds from which a section is recommended (0 = off)',
+        UploadHintConfigEntry::MIN_RESOLUTION => 'Upload hint: recommended minimum resolution in lines, e.g. 720 (0 = off)',
         FFMPEGConfigEntry::BINARY => 'Path to FFmpeg binary (e.g. /usr/bin/ffmpeg)',
         FFMPEGConfigEntry::VIDEO_CODEC => 'Video codec for previews (e.g. libx264)',
         FFMPEGConfigEntry::AUDIO_CODEC => 'Audio codec for previews (e.g. aac)',

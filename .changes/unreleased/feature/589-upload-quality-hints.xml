@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Upload**: The upload form shows the length, resolution and frame rate of your video and gives tips on how to improve its chances, for example when a long video has no section or the note is empty. Each tip links to a matching guide. Tips never keep you from submitting, and administrators can adjust the thresholds.</change>
+</feature>
