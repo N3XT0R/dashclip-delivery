@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration\Services;
 
 use App\Models\Clip;
+use App\Models\User;
 use App\Models\Video;
 use App\Services\InfoImporter;
 use Illuminate\Support\Facades\Storage;
@@ -422,5 +423,45 @@ class InfoImporterTest extends DatabaseTestCase
         $this->expectExceptionObject(new RuntimeException('Kann CSV nicht öffnen: /missing/info.csv'));
 
         $this->infoImporter->import('/missing/info.csv');
+    }
+
+    public function testLaterCsvDescribesThePlaceholderClipOfTheUploader(): void
+    {
+        $uploader = User::factory()->create();
+        $video = Video::factory()->create(['original_name' => 'late.mp4']);
+        $placeholder = Clip::query()->create([
+            'video_id' => $video->getKey(),
+            'user_id' => $uploader->getKey(),
+            'submitted_by' => 'Mara',
+        ]);
+
+        $result = $this->infoImporter->import($this->writeCsv([
+            ['late.mp4', '00:10', '00:25', 'Front', 'B1', 'F'],
+            ['late.mp4', '00:30', '00:40', 'Later'],
+        ]));
+
+        $this->assertSame(1, $result->stats->updated);
+        $this->assertSame(1, $result->stats->created);
+        $placeholder->refresh();
+        $this->assertSame([10, 25, 'F', 'Front', 'B1', 'Mara'], array_values($placeholder->only([
+            'start_sec', 'end_sec', 'role', 'note', 'bundle_key', 'submitted_by',
+        ])));
+        $this->assertTrue($placeholder->user->is($uploader));
+        $this->assertSame(2, $video->clips()->count());
+    }
+
+    public function testClipThatIsAlreadyDescribedIsNotTakenAsPlaceholder(): void
+    {
+        $video = Video::factory()->create(['original_name' => 'late.mp4']);
+        $described = Clip::query()->create([
+            'video_id' => $video->getKey(),
+            'user_id' => User::factory()->create()->getKey(),
+            'note' => 'Whole video',
+        ]);
+
+        $this->infoImporter->import($this->writeCsv([['late.mp4', '00:10', '00:25']]));
+
+        $this->assertNull($described->refresh()->start_sec);
+        $this->assertSame(2, $video->clips()->count());
     }
 }

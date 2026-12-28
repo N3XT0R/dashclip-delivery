@@ -8,6 +8,7 @@ use App\Application\Video\AssignWebDavUploaderUseCase;
 use App\DTO\FileInfoDto;
 use App\Events\Video\VideoQueuedForIngest;
 use App\Models\User;
+use App\Models\Video;
 use App\Notifications\WebDavUploadRejectedNotification;
 use App\Services\Contracts\UnzipServiceInterface;
 use App\Services\CsvService;
@@ -47,8 +48,9 @@ final class ProcessWebDavZipJob implements ShouldQueue
      * An archive whose CSV cannot be imported completely is rejected before extraction:
      * it is deleted and the uploader is told what is wrong.
      *
-     * Every new video is assigned to a submitter right away: the account named in the CSV, otherwise
-     * the uploader.
+     * Every video is assigned to a submitter right away: the account named in the CSV, otherwise the
+     * uploader. The archive is gone once it was extracted, so a retry carries on with the files that
+     * the failed attempt left in the folder.
      *
      * @param UnzipServiceInterface $unzip
      * @param VideoService $videoService
@@ -67,13 +69,13 @@ final class ProcessWebDavZipJob implements ShouldQueue
         $absoluteZip = $storage->path($this->path);
         $absoluteDir = dirname($absoluteZip);
 
-        if ($this->rejectsInvalidCsv($unzip, $csvValidation, $storage, $absoluteZip)) {
+        $alreadyExtracted = $this->attempts() > 1 && !$storage->exists($this->path);
+
+        if (!$alreadyExtracted && $this->rejectsInvalidCsv($unzip, $csvValidation, $storage, $absoluteZip)) {
             return;
         }
 
-        $ok = $unzip->extractSingle($absoluteZip, $absoluteDir);
-
-        if (!$ok) {
+        if (!$alreadyExtracted && !$unzip->extractSingle($absoluteZip, $absoluteDir)) {
             Log::warning('WebDAV ZIP extraction failed', ['path' => $this->path, 'disk' => $this->disk]);
             $this->fail();
             return;
@@ -109,11 +111,11 @@ final class ProcessWebDavZipJob implements ShouldQueue
 
         $csvService->importCsvForDisk($storage, $userDir, deleteAfterSuccess: true, videos: $uploadedVideos);
 
-        foreach ($newVideos as $video) {
-            if ($user !== null) {
-                $assignUploader->handle($video, $user);
-            }
+        if ($user !== null) {
+            $uploadedVideos->each(static fn (Video $video) => $assignUploader->handle($video, $user));
+        }
 
+        foreach ($newVideos as $video) {
             VideoQueuedForIngest::dispatch($video, $user);
         }
 

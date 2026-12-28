@@ -161,6 +161,28 @@ final class ProcessWebDavZipJobTest extends DatabaseTestCase
         Storage::disk('import')->assertMissing('webdav/42/info.csv');
     }
 
+    public function testRetryAssignsTheVideosAFailedAttemptLeftBehind(): void
+    {
+        Event::fake([VideoQueuedForIngest::class]);
+        $user = User::factory()->withOwnTeam()->create(['submitted_name' => 'Mara']);
+        $this->importVideo($user);
+        $video = Video::query()->sole();
+        $video->clips()->forceDelete();
+        $video->update(['team_id' => null]);
+        $unzip = new FakeUnzipService();
+        $this->app->instance(UnzipServiceInterface::class, $unzip);
+
+        $job = new ProcessWebDavZipJob(disk: 'import', path: 'webdav/42/archive.zip', userId: $user->getKey());
+        $job->withFakeQueueInteractions();
+        $job->job->attempts = 2;
+        $this->app->call([$job, 'handle']);
+
+        $this->assertSame(0, $unzip->extractSingleCallCount);
+        $this->assertTrue(Video::query()->sole()->clips()->sole()->user->is($user));
+        $this->assertNotNull($video->refresh()->team_id);
+        Event::assertDispatchedTimes(VideoQueuedForIngest::class, 1);
+    }
+
     private function importVideo(User $uploader, string $csvLines = ''): void
     {
         Storage::fake('import');
