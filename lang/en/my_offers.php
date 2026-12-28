@@ -63,6 +63,7 @@ return [
     'table' => [
         'filters' => [
             'watchlist' => 'Watchlist only',
+            'expiring_soon' => 'Ending soon',
             'duration_min' => 'Duration from',
             'duration_max' => 'Duration up to',
             'size_min' => 'Size from',

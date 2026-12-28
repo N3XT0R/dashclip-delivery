@@ -9,6 +9,7 @@ use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Clip;
 use App\Models\User;
+use App\Services\OfferExpiryReminderService;
 use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
@@ -20,8 +21,12 @@ use Illuminate\Database\Eloquent\Builder;
  * Filters of the offer table. Every filter narrows the offers of the current channel only, and the
  * uploader choices come from that channel's offers.
  */
-final class Filters
+final readonly class Filters
 {
+    public function __construct(private OfferExpiryReminderService $reminders)
+    {
+    }
+
     /**
      * @return array<int, Filter|SelectFilter>
      */
@@ -29,6 +34,7 @@ final class Filters
     {
         return [
             $this->watchlist(),
+            $this->expiringSoon(),
             $this->duration(),
             $this->size(),
             $this->uploader($channel),
@@ -44,6 +50,17 @@ final class Filters
             ->label(__('my_offers.table.filters.watchlist'))
             ->toggle()
             ->query(static fn (AssignmentBuilder $query): Builder => $query->onWatchlist());
+    }
+
+    /** Offers that end within the time the reminder looks ahead. */
+    public function expiringSoon(): Filter
+    {
+        $hours = $this->reminders->hours() ?: OfferExpiryReminderService::DEFAULT_HOURS;
+
+        return Filter::make('expiring_soon')
+            ->label(__('my_offers.table.filters.expiring_soon'))
+            ->toggle()
+            ->query(static fn (AssignmentBuilder $query): Builder => $query->expiringWithin($hours));
     }
 
     /** Clip duration in seconds, as cut by the uploader. */

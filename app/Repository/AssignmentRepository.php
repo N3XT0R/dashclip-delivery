@@ -408,6 +408,22 @@ class AssignmentRepository
     }
 
     /**
+     * Offers of all channels that end within the given hours and were not downloaded, the ones
+     * ending first at the top.
+     *
+     * @return EloquentCollection<int, Assignment>
+     */
+    public function expiringWithin(int $hours): EloquentCollection
+    {
+        return Assignment::query()
+            ->expiringWithin($hours)
+            ->with(['channel', 'video', 'watchlistEntry'])
+            ->orderBy('expires_at')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
      * Get the query builder for available offers for a channel.
      * @param Channel $channel
      * @return Builder

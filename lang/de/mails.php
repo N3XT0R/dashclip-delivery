@@ -134,6 +134,16 @@ return [
         ],
         'signature' => 'Viele Grüße<br>Dein :app-System',
     ],
+    'offers_expiring' => [
+        'subject' => '{1} Ein Angebot läuft bald ab|[2,*] :count Angebote laufen bald ab',
+        'headline' => 'Angebote laufen bald ab',
+        'greeting' => 'Hallo :name,',
+        'intro' => '{1} ein Angebot für „:channel“ läuft in den nächsten :hours Stunden ab. Danach kann es an einen anderen Kanal gehen.|[2,*] :count Angebote für „:channel“ laufen in den nächsten :hours Stunden ab. Danach können sie an andere Kanäle gehen.',
+        'watchlist' => 'Davon stehen auf deiner Merkliste:',
+        'button' => 'Angebote ansehen',
+        'opt_out_hint' => 'Diese Erinnerung kannst du jederzeit in deinem Profil unter „Benachrichtigungen“ abstellen.',
+        'signature' => 'Viele Grüße<br>Dein :app-Team',
+    ],
     'video_downloaded' => [
         'subject' => '{1} Dein Video wurde heruntergeladen|[2,*] :count Downloads deiner Videos',
         'greeting' => 'Hallo :name,',

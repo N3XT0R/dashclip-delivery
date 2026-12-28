@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Offer reminders**: Channel operators are reminded of offers that end within 48 hours and were not downloaded yet, at most once a day. Offers on the watchlist are named, and the link opens the matching offers. The reminder can be switched off per email and portal in the profile, administrators set how early it is sent.</change>
+  <change type="added">**My offers**: A new filter shows only the offers that end soon. The chosen filters stay in the address of the page.</change>
+</feature>

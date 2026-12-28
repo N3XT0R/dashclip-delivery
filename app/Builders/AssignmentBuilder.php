@@ -66,6 +66,16 @@ final class AssignmentBuilder extends Builder
     }
 
     /**
+     * Offers that can still be taken and end within the given hours.
+     *
+     * @return $this
+     */
+    public function expiringWithin(int $hours): static
+    {
+        return $this->available()->where('expires_at', '<=', now()->addHours($hours));
+    }
+
+    /**
      * Offers on their channel's watchlist that can still be taken. Expired or returned offers stay
      * out, even while they keep their mark.
      *
