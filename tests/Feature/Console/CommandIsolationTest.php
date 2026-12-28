@@ -49,6 +49,7 @@ final class CommandIsolationTest extends DatabaseTestCase
         foreach ([
             'weekly:run', 'assign:expire', 'videos:mark-distributed', 'assign:uploader',
             'assign:videos-to-teams', 'mail:scan-replies', 'ingest:webdav', 'video-processing:requeue-stale-running',
+            'notify:video-downloads',
         ] as $name) {
             $scheduled = $commands->first(static fn (string $command): bool => str_contains($command, " {$name} "));
             self::assertNotNull($scheduled, $name);

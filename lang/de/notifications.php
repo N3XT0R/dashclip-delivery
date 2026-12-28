@@ -8,6 +8,7 @@ use App\Notifications\UsageReferenceSharedNotification;
 use App\Notifications\UserInactivityReminderNotification;
 use App\Notifications\UserUploadDuplicatedNotification;
 use App\Notifications\UserUploadProceedNotification;
+use App\Notifications\VideoDownloadedNotification;
 
 return [
     'preferences' => [
@@ -27,6 +28,7 @@ return [
             UserInactivityReminderNotification::class => 'Erinnern, wenn ich länger nicht eingeloggt war',
             OfferDownloadReadyNotification::class => 'Download-Link per E-Mail schicken, sobald er bereit ist',
             UsageReferenceSharedNotification::class => 'Benachrichtigen, wenn ein Kanal zeigt, wo er mein Video verwendet hat',
+            VideoDownloadedNotification::class => 'Benachrichtigen, wenn ein Kanal mein Video herunterlädt',
         ],
 
     ],
@@ -44,5 +46,11 @@ return [
         'title' => 'Dein Video wurde verwendet',
         'body' => '„:channel“ hat „:title“ verwendet.',
         'action' => 'Videoverlauf öffnen',
+    ],
+    'video_downloaded' => [
+        'title' => '{1} Dein Video wurde heruntergeladen|[2,*] :count Downloads deiner Videos',
+        'line' => ':title – :channel',
+        'more' => '{1} und ein weiterer Download|[2,*] und :count weitere Downloads',
+        'action' => '{1} Videoverlauf öffnen|[2,*] Downloads ansehen',
     ],
 ];

@@ -8,6 +8,7 @@ use App\Notifications\UsageReferenceSharedNotification;
 use App\Notifications\UserInactivityReminderNotification;
 use App\Notifications\UserUploadDuplicatedNotification;
 use App\Notifications\UserUploadProceedNotification;
+use App\Notifications\VideoDownloadedNotification;
 
 return [
     'preferences' => [
@@ -27,6 +28,7 @@ return [
             UserInactivityReminderNotification::class => 'Remind me when I haven\'t logged in for a while',
             OfferDownloadReadyNotification::class => 'Email me the download link once it is ready',
             UsageReferenceSharedNotification::class => 'Notify me when a channel shows where it used my video',
+            VideoDownloadedNotification::class => 'Notify me when a channel downloads my video',
         ],
     ],
     'channel_access_approved' => [
@@ -43,5 +45,11 @@ return [
         'title' => 'Your video was used',
         'body' => '":channel" used ":title".',
         'action' => 'Open video history',
+    ],
+    'video_downloaded' => [
+        'title' => '{1} Your video was downloaded|[2,*] :count downloads of your videos',
+        'line' => ':title – :channel',
+        'more' => '{1} and one more download|[2,*] and :count more downloads',
+        'action' => '{1} Open video history|[2,*] View downloads',
     ],
 ];

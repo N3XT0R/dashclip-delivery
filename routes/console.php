@@ -26,6 +26,9 @@ Schedule::command(Commands\MarkDistributedVideosCommand::class, $isolated)
 # Inactivity
 Schedule::command(Commands\NotifyInactiveUsersCommand::class)->dailyAt('09:00');
 
+# Downloads, collected so that several of them reach the submitter in one message
+Schedule::command(Commands\NotifyVideoDownloadsCommand::class, $isolated)->everyFifteenMinutes();
+
 # horizon
 Schedule::command('horizon:snapshot')->everyFiveMinutes();
 
