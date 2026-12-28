@@ -1,0 +1,22 @@
+{
+    "id": "/standard",
+    "name": "DashClip Delivery",
+    "short_name": "DashClip",
+    "start_url": "/standard",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#04131e",
+    "icons": [
+        {"src": "/images/icons/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png"},
+        {"src": "/images/icons/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png"}
+    ],
+    "share_target": {
+        "action": "/share-video",
+        "method": "POST",
+        "enctype": "multipart/form-data",
+        "params": {
+            "files": [{"name": "video", "accept": ["video/mp4", ".mp4"]}]
+        }
+    }
+}
