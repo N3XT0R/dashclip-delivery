@@ -82,6 +82,23 @@ final class ViewVideoTest extends DatabaseTestCase
         $page->call('$refresh')->assertDontSeeText('Warten auf das erste Angebot');
     }
 
+    public function testAHistoryEntryLinksToASharedUsage(): void
+    {
+        $video = Video::factory()->for($this->tenant)->withClips(1, $this->user)->create();
+        Assignment::factory()->forVideo($video)->create()->forceFill([
+            'usage_reference' => 'Folge 401',
+            'usage_video_url' => 'https://example.com/video',
+            'usage_shared_at' => now(),
+        ])->save();
+        Assignment::factory()->forVideo($video)->create()->forceFill(['usage_reference' => 'nur intern'])->save();
+
+        Livewire::test(ViewVideo::class, ['record' => $video->getKey()])
+            ->assertSeeText(__('video_timeline.used'))
+            ->assertSeeText('Folge 401')
+            ->assertSeeHtml('href="https://example.com/video" target="_blank" rel="noopener noreferrer"')
+            ->assertDontSeeText('nur intern');
+    }
+
     public function testViewVideoShowsFormattedDurationAndStatus(): void
     {
         $video = Video::factory()

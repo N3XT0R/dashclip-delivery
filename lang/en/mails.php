@@ -134,6 +134,14 @@ return [
         ],
         'signature' => 'Best regards<br>Your :app system',
     ],
+    'usage_shared' => [
+        'subject' => 'Your video was used',
+        'greeting' => 'Hello :name,',
+        'intro' => '":channel" used your video ":title" and shows you where:',
+        'button' => 'Open video history',
+        'opt_out_hint' => 'You can switch this email off at any time in your profile under "Notifications".',
+        'signature' => 'Best regards<br>Your :app team',
+    ],
     'video_downloaded' => [
         'subject' => '{1} Your video was downloaded|[2,*] :count downloads of your videos',
         'greeting' => 'Hello :name,',

@@ -13,11 +13,13 @@ final readonly class YearReviewDto
      * @param int $year calendar year
      * @param SubmissionStatisticsDto $statistics the year counted like the statistics page
      * @param list<array{month: int, submitted: int, offered: int, downloaded: int}> $months January first
+     * @param int $publications usages the channels shared with the submitter during the year
      */
     public function __construct(
         public int $year,
         public SubmissionStatisticsDto $statistics,
         public array $months,
+        public int $publications = 0,
     ) {
     }
 
@@ -32,6 +34,6 @@ final readonly class YearReviewDto
 
     public function isEmpty(): bool
     {
-        return $this->statistics->isEmpty();
+        return $this->statistics->isEmpty() && $this->publications === 0;
     }
 }

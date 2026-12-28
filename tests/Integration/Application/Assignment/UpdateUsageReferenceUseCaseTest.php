@@ -13,10 +13,13 @@ use App\Exceptions\Assignment\UsageReferenceNotEditableException;
 use App\Models\Activity;
 use App\Models\Assignment;
 use App\Models\Channel;
+use App\Models\Clip;
 use App\Models\Download;
 use App\Models\User;
+use App\Notifications\UsageReferenceSharedNotification;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Notification;
 use Tests\DatabaseTestCase;
 
 final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
@@ -56,6 +59,61 @@ final class UpdateUsageReferenceUseCaseTest extends DatabaseTestCase
         $this->assertNull($assignment->fresh()->usage_reference);
         $this->assertNull($assignment->fresh()->usage_video_url);
         $this->assertSame(3, $this->usageEvents()->count());
+    }
+
+    public function testSharingTellsTheSubmitterOnceAndCanBeWithdrawn(): void
+    {
+        Notification::fake();
+        [$assignment] = $this->editableAssignment();
+        $submitter = User::factory()->withOwnTeam()->create();
+        Clip::factory()->count(2)->for($assignment->video, 'video')->create(['user_id' => $submitter->getKey()]);
+        $assignment->video->update(['team_id' => $submitter->teams()->firstOrFail()->getKey()]);
+        $useCase = $this->app->make(UpdateUsageReferenceUseCase::class);
+
+        $useCase->handle($assignment->getKey(), 'Folge 401', null);
+        Notification::assertNothingSent();
+
+        $useCase->handle($assignment->getKey(), 'Folge 401', 'https://example.com/video', true);
+        $useCase->handle($assignment->getKey(), 'Folge 402', 'https://example.com/video', true);
+
+        self::assertNotNull($assignment->fresh()->usage_shared_at);
+        Notification::assertSentToTimes($submitter, UsageReferenceSharedNotification::class, 1);
+        Notification::assertSentTo(
+            $submitter,
+            static fn (UsageReferenceSharedNotification $notification): bool => $notification->reference === 'Folge 401'
+                && $notification->videoUrl === 'https://example.com/video'
+                && str_contains((string) $notification->historyUrl, '/videos/' . $assignment->video_id),
+        );
+
+        $useCase->handle($assignment->getKey(), 'Folge 402', 'https://example.com/video');
+        self::assertNull($assignment->fresh()->usage_shared_at);
+    }
+
+    public function testAnEmptyUsageIsNeverShared(): void
+    {
+        Notification::fake();
+        [$assignment] = $this->editableAssignment();
+
+        $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->getKey(), ' ', null, true);
+
+        self::assertNull($assignment->fresh()->usage_shared_at);
+        Notification::assertNothingSent();
+    }
+
+    public function testADeletedVideoIsReportedWithoutALink(): void
+    {
+        Notification::fake();
+        [$assignment] = $this->editableAssignment();
+        $submitter = User::factory()->create();
+        Clip::factory()->for($assignment->video, 'video')->create(['user_id' => $submitter->getKey()]);
+        $assignment->video->delete();
+
+        $this->app->make(UpdateUsageReferenceUseCase::class)->handle($assignment->getKey(), 'Folge 401', null, true);
+
+        Notification::assertSentTo(
+            $submitter,
+            static fn (UsageReferenceSharedNotification $notification): bool => $notification->historyUrl === null,
+        );
     }
 
     public function testInvalidUrlDoesNotPartiallySaveOrLog(): void

@@ -54,6 +54,9 @@ class ChannelResource extends Resource
                 Forms\Components\Toggle::make('show_on_homepage')
                     ->label(__('channel-workspace.channel_resource.show_on_homepage'))
                     ->helperText(__('channel-workspace.channel_resource.show_on_homepage_hint')),
+                Forms\Components\Toggle::make('share_usage_by_default')
+                    ->label(__('channel-workspace.channel_resource.share_usage_by_default'))
+                    ->helperText(__('channel-workspace.channel_resource.share_usage_by_default_hint')),
                 Forms\Components\DateTimePicker::make('reception_pause_starts_at')
                     ->label(__('channel-workspace.channel_resource.pause_start', ['zone' => config('app.timezone')]))
                     ->timezone(config('app.timezone'))
@@ -118,6 +121,9 @@ class ChannelResource extends Resource
                     ->placeholder('–'),
                 Infolists\Components\IconEntry::make('show_on_homepage')
                     ->label(__('channel-workspace.channel_resource.show_on_homepage'))
+                    ->boolean(),
+                Infolists\Components\IconEntry::make('share_usage_by_default')
+                    ->label(__('channel-workspace.channel_resource.share_usage_by_default'))
                     ->boolean(),
                 Infolists\Components\ImageEntry::make('logo_path')
                     ->label(__('channel-workspace.channel_resource.logo'))

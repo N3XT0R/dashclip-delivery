@@ -134,6 +134,14 @@ return [
         ],
         'signature' => 'Viele Grüße<br>Dein :app-System',
     ],
+    'usage_shared' => [
+        'subject' => 'Dein Video wurde verwendet',
+        'greeting' => 'Hallo :name,',
+        'intro' => '„:channel“ hat dein Video „:title“ verwendet und zeigt dir, wo:',
+        'button' => 'Videoverlauf öffnen',
+        'opt_out_hint' => 'Diese Mail kannst du jederzeit in deinem Profil unter „Benachrichtigungen“ abstellen.',
+        'signature' => 'Viele Grüße<br>Dein :app-Team',
+    ],
     'video_downloaded' => [
         'subject' => '{1} Dein Video wurde heruntergeladen|[2,*] :count Downloads deiner Videos',
         'greeting' => 'Hallo :name,',

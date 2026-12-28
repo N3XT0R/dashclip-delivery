@@ -60,6 +60,17 @@ class SubmissionStatisticsRepository
     }
 
     /**
+     * @return int usages of the user's videos that channels shared with the submitter in the period
+     */
+    public function sharedUsageCount(User $user, Team $team, CarbonInterface $from, CarbonInterface $until): int
+    {
+        return Assignment::query()
+            ->whereIn('video_id', $this->videoScope($user, $team)->select('videos.id'))
+            ->whereBetween('usage_shared_at', [$from, $until])
+            ->count();
+    }
+
+    /**
      * @return int|null calendar year of the user's first video in the team, null without any
      */
     public function firstSubmissionYear(User $user, Team $team): ?int

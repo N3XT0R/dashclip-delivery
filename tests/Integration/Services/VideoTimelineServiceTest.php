@@ -112,4 +112,28 @@ final class VideoTimelineServiceTest extends DatabaseTestCase
         self::assertSame([null, null], array_column(array_slice($events, -2), 'time'));
         self::assertSame([3, 3], array_column(array_slice($events, -2), 'round'));
     }
+
+    public function testOnlySharedUsagesAppearWithReferenceAndLink(): void
+    {
+        $video = Video::factory()->create();
+        $channel = Channel::factory()->create(['name' => 'Road Clips']);
+        Assignment::factory()->forVideo($video)->forChannel($channel)->create()->forceFill([
+            'usage_reference' => 'Folge 401',
+            'usage_video_url' => 'https://example.com/video',
+            'usage_shared_at' => now(),
+        ])->save();
+        Assignment::factory()->forVideo($video)->create()->forceFill(['usage_reference' => 'intern'])->save();
+
+        $used = array_values(array_filter(
+            $this->timeline->history($video),
+            static fn (array $event): bool => isset($event['usage']),
+        ));
+
+        self::assertCount(1, $used);
+        self::assertSame('Road Clips', $used[0]['channel']);
+        self::assertSame(
+            ['reference' => 'Folge 401', 'videoUrl' => 'https://example.com/video'],
+            $used[0]['usage'],
+        );
+    }
 }

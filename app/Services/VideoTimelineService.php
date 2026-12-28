@@ -14,7 +14,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
- * @phpstan-type TimelineEvent array{time: ?string, event: string, channel: ?string, round: ?int}
+ * @phpstan-type TimelineEvent array{time: ?string, event: string, channel: ?string, round: ?int, usage?: UsageDetails}
+ * @phpstan-type UsageDetails array{reference: ?string, videoUrl: ?string}
  */
 final readonly class VideoTimelineService
 {
@@ -140,6 +141,15 @@ final readonly class VideoTimelineService
         }
         foreach ($assignment->downloads as $download) {
             $events[] = $this->event($download->downloaded_at, __('video_timeline.download'), $channel, $current);
+        }
+        if ($assignment->usage_shared_at !== null) {
+            $events[] = [
+                ...$this->event($assignment->usage_shared_at, __('video_timeline.used'), $channel, $current),
+                'usage' => [
+                    'reference' => $assignment->usage_reference,
+                    'videoUrl' => $assignment->usage_video_url,
+                ],
+            ];
         }
         if ($assignment->status === StatusEnum::REJECTED->value) {
             $events[] = $this->event($returned, __('video_timeline.returned'), $channel, $current);

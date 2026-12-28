@@ -28,6 +28,16 @@ final class VideoTimelineRepository
                     ->orderBy('id'),
             ])
             ->orderBy('id')
-            ->get(['id', 'channel_id', 'created_at', 'offer_round', 'status', 'expires_at']);
+            ->get([
+                'id',
+                'channel_id',
+                'created_at',
+                'offer_round',
+                'status',
+                'expires_at',
+                'usage_reference',
+                'usage_video_url',
+                'usage_shared_at',
+            ]);
     }
 }
