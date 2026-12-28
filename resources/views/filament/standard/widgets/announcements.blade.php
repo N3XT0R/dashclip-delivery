@@ -1,4 +1,4 @@
-<div class="grid gap-2 px-4 pt-4 empty:hidden md:px-6 lg:px-8">
+<div @class(["grid gap-2 p-4" => $announcements !== []])>
     @foreach ($announcements as $announcement)
         <x-filament::callout
             wire:key="announcement-{{ $announcement['id'] }}"
