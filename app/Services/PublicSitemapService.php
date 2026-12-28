@@ -20,7 +20,7 @@ class PublicSitemapService
      */
     public function entries(): Generator
     {
-        foreach (['home', 'impressum', 'datenschutz', 'tos', 'game', 'api-docs', 'changelog', 'license'] as $route) {
+        foreach (['home', 'impressum', 'datenschutz', 'tos', 'accessibility', 'game', 'api-docs', 'changelog', 'license'] as $route) {
             yield ['loc' => route($route)];
         }
         yield from $this->blogEntries();

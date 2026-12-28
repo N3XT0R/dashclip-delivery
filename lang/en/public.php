@@ -81,6 +81,7 @@ return [
     'imprint' => 'Legal notice',
     'privacy' => 'Privacy',
     'terms' => 'Terms of use',
+    'accessibility' => 'Accessibility',
     'license' => 'License',
     'issues' => 'Report a bug',
     'test_instance' => 'Test instance - Not for production use',

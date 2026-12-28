@@ -81,7 +81,7 @@ class CreateVideo extends CreateRecord
                             ->label(__('filament.video_upload.form.fields.upload_hint'))
                             ->state(__('filament.video_upload.form.fields.upload_hint_state'))
                             ->visible(fn (Get $get): bool => (int)($get('duration') ?? 0) < 1)
-                            ->extraAttributes(['class' => 'text-sm text-gray-500 italic'])
+                            ->extraAttributes(['class' => 'text-sm text-gray-600 italic dark:text-gray-400'])
                             ->columnSpanFull(),
                         $this->timeFields(),
                         $this->getSceneSuggestionComponent(),

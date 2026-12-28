@@ -6,7 +6,7 @@
                     Nächste Version testen
                 </h2>
 
-                <p class="text-sm text-gray-600">
+                <p class="text-sm text-gray-600 dark:text-gray-400">
                     Teste neue Funktionen vor dem Release im Testsystem und gib Feedback zur kommenden Version.
                 </p>
                 <p class="text-xs text-gray-500 mt-1">

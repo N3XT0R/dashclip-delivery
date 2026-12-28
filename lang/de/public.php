@@ -81,6 +81,7 @@ return [
     'imprint' => 'Impressum',
     'privacy' => 'Datenschutz',
     'terms' => 'Nutzungsbedingungen',
+    'accessibility' => 'Barrierefreiheit',
     'license' => 'Lizenz',
     'issues' => 'Bug gefunden?',
     'test_instance' => 'Testinstanz - Nicht zur produktiven Verwendung',

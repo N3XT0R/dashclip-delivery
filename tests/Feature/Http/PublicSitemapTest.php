@@ -15,10 +15,10 @@ class PublicSitemapTest extends DatabaseTestCase
     public function testRootSitemapAndRobotsExposeOnlyThePublicPageCatalog(): void
     {
         $urls = $this->urls($this->sitemap());
-        foreach (['home', 'impressum', 'datenschutz', 'tos', 'game', 'api-docs', 'changelog', 'license', 'blog.index', 'blog.en.index'] as $route) {
+        foreach (['home', 'impressum', 'datenschutz', 'tos', 'accessibility', 'game', 'api-docs', 'changelog', 'license', 'blog.index', 'blog.en.index'] as $route) {
             $this->assertContains(route($route), $urls);
         }
-        $this->assertCount(10, $urls);
+        $this->assertCount(11, $urls);
         $this->assertNotContains(route('blog.search'), $urls);
         $this->assertNotContains(route('filament.standard.auth.register'), $urls);
         $this->get('/robots.txt')->assertOk()->assertHeader('Content-Type', 'text/plain; charset=UTF-8')
