@@ -13,11 +13,13 @@ final readonly class VideoFileInfoDto
      * @param int $width width in pixels as shown, rotation applied
      * @param int $height height in pixels as shown, rotation applied
      * @param float|null $framesPerSecond null when the file does not tell
+     * @param float|null $seconds length, null when the file does not tell
      */
     public function __construct(
         public int $width,
         public int $height,
         public ?float $framesPerSecond,
+        public ?float $seconds = null,
     ) {
     }
 

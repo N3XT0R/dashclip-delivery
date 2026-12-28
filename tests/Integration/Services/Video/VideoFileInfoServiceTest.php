@@ -28,11 +28,12 @@ final class VideoFileInfoServiceTest extends TestCase
             unlink($path);
         }
 
-        self::assertSame([320, 180, 180, 25.0], [
+        self::assertSame([320, 180, 180, 25.0, 1.0], [
             $info?->width,
             $info?->height,
             $info?->resolution(),
             $info?->framesPerSecond,
+            $info?->seconds,
         ]);
     }
 

@@ -10,7 +10,7 @@ use Illuminate\Process\Exceptions\ProcessTimedOutException;
 use Illuminate\Support\Facades\Process;
 
 /**
- * Reads resolution and frame rate from the header of a video file.
+ * Reads resolution, frame rate and length from the header of a video file.
  */
 final readonly class VideoFileInfoService
 {
@@ -22,7 +22,8 @@ final readonly class VideoFileInfoService
      */
     public function read(string $absolutePath): ?VideoFileInfoDto
     {
-        $stream = json_decode($this->probe($absolutePath)?->output() ?? '', true)['streams'][0] ?? null;
+        $facts = json_decode($this->probe($absolutePath)?->output() ?? '', true);
+        $stream = $facts['streams'][0] ?? null;
         $width = (int) ($stream['width'] ?? 0);
         $height = (int) ($stream['height'] ?? 0);
 
@@ -36,6 +37,7 @@ final readonly class VideoFileInfoService
             $isTurned ? $height : $width,
             $isTurned ? $width : $height,
             $this->framesPerSecond((string) ($stream['avg_frame_rate'] ?? '')),
+            isset($facts['format']['duration']) ? (float) $facts['format']['duration'] : null,
         );
     }
 
@@ -46,7 +48,7 @@ final readonly class VideoFileInfoService
                 (string) config('laravel-ffmpeg.ffprobe.binaries', 'ffprobe'),
                 '-v', 'error',
                 '-select_streams', 'v:0',
-                '-show_entries', 'stream=width,height,avg_frame_rate:stream_side_data=rotation',
+                '-show_entries', 'stream=width,height,avg_frame_rate:stream_side_data=rotation:format=duration',
                 '-of', 'json',
                 $absolutePath,
             ]);
