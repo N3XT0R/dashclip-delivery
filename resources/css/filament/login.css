@@ -21,7 +21,7 @@
 .dc-login-language { align-self: flex-end; }
 .dc-login-language form { border: 1px solid var(--dc-border); border-radius: .65rem; background: var(--dc-surface); padding: .1rem; }
 .dc-login-language button { color: var(--dc-muted); }
-.dc-login-language button[aria-pressed=true] { color: var(--dc-accent); background: var(--dc-orange-soft); box-shadow: none; }
+.dc-login-language button[aria-pressed=true] { color: var(--dc-accent-text); background: var(--dc-orange-soft); box-shadow: none; }
 .dc-login-card { width: 100%; max-width: 35rem; margin-block: auto; padding: 2.8rem 2.4rem; background: var(--dc-surface); border: 1px solid var(--dc-border); border-radius: 1rem; box-shadow: 0 4px 24px #172a4504; }
 .dc-login-card .fi-simple-header { gap: 1.2rem; }
 .dc-login-card .fi-simple-header .fi-logo { margin-bottom: .9rem; }

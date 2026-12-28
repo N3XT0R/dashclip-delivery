@@ -73,6 +73,25 @@ jobs:
           FFMPEG_VERIFY_VERSION: ${{ matrix.ffmpeg.verify }}
         run: php artisan test --parallel --no-coverage
 
+      # Machine-checkable accessibility of the public pages: names, headings, contrast, focus and
+      # target size, in light and dark mode. Uses the Chrome of the runner, no further packages.
+      - name: Set up Node.js for the accessibility check
+        if: ${{ !cancelled() && matrix.ffmpeg.primary }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check accessibility of the public pages
+        if: ${{ !cancelled() && matrix.ffmpeg.primary }}
+        env:
+          APP_ENV: testing
+          APP_URL: http://127.0.0.1:8000
+          CACHE_STORE: array
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ runner.temp }}/accessibility.sqlite
+          DEBUGBAR_ENABLED: 'false'
+          SESSION_DRIVER: file
+        run: bash tests/Accessibility/check-public-pages.sh
+
       # Code style of the PHP files changed on this branch (pint.json), compared with the merge base
       # of 4.x-dev. Runs even if the tests failed, so both results are visible in one run.
       # Only once, in the primary FFmpeg job.

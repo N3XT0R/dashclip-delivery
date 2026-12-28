@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Accessibility**: A public statement describes how accessible the platform is, what is still missing and how to report barriers.</change>
+  <change type="fixed">**Accessibility**: The processing status of a video is readable in dark mode. Links, buttons and placeholders in the portal and on the sign-in pages have enough contrast.</change>
+</feature>

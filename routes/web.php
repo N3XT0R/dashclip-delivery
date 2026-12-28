@@ -48,6 +48,7 @@ Route::middleware(SetPublicLocale::class)->group(function (): void {
     Route::get('/changelog', [PublicDocumentController::class, 'changelog'])->name('changelog');
 
     Route::view('/impressum', 'impressum')->name('impressum');
+    Route::view('/barrierefreiheit', 'accessibility')->name('accessibility');
     Route::view('/tos', 'tos')->name('tos');
 
     Route::view('/datenschutz', 'datenschutz')->name('datenschutz');

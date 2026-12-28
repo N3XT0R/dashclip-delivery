@@ -37,9 +37,9 @@
                 <table class="w-full text-start text-sm">
                     <thead>
                         <tr class="border-b border-gray-200 dark:border-white/10">
-                            <th class="py-2 pe-4 text-start font-semibold">{{ __('year_review.months.month') }}</th>
+                            <th scope="col" class="py-2 pe-4 text-start font-semibold">{{ __('year_review.months.month') }}</th>
                             @foreach (['submitted', 'offered', 'downloaded'] as $metric)
-                                <th class="py-2 pe-4 text-end font-semibold">{{ __('statistics.metrics.'.$metric) }}</th>
+                                <th scope="col" class="py-2 pe-4 text-end font-semibold">{{ __('statistics.metrics.'.$metric) }}</th>
                             @endforeach
                         </tr>
                     </thead>

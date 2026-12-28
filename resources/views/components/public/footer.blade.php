@@ -30,7 +30,7 @@
                 <p class="mt-3 text-xs text-muted">&copy; {{ date('Y') }} · Version <a class="underline" href="{{ route('changelog') }}">{{ Version::getCurrentVersion() }}</a></p>
             </div>
             <nav aria-label="{{ __('public.legal_navigation') }}" class="flex max-w-xl flex-wrap content-start gap-x-5 gap-y-3 text-sm text-muted">
-                @foreach (['impressum' => __('public.imprint'), 'datenschutz' => __('public.privacy'), 'tos' => __('public.terms'), 'license' => __('public.license'), 'api-docs' => 'API-Docs', 'changelog' => 'Changelog'] as $name => $label)
+                @foreach (['impressum' => __('public.imprint'), 'datenschutz' => __('public.privacy'), 'tos' => __('public.terms'), 'accessibility' => __('public.accessibility'), 'license' => __('public.license'), 'api-docs' => 'API-Docs', 'changelog' => 'Changelog'] as $name => $label)
                     <a class="underline-offset-4 hover:underline" href="{{ route($name) }}">{{ $label }}</a>
                 @endforeach
                 @if ($helpCenterUrl !== null)

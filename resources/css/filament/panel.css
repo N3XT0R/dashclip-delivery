@@ -3,7 +3,8 @@
     --dc-surface: #fff;
     --dc-soft: #f5f6fa;
     --dc-border: #e9edf4;
-    --dc-muted: #657597;
+    --dc-muted: #566586;
+    --dc-accent-text: #b04a00;
     --dc-accent: #ed6900;
     --dc-orange-soft: #fff0e5;
     background: #f7f9fc;
@@ -14,6 +15,7 @@
     --dc-soft: #19283c;
     --dc-border: #28394e;
     --dc-muted: #a2b1ca;
+    --dc-accent-text: #ff871f;
     --dc-accent: #ff871f;
     --dc-orange-soft: #39291e;
     background: #0a1522;
@@ -22,6 +24,12 @@
 .fi-sidebar { background: #04131e; }
 .dc-brand { color: #101e38; text-align: start; }
 .dark .dc-brand, .fi-sidebar .dc-brand, .fi-topbar-start .dc-brand { color: #fff; }
+.dc-brand .text-orange-400 { color: #b04a00; }
+.dark .dc-brand .text-orange-400, .fi-sidebar .dc-brand .text-orange-400, .fi-topbar-start .dc-brand .text-orange-400 { color: #ff871f; }
+.dark .fi-btn.fi-color-primary:not(.fi-outlined) { background-color: var(--primary-500); color: var(--primary-950); }
+.dark .fi-btn.fi-color-primary:not(.fi-outlined):hover { background-color: var(--primary-400); }
+.fi-ta-placeholder, .fi-in-placeholder { color: var(--gray-600); }
+.dark .fi-ta-placeholder, .dark .fi-in-placeholder { color: var(--gray-400); }
 .fi-sidebar-header { background: #04131e; }
 .fi-sidebar-nav { padding-inline: .65rem; gap: 1.6rem; scrollbar-width: none; }
 .fi-sidebar-nav::-webkit-scrollbar { display: none; }

@@ -21,7 +21,7 @@
                     <p class="text-sm text-gray-500 dark:text-gray-400">
                         {{ __('my_offers.review.position', ['position' => $position, 'total' => $total]) }}
                     </p>
-                    <h3 class="font-semibold wrap-anywhere">{{ $offer->video->original_name }}</h3>
+                    <h2 class="font-semibold wrap-anywhere">{{ $offer->video->original_name }}</h2>
                 </div>
                 <x-filament::button color="gray" x-on:click="stop()" wire:click="reviewOffer(null)">
                     {{ __('my_offers.review.close') }}

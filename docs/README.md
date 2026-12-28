@@ -10,5 +10,6 @@ Abläufe und Entscheidungen rund um das Projekt.
 - [Workflow](workflow.md)
 - [Deployment](deployment.md)
 - [Filesystem](filesystem.md)
+- [Barrierefreiheit](accessibility.md)
 - [UML-Diagramme](uml/README.md)
 
