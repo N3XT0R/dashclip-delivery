@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Upload**: The portal can be added to the home screen of a phone. On Android it then appears in the share menu for videos and opens the upload form with the video already selected.</change>
+  <change type="added">**Upload**: If the connection breaks while a video is uploading, a message appears and the upload can be restarted without choosing the video again.</change>
+</feature>

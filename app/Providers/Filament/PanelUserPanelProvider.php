@@ -17,6 +17,7 @@ use App\Filament\Standard\Pages\ChannelApplication;
 use App\Filament\Standard\Pages\Dashboard;
 use App\Filament\Standard\Pages\MyOffers;
 use App\Filament\Standard\Resources\VideoResource;
+use App\Filament\Standard\Resources\VideoResource\Pages\CreateVideo;
 use App\Filament\Standard\Widgets\InfoCsvCheckWidget;
 use App\Filament\Standard\Widgets\OnboardingWizard;
 use App\Models\Team;
@@ -154,6 +155,12 @@ class PanelUserPanelProvider extends PanelProvider
             PanelsRenderHook::BODY_START,
             fn () => view('filament.components.impersonation-banner')
         )
+            ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.components.app-head'))
+            ->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                fn () => view('filament.components.upload-assistant', ['isShared' => request()->boolean('shared')]),
+                scopes: [CreateVideo::class]
+            )
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.components.support'))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn () => view('filament.components.login-register'), scopes: [Login::class])
             ->renderHook(

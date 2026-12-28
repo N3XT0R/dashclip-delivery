@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['cookie_consent']);
+        // sent by the share menu of the phone without a token; the route only redirects to the form
+        $middleware->validateCsrfTokens(except: ['share-video']);
         $middleware->alias([
             'scope' => CheckTokenForAnyScope::class,
             'scopes' => CheckToken::class,

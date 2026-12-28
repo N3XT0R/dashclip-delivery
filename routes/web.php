@@ -14,6 +14,7 @@ use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PublicDocumentController;
 use App\Http\Controllers\PublicLocaleController;
 use App\Http\Middleware\SetPublicLocale;
+use App\Http\Controllers\ShareVideoController;
 use App\Http\Controllers\TokenApprovalController;
 use App\Http\Controllers\OfferExportDownloadController;
 use App\Http\Controllers\ZipController;
@@ -90,6 +91,8 @@ Route::middleware(['web', 'auth:'.GuardEnum::STANDARD->value])->group(function (
     Route::get('/team-invitations/{token}', [TeamInvitationController::class, 'accept'])
         ->where('token', '[a-f0-9]{64}')
         ->name('team-invitations.accept');
+    // POST only arrives here when the browser runs without the share worker
+    Route::match(['get', 'post'], '/share-video', ShareVideoController::class)->name('share-video');
 });
 
 Route::middleware('web')->group(function (): void {
