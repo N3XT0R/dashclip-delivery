@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Portal notices**: Administrators can show notices at the top of the portal, for example before maintenance or after a release. A notice has a German and an English text, a type, a period and an optional link, and can be limited to submitters or channel operators. Everyone can hide a notice for themselves until it ends.</change>
+  <change type="added">**Releases**: A setting shows a notice with a link to the news article after each release. It is switched off by default.</change>
+</feature>

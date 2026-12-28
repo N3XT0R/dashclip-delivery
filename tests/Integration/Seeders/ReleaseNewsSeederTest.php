@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Integration\Seeders;
 
+use App\Constants\Config\DefaultConfigEntry;
 use App\Enum\Blog\PostStatusEnum;
+use App\Facades\Cfg;
+use App\Models\Announcement;
 use App\Models\Post;
 use App\Models\PostTranslation;
 use App\Models\User;
@@ -46,6 +49,18 @@ class ReleaseNewsSeederTest extends DatabaseTestCase
                 $translation->content,
             );
         }
+    }
+
+    public function testAPortalNoticeLinksToTheArticleWhenSwitchedOn(): void
+    {
+        User::factory()->admin()->create();
+        Cfg::set(DefaultConfigEntry::ANNOUNCE_RELEASES, true, 'default', 'bool');
+
+        $this->app->make(ReleaseNewsSeeder::class)->run('4.9.0');
+
+        $announcement = Announcement::query()->sole();
+        $this->assertStringEndsWith('/blog/neu-in-version-4-9-0', $announcement->link_url_de);
+        $this->assertStringEndsWith('/en/blog/new-in-version-4-9-0', $announcement->link_url_en);
     }
 
     public function testDeploymentMigrationPublishesTheArticlePages(): void

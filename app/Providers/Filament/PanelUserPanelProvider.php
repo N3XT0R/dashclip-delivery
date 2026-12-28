@@ -17,6 +17,7 @@ use App\Filament\Standard\Pages\ChannelApplication;
 use App\Filament\Standard\Pages\Dashboard;
 use App\Filament\Standard\Pages\MyOffers;
 use App\Filament\Standard\Resources\VideoResource;
+use App\Filament\Standard\Widgets\AnnouncementsWidget;
 use App\Filament\Standard\Widgets\InfoCsvCheckWidget;
 use App\Filament\Standard\Widgets\OnboardingWizard;
 use App\Models\Team;
@@ -154,6 +155,10 @@ class PanelUserPanelProvider extends PanelProvider
             PanelsRenderHook::BODY_START,
             fn () => view('filament.components.impersonation-banner')
         )
+            ->renderHook(
+                PanelsRenderHook::CONTENT_BEFORE,
+                fn (): string => Filament::auth()->check() ? Livewire::mount(AnnouncementsWidget::class) : ''
+            )
             ->renderHook(PanelsRenderHook::SIDEBAR_FOOTER, fn () => view('filament.components.support'))
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn () => view('filament.components.login-register'), scopes: [Login::class])
             ->renderHook(

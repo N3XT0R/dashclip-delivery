@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Enum\Guard\GuardEnum;
 use App\Enum\Users\RoleEnum;
+use App\Models\Clip;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -23,6 +24,12 @@ class UserRepository
             ->where('users.submitted_name', $displayName)
             ->orWhere('users.name', $displayName)
             ->first();
+    }
+
+    /** Whether the user uploaded at least one clip, deleted ones included. */
+    public function hasSubmittedClips(User $user): bool
+    {
+        return Clip::withTrashed()->where('user_id', $user->getKey())->exists();
     }
 
     /**

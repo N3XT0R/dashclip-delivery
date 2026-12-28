@@ -26,6 +26,7 @@ return [
         DefaultConfigEntry::INGEST_INBOX_ABSOLUTE_PATH => 'Inbox path for videos (absolute)',
         DefaultConfigEntry::POST_EXPIRY_RETENTION_WEEKS => 'Retention period of deleted videos (in weeks)',
         DefaultConfigEntry::DISTRIBUTION_ROUNDS => 'Offer rounds per video',
+        DefaultConfigEntry::ANNOUNCE_RELEASES => 'Automatically show a portal notice with the news article after each release',
         FFMPEGConfigEntry::BINARY => 'Path to FFmpeg binary (e.g. /usr/bin/ffmpeg)',
         FFMPEGConfigEntry::VIDEO_CODEC => 'Video codec for previews (e.g. libx264)',
         FFMPEGConfigEntry::AUDIO_CODEC => 'Audio codec for previews (e.g. aac)',
