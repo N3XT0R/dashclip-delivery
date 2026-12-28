@@ -52,6 +52,7 @@ return [
                     base_path('app/OpenApi/Parameters'),
                     base_path('app/OpenApi/Responses'),
                     base_path('app/Http/Controllers/Api/V1/VideoController.php'),
+                    base_path('app/Http/Controllers/Api/V1/UploadController.php'),
                     base_path('app/Http/Controllers/Api/V1/TeamController.php'),
                 ],
             ],

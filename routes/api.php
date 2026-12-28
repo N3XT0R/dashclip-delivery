@@ -5,13 +5,20 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\ChannelController;
 use App\Http\Controllers\Api\V1\OfferController;
 use App\Http\Controllers\Api\V1\TeamController;
+use App\Http\Controllers\Api\V1\UploadController;
 use App\Http\Controllers\Api\V1\VideoController;
+use App\Http\Middleware\Api\SpeakTusProtocol;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:api')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+// Resumable uploads (tus protocol): a client asks for the capabilities before it signs in.
+Route::options('v1/uploads', [UploadController::class, 'options'])
+    ->middleware(SpeakTusProtocol::class)
+    ->name('api.v1.uploads.options');
 
 Route::prefix('v1')->name('api.v1.')->middleware('auth:api')->group(function (): void {
     Route::middleware(['scope:channels:read', 'standard.permission:ManageChannels:Team'])->group(function (): void {
@@ -39,6 +46,15 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:api')->group(function ():
     Route::post('/videos', [VideoController::class, 'store'])
         ->middleware(['scope:videos:write', 'standard.permission:Create:Video'])
         ->name('videos.store');
+
+    Route::middleware([SpeakTusProtocol::class, 'scope:videos:write', 'standard.permission:Create:Video'])
+        ->controller(UploadController::class)
+        ->group(function (): void {
+            Route::post('/uploads', 'store')->name('uploads.store');
+            Route::get('/uploads/{upload}', 'show')->name('uploads.show')->whereUuid('upload');
+            Route::patch('/uploads/{upload}', 'update')->name('uploads.update')->whereUuid('upload');
+            Route::delete('/uploads/{upload}', 'destroy')->name('uploads.destroy')->whereUuid('upload');
+        });
 
     Route::patch('/videos/{video}', [VideoController::class, 'update'])
         ->middleware(['scope:videos:write', 'standard.permission:Update:Video'])
