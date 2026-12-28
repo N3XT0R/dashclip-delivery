@@ -33,10 +33,12 @@ class Channel extends Model
         'reception_pause_ends_at',
         'approved_at',
         'show_on_homepage',
+        'share_usage_by_default',
     ];
 
     protected $casts = [
         'show_on_homepage' => 'boolean',
+        'share_usage_by_default' => 'boolean',
         'is_video_reception_paused' => 'boolean',
         'reception_pause_starts_at' => 'datetime',
         'reception_pause_ends_at' => 'datetime',
@@ -45,6 +47,7 @@ class Channel extends Model
 
     protected $attributes = [
         'show_on_homepage' => true,
+        'share_usage_by_default' => false,
     ];
 
     public function getActivitylogOptions(): LogOptions

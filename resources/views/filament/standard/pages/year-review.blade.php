@@ -17,7 +17,7 @@
             <p class="text-sm">{{ __('year_review.empty', ['year' => $review->year]) }}</p>
         </x-filament::section>
     @else
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <x-filament::section>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('year_review.metrics.submitted') }}</p>
                 <p class="text-3xl font-semibold">{{ $review->statistics->totals['submitted'] }}</p>
@@ -29,6 +29,10 @@
             <x-filament::section>
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('year_review.metrics.downloaded') }}</p>
                 <p class="text-3xl font-semibold">{{ $review->statistics->totals['downloaded'] }}</p>
+            </x-filament::section>
+            <x-filament::section>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ __('year_review.metrics.publications') }}</p>
+                <p class="text-3xl font-semibold">{{ $review->publications }}</p>
             </x-filament::section>
         </div>
 

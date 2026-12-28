@@ -32,13 +32,14 @@ final readonly class UpdateUsageReferenceUseCase
      * @param ?string $reference Free-text usage evidence, at most 255 characters; URLs remain plain text.
      * @param ?string $videoUrl Published video URL, at most 2048 characters; absolute HTTPS with a host,
      *                         without credentials, whitespace or control characters.
+     * @param bool $isShared Whether the submitters of the video may see the usage.
      * @throws AuthorizationException
      * @throws UsageReferenceNotEditableException
      * @throws InvalidUsageReferenceException
      */
-    public function handle(int $assignmentId, ?string $reference, ?string $videoUrl): void
+    public function handle(int $assignmentId, ?string $reference, ?string $videoUrl, bool $isShared = false): void
     {
-        DB::transaction(function () use ($assignmentId, $reference, $videoUrl): void {
+        DB::transaction(function () use ($assignmentId, $reference, $videoUrl, $isShared): void {
             $user = Auth::user();
             $user = $user instanceof User ? $user->fresh() : null;
             $channel = $user === null ? null : $this->currentChannel->handle($user);
@@ -56,7 +57,7 @@ final readonly class UpdateUsageReferenceUseCase
                 throw new UsageReferenceNotEditableException('Only downloaded assignments accept usage references.');
             }
 
-            $this->service->save($assignment, new UsageReferenceValueObject($reference, $videoUrl), $user);
+            $this->service->save($assignment, new UsageReferenceValueObject($reference, $videoUrl), $user, $isShared);
         });
     }
 }

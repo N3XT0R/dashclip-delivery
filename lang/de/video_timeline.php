@@ -32,5 +32,6 @@ return [
     'offer' => 'Video angeboten',
     'expired' => 'Angebot abgelaufen',
     'download' => 'Video heruntergeladen',
+    'used' => 'Video verwendet',
     'returned' => 'Video zurückgegeben',
 ];

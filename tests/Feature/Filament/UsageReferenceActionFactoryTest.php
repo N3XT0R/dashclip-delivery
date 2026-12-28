@@ -52,6 +52,33 @@ final class UsageReferenceActionFactoryTest extends DatabaseTestCase
         $this->assertSame('keep-note', $assignment->fresh()->note);
     }
 
+    public function testNewEntriesStartWithTheChannelDefaultAndExistingOnesKeepTheirChoice(): void
+    {
+        [$channel] = $this->actingOperator();
+        $channel->update(['share_usage_by_default' => true]);
+        $new = Assignment::factory()->forChannel($channel)->create(['status' => StatusEnum::PICKEDUP->value]);
+        $hidden = Assignment::factory()->forChannel($channel)->create([
+            'status' => StatusEnum::PICKEDUP->value,
+            'usage_reference' => 'Folge 400',
+        ]);
+        Download::factory()->forAssignment($new)->create();
+        Download::factory()->forAssignment($hidden)->create();
+
+        Livewire::test(MyOffers::class)
+            ->set('activeTab', 'downloaded')
+            ->mountTableAction('edit_usage_reference', $hidden)
+            ->assertSchemaStateSet(['usage_is_shared' => false])
+            ->unmountAction()
+            ->mountTableAction('edit_usage_reference', $new)
+            ->assertSchemaStateSet(['usage_is_shared' => true])
+            ->fillForm(['usage_reference' => 'Folge 401'])
+            ->callMountedAction()
+            ->assertHasNoErrors();
+
+        self::assertNotNull($new->fresh()->usage_shared_at);
+        self::assertNull($hidden->fresh()->usage_shared_at);
+    }
+
     public function testNestedUsageActionReturnsToUpdatedDetailsAndKeepsUnsavedNote(): void
     {
         [$channel] = $this->actingOperator();

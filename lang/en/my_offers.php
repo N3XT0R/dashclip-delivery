@@ -21,6 +21,8 @@ return [
         'reference' => 'Reference',
         'video_url' => 'Video URL',
         'edit' => 'Edit usage reference',
+        'share' => 'Visible to the submitter',
+        'share_hint' => 'The submitter sees reference and link in the video history and is notified once.',
         'reference_too_long' => 'The reference must not exceed 255 characters.',
         'url_too_long' => 'The video URL must not exceed 2048 characters.',
         'invalid_url' => 'Enter an absolute HTTPS URL with a host, without credentials or whitespace.',

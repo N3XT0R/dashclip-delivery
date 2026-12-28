@@ -21,6 +21,8 @@ return [
         'reference' => 'Verwendungsbezug',
         'video_url' => 'Video-URL',
         'edit' => 'Verwendungsnachweis bearbeiten',
+        'share' => 'Für den Einsender sichtbar',
+        'share_hint' => 'Der Einsender sieht Bezug und Link im Videoverlauf und wird einmal benachrichtigt.',
         'reference_too_long' => 'Der Verwendungsbezug darf höchstens 255 Zeichen enthalten.',
         'url_too_long' => 'Die Video-URL darf höchstens 2048 Zeichen enthalten.',
         'invalid_url' => 'Bitte eine absolute HTTPS-URL mit Host, ohne Zugangsdaten oder Leerzeichen eingeben.',

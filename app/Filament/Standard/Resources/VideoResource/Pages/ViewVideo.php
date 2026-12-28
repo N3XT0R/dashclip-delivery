@@ -9,6 +9,7 @@ use App\Models\Video;
 use App\Services\VideoTimelineService;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -67,6 +68,11 @@ class ViewVideo extends ViewRecord
                                 ->formatStateUsing(fn (int $state): string => __('video_timeline.round', [
                                     'number' => $state,
                                 ])),
+                            ViewEntry::make('usage')
+                                ->hiddenLabel()
+                                ->view('filament.standard.components.timeline-usage')
+                                ->visible(static fn (?array $state): bool => $state !== null)
+                                ->columnSpanFull(),
                         ]),
                 ]),
         ]);

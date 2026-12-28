@@ -74,6 +74,22 @@ final class SubmissionYearReviewServiceTest extends DatabaseTestCase
         self::assertSame([2026, 2025, 2024], $this->service()->selectableYears($this->user, $this->team));
     }
 
+    public function testCountsUsagesInTheYearTheyWereShared(): void
+    {
+        $channel = Channel::factory()->create();
+        $video = $this->video('2025-05-01 10:00:00');
+        $this->offer($video, $channel, '2025-05-02 10:00:00')
+            ->forceFill(['usage_reference' => 'Folge 1', 'usage_shared_at' => '2026-02-01 10:00:00'])->save();
+        $this->offer($video, Channel::factory()->create(), '2025-05-02 10:00:00')
+            ->forceFill(['usage_reference' => 'nicht freigegeben'])->save();
+
+        $review = $this->service()->review($this->user, $this->team, 2026);
+
+        self::assertSame(1, $review->publications);
+        self::assertFalse($review->isEmpty());
+        self::assertSame(0, $this->service()->review($this->user, $this->team, 2025)->publications);
+    }
+
     private function service(): SubmissionYearReviewService
     {
         return $this->app->make(SubmissionYearReviewService::class);

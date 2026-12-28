@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Notifications\ChannelAccessApprovedNotification;
 use App\Notifications\OfferDownloadReadyNotification;
+use App\Notifications\UsageReferenceSharedNotification;
 use App\Notifications\UserInactivityReminderNotification;
 use App\Notifications\UserUploadDuplicatedNotification;
 use App\Notifications\UserUploadProceedNotification;
@@ -25,6 +26,7 @@ return [
             ChannelAccessApprovedNotification::class => 'Notify when channel access is approved',
             UserInactivityReminderNotification::class => 'Remind me when I haven\'t logged in for a while',
             OfferDownloadReadyNotification::class => 'Email me the download link once it is ready',
+            UsageReferenceSharedNotification::class => 'Notify me when a channel shows where it used my video',
         ],
     ],
     'channel_access_approved' => [
@@ -36,5 +38,10 @@ return [
     ],
     'user_upload_proceed' => [
         'body' => 'Your file ":filename" has been successfully processed.',
+    ],
+    'usage_shared' => [
+        'title' => 'Your video was used',
+        'body' => '":channel" used ":title".',
+        'action' => 'Open video history',
     ],
 ];

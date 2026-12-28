@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Clip usage**: Channels can show submitters where they used a clip, per entry or as a default for the channel. Reference and link then appear in the video history, and the submitter is notified once, which can be switched off in the profile. Nothing is visible to submitters unless the channel shares it.</change>
+  <change type="added">**Year in review**: Shared usages are counted as a number of their own.</change>
+</feature>

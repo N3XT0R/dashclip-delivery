@@ -44,7 +44,12 @@ class SubmissionYearReviewService
             ];
         }
 
-        return new YearReviewDto($year, $this->statistics->summarize($user, $team, $from, $until), $months);
+        return new YearReviewDto(
+            $year,
+            $this->statistics->summarize($user, $team, $from, $until),
+            $months,
+            $this->repository->sharedUsageCount($user, $team, $from, $until),
+        );
     }
 
     /**

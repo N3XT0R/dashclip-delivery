@@ -40,6 +40,7 @@ class Assignment extends Model
         'expires_at' => 'datetime',
         'last_notified_at' => 'datetime',
         'via_preferred_channel' => 'boolean',
+        'usage_shared_at' => 'datetime',
     ];
 
     public function getActivitylogOptions(): LogOptions
