@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Enum\Guard\GuardEnum;
+use App\Enum\Help\HelpPageEnum;
 use App\Enum\PanelEnum;
 use App\Filament\Auth\PasskeyProvider;
 use App\Filament\Standard\Pages\Auth\EditProfile;
@@ -17,6 +18,7 @@ use App\Filament\Standard\Pages\ChannelApplication;
 use App\Filament\Standard\Pages\Dashboard;
 use App\Filament\Standard\Pages\MyOffers;
 use App\Filament\Standard\Resources\VideoResource;
+use App\Filament\Standard\Widgets\HelpLinksWidget;
 use App\Filament\Standard\Widgets\InfoCsvCheckWidget;
 use App\Filament\Standard\Widgets\OnboardingWizard;
 use App\Models\Team;
@@ -150,6 +152,14 @@ class PanelUserPanelProvider extends PanelProvider
 
     protected function addRenderHooks(Panel $panel): Panel
     {
+        foreach (HelpPageEnum::cases() as $page) {
+            $panel->renderHook(
+                PanelsRenderHook::PAGE_HEADER_WIDGETS_BEFORE,
+                static fn (): string => Livewire::mount(HelpLinksWidget::class, ['page' => $page]),
+                scopes: $page->pageClasses(),
+            );
+        }
+
         return $panel->renderHook(
             PanelsRenderHook::BODY_START,
             fn () => view('filament.components.impersonation-banner')

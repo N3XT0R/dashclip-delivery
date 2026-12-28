@@ -43,6 +43,9 @@ Schedule::command(Commands\ScanMailReplies::class, $isolated)->everyTenMinutes()
 # Blog
 Schedule::command(Commands\PublishScheduledPostsCommand::class)->everyMinute()->withoutOverlapping();
 
+# Help
+Schedule::command(Commands\SyncHelpCommand::class)->dailyAt('05:00');
+
 # Cleanup
 Schedule::command(Commands\CleanUpDatabaseCommand::class)->dailyAt('02:00');
 Schedule::command(Commands\CleanFfmpegTmpCommand::class)->hourly();
