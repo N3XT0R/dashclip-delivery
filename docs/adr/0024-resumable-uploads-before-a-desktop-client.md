@@ -2,7 +2,8 @@
 
 ## Status
 
-Proposed (evaluation for issue #528, not yet binding)
+Proposed (evaluation for issue #528, not yet binding). Steps 2 and 3 and the pause of the WebDAV scan are
+implemented in `ResumableUploadService` and `IngestWebDavCommand`; the reference client (step 4) is not.
 
 ## Context
 
@@ -52,5 +53,7 @@ client alone would not fix that: it would have to re-send from zero through the 
   documented API.
 - Independent of this decision, the WebDAV scan should skip files that changed in the last few
   minutes, so unfinished transfers are not ingested.
-- Open before acceptance: chunk size and session lifetime, and whether the WebDAV way in stays
+- Chosen for now: tus 1.0.0, parts of any size the web server accepts, sessions live 24 hours after the last
+  part, five unfinished ones per account.
+- Open before acceptance: whether the WebDAV way in stays
   supported once the API is resumable.

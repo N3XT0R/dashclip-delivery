@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**API**: Large videos can be uploaded in parts and continued after a dropped connection. The endpoints follow the open tus protocol, so existing upload libraries work. Sending the same file again continues the earlier upload instead of creating a second one.</change>
+  <change type="fixed">**WebDAV**: The regular scan leaves ZIP files alone that changed within the last five minutes, so a transfer that is still running is no longer processed half finished.</change>
+</feature>

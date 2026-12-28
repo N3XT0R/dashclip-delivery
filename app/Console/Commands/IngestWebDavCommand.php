@@ -15,18 +15,22 @@ final class IngestWebDavCommand extends Command implements Isolatable
 
     protected $description = 'Scan all WebDAV user directories for unprocessed ZIP archives and queue them for ingest';
 
+    /** A ZIP that changed within this time may still be written. */
+    private const int SETTLE_MINUTES = 5;
+
     public function handle(): int
     {
         $disk = (string) $this->option('disk');
         $storage = Storage::disk($disk);
         $root = config('webdav-server.storage.spaces.default.root', 'webdav');
+        $settledBefore = now()->subMinutes(self::SETTLE_MINUTES)->getTimestamp();
         $queued = 0;
 
         foreach ($storage->directories($root) as $userDir) {
             $userId = $this->uploaderIdFromDirectory($userDir);
 
             foreach ($storage->files($userDir) as $file) {
-                if (str_ends_with(strtolower($file), '.zip')) {
+                if (str_ends_with(strtolower($file), '.zip') && $storage->lastModified($file) <= $settledBefore) {
                     ProcessWebDavZipJob::dispatch(disk: $disk, path: $file, userId: $userId);
                     $queued++;
                 }

@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Submitter API",
-        "version": "1.0.1"
+        "version": "1.1.0"
     },
     "servers": [
         {
@@ -233,6 +233,283 @@
                     {
                         "oauth2": [
                             "teams:delete"
+                        ]
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/uploads": {
+            "options": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Read the upload capabilities",
+                "description": "Tells a tus client which protocol version, extensions and maximum file size the server supports, in the headers `Tus-Version`, `Tus-Extension` and `Tus-Max-Size`. Needs no token.",
+                "operationId": "a00fb26cbf02e60170bc0fd86b85d0fd",
+                "responses": {
+                    "204": {
+                        "description": "Capabilities in the headers"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Open a resumable upload",
+                "description": "Opens an upload that can be continued after a dropped connection, following the tus protocol 1.0.0. `Upload-Metadata` carries `filename`, `start_sec`, `end_sec` and optionally `sha256`, each followed by a space and its Base64 value and separated by commas. Send the parts to the URL in `Location` afterwards. With `sha256` a repeated attempt returns the earlier upload of the same user with status 200 instead of opening a second one, and the finished file is checked against it. Returns 409 when the user already has five unfinished uploads. An upload expires 24 hours after its last part.",
+                "operationId": "77e714977ea6d7f5aa4703fdb9ae13df",
+                "parameters": [
+                    {
+                        "name": "Upload-Length",
+                        "in": "header",
+                        "description": "Size of the whole file in bytes",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "Upload-Metadata",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        },
+                        "example": "filename ZGFzaGNhbS5tcDQ=,start_sec MA==,end_sec MzA="
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The earlier upload of the same file",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Upload"
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Upload opened, its URL is in the `Location` header",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Upload"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "409": {
+                        "description": "Too many unfinished uploads"
+                    },
+                    "412": {
+                        "description": "The client asked for a tus version other than 1.0.0"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "videos:write"
+                        ]
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/uploads/{upload}": {
+            "get": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Read the progress of an upload",
+                "description": "Returns how much of an upload of the authenticated user has arrived. A client asks this after a dropped connection and continues at `offset`. The same address answers `HEAD` requests, as the tus protocol expects, with the headers `Upload-Offset`, `Upload-Length` and `Upload-Expires`. Once the file is complete, `video_id` names the created video.",
+                "operationId": "8fea2f5e7ba222984c53d25d7e9f249a",
+                "parameters": [
+                    {
+                        "name": "upload",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The upload",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Upload"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "description": "Upload not found, expired or not opened by the user"
+                    },
+                    "412": {
+                        "description": "The client asked for a tus version other than 1.0.0"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "videos:write"
+                        ]
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Send a part of the file",
+                "description": "Appends the request body to the upload at `Upload-Offset` and returns the new offset in the header of the same name. The part with the last byte creates the video and its first clip and queues it for the same processing as every other upload; the header `Upload-Video` then holds the URL of the video. Returns 409 when the offset is not the stored one, 413 when the part is longer than the rest of the file, 415 for another content type and 423 while another request writes to the same upload. Returns 422 and discards the upload when the finished file is no supported video or does not match the announced checksum. Keep a part below the size limit of the web server.",
+                "operationId": "6cbafe7c9f83b8a3a9ac6331b9f2da79",
+                "parameters": [
+                    {
+                        "name": "upload",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "Upload-Offset",
+                        "in": "header",
+                        "description": "Number of bytes already stored",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/offset+octet-stream": {
+                            "schema": {
+                                "type": "string",
+                                "format": "binary"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "204": {
+                        "description": "Part stored"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "description": "Upload not found, expired or not opened by the user"
+                    },
+                    "409": {
+                        "description": "Wrong offset"
+                    },
+                    "412": {
+                        "description": "The client asked for a tus version other than 1.0.0"
+                    },
+                    "413": {
+                        "description": "The part is too long"
+                    },
+                    "415": {
+                        "description": "Wrong content type"
+                    },
+                    "422": {
+                        "description": "Finished file not accepted, upload discarded"
+                    },
+                    "423": {
+                        "description": "Another request writes to this upload"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "videos:write"
+                        ]
+                    },
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Uploads"
+                ],
+                "summary": "Cancel an upload",
+                "description": "Cancels an upload of the authenticated user and removes the parts received so far. A video that was already created from it stays. Returns 423 while a part is being written.",
+                "operationId": "7b96a95d3bcd255ec1e73d13361d624b",
+                "parameters": [
+                    {
+                        "name": "upload",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Upload cancelled"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthorized"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "description": "Upload not found, expired or not opened by the user"
+                    },
+                    "412": {
+                        "description": "The client asked for a tus version other than 1.0.0"
+                    },
+                    "423": {
+                        "description": "Another request writes to this upload"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "videos:write"
                         ]
                     },
                     {
@@ -653,6 +930,35 @@
                     }
                 }
             },
+            "Upload": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "format": "uuid"
+                    },
+                    "original_name": {
+                        "type": "string"
+                    },
+                    "length": {
+                        "type": "integer",
+                        "description": "Size of the whole file in bytes"
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "description": "Bytes stored so far"
+                    },
+                    "video_id": {
+                        "type": "integer",
+                        "description": "The created video once every byte has arrived",
+                        "nullable": true
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                }
+            },
             "ValidationError": {
                 "type": "object",
                 "properties": {
@@ -788,6 +1094,10 @@
         {
             "name": "Teams",
             "description": "Teams"
+        },
+        {
+            "name": "Uploads",
+            "description": "Uploads"
         },
         {
             "name": "Videos",

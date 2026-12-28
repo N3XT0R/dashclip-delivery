@@ -19,7 +19,14 @@ final class OpenApiDocumentationTest extends DatabaseTestCase
             'submitter' => [
                 'submitter',
                 'submitter-api-docs.json',
-                ['/api/v1/videos', '/api/v1/videos/{video}', '/api/v1/teams', '/api/v1/teams/{team}'],
+                [
+                    '/api/v1/videos',
+                    '/api/v1/videos/{video}',
+                    '/api/v1/uploads',
+                    '/api/v1/uploads/{upload}',
+                    '/api/v1/teams',
+                    '/api/v1/teams/{team}',
+                ],
                 ['videos:read', 'teams:read'],
             ],
             'channel-operator' => [
