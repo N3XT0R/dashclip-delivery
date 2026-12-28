@@ -60,8 +60,11 @@ final class ConfigResourceTest extends DatabaseTestCase
 
         Livewire::test(ListConfigs::class)
             ->assertStatus(200)
-            ->assertSee('site.name')
-            ->assertDontSee('ui.theme');
+            // the list has several pages, so look for each entry
+            ->searchTable('site.name')
+            ->assertSee('Dashclip')
+            ->searchTable('ui.theme')
+            ->assertCountTableRecords(0);
     }
 
     public function testEditConfigValidatesAndUpdatesFields(): void

@@ -4,6 +4,7 @@ namespace App\Filament\Standard\Resources\VideoResource\Pages;
 
 use App\Events\Video\VideoQueuedForIngest;
 use App\Filament\Standard\Resources\VideoResource;
+use App\Filament\Standard\Resources\VideoResource\Concerns\ShowsUploadHints;
 use App\Filament\Standard\Resources\VideoResource\Concerns\SuggestsScenes;
 use App\Models\Clip;
 use App\Models\Team;
@@ -36,6 +37,7 @@ use Illuminate\Support\Str;
 
 class CreateVideo extends CreateRecord
 {
+    use ShowsUploadHints;
     use SuggestsScenes;
 
     protected static string $resource = VideoResource::class;
@@ -89,6 +91,7 @@ class CreateVideo extends CreateRecord
                         Textarea::make('clip.note')->label(__('filament.video_upload.form.fields.note'))
                             ->rows(5)
                             ->autosize()
+                            ->live(onBlur: true)
                             ->trim(),
                         TextInput::make('clip.bundle_key')
                             ->label(__('filament.video_upload.form.fields.bundle_key'))
@@ -115,6 +118,7 @@ class CreateVideo extends CreateRecord
                             )
                             ->trim(),
                         $this->getPreferredChannelComponent(),
+                        $this->getUploadHintsComponent(),
                     ])
                     ->columnSpanFull()
             ]);
@@ -132,6 +136,7 @@ class CreateVideo extends CreateRecord
             ->acceptedFileTypes(['video/mp4'])
             ->multiple(false)
             ->moveFiles()
+            ->afterStateUpdated(fn () => $this->readUploadedFile())
             ->acceptedFileTypes([
                 'video/mp4',
                 'application/mp4',

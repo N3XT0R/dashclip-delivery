@@ -16,6 +16,11 @@ class ListVideos extends ListRecords
         return [
             Actions\CreateAction::make()
                 ->label(__('filament.general.actions.upload')),
+            Actions\Action::make('upload_multiple')
+                ->label(__('upload_batch.action'))
+                ->color('gray')
+                ->visible(static fn (): bool => VideoResource::canCreate())
+                ->url(static fn (): string => VideoResource::getUrl('create-multiple')),
         ];
     }
 

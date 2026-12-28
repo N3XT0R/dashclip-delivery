@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Process;
 use Livewire\Features\SupportTesting\Testable;
@@ -64,7 +65,10 @@ final class CreateVideoSceneSuggestionsTest extends DatabaseTestCase
             ->assertSet('data.clip.start_sec', '00:07');
 
         self::assertNotNull($component->get('sceneAnalysisMs'));
-        Process::assertRanTimes(static fn (): bool => true, 1);
+        Process::assertRanTimes(
+            static fn (PendingProcess $process): bool => str_contains(implode(' ', $process->command), 'scene_score'),
+            1,
+        );
     }
 
     public function testSuggestionsWithoutPlayableUploadOfferNoPlayback(): void

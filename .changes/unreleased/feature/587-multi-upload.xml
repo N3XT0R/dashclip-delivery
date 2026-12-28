@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**Upload**: Several videos can be uploaded at once. Camera position and preferred channel can be set for all of them, while range, note, scene suggestions and bundle stay per video. Administrators can configure the limits for number and total size.</change>
+</feature>

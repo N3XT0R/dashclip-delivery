@@ -8,6 +8,8 @@ use App\Constants\Config\EmailConfigEntry;
 use App\Constants\Config\FFMPEGConfigEntry;
 use App\Constants\Config\PrivacyConfigEntry;
 use App\Constants\Config\PublicWebsiteConfigEntry;
+use App\Constants\Config\UploadBatchConfigEntry;
+use App\Constants\Config\UploadHintConfigEntry;
 
 return [
     'labels' => [
@@ -27,6 +29,11 @@ return [
         DefaultConfigEntry::INGEST_INBOX_ABSOLUTE_PATH => 'Inbox-Pfad für Videos (absolut)',
         DefaultConfigEntry::POST_EXPIRY_RETENTION_WEEKS => 'Aufbewahrungsfrist gelöschter Videos (in Wochen)',
         DefaultConfigEntry::DISTRIBUTION_ROUNDS => 'Angebotsrunden je Video',
+        UploadBatchConfigEntry::MAX_FILES => 'Mehrfach-Upload: Videos auf einmal',
+        UploadBatchConfigEntry::MAX_MEGABYTES => 'Mehrfach-Upload: Gesamtgröße in MB',
+        UploadHintConfigEntry::MIN_SECONDS => 'Upload-Hinweis: Länge in Sekunden, unter der ein Ausschnitt als sehr kurz gilt (0 = aus)',
+        UploadHintConfigEntry::MAX_SECONDS => 'Upload-Hinweis: Länge in Sekunden, ab der ein Ausschnitt empfohlen wird (0 = aus)',
+        UploadHintConfigEntry::MIN_RESOLUTION => 'Upload-Hinweis: empfohlene Mindestauflösung in Zeilen, z. B. 720 (0 = aus)',
         FFMPEGConfigEntry::BINARY => 'Pfad zur FFmpeg-Binärdatei (z.B. /usr/bin/ffmpeg)',
         FFMPEGConfigEntry::VIDEO_CODEC => 'Video-Codec für Previews (z.B. libx264)',
         FFMPEGConfigEntry::AUDIO_CODEC => 'Audio-Codec für Previews (z.B. aac)',
