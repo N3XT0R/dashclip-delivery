@@ -2,7 +2,7 @@
     "openapi": "3.0.0",
     "info": {
         "title": "Channel Operator API",
-        "version": "1.1.0"
+        "version": "1.2.0"
     },
     "servers": [
         {
@@ -722,6 +722,24 @@
                     }
                 }
             },
+            "EventCategory": {
+                "type": "object",
+                "description": "What a video shows, from a list the administrators maintain",
+                "properties": {
+                    "slug": {
+                        "type": "string",
+                        "example": "near-miss"
+                    },
+                    "name_de": {
+                        "type": "string",
+                        "example": "Beinahe-Unfall"
+                    },
+                    "name_en": {
+                        "type": "string",
+                        "example": "Near miss"
+                    }
+                }
+            },
             "Offer": {
                 "type": "object",
                 "properties": {
@@ -740,6 +758,12 @@
                     "note": {
                         "type": "string",
                         "nullable": true
+                    },
+                    "categories": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EventCategory"
+                        }
                     },
                     "expires_at": {
                         "type": "string",

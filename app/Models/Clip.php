@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 
@@ -56,6 +57,12 @@ class Clip extends Model
     public function preferredChannel(): BelongsTo
     {
         return $this->belongsTo(Channel::class, 'preferred_channel_id');
+    }
+
+    /** What the clip shows, in the order set by the administrators. */
+    public function categories(): BelongsToMany
+    {
+        return $this->belongsToMany(EventCategory::class)->orderBy('sort_order')->orderBy('event_categories.id');
     }
 
     public function setUser(User $user): self

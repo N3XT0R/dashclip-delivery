@@ -12,6 +12,7 @@
                 <p>{{ $clip->start_sec !== null ? gmdate('i:s', $clip->start_sec) : '' }} bis {{ $clip->end_sec !== null ? gmdate('i:s', $clip->end_sec) : '' }}</p>
             @endif
             @if ($clip->submitted_by)<p class="chip">Einsender: {{ $clip->submitted_by }}</p>@endif
+            @if ($clip->categories->isNotEmpty())<p>Kategorien: {{ $clip->categories->pluck('name_de')->implode(', ') }}</p>@endif
             @if ($clip->note)<p class="break-words">{{ $clip->note }}</p>@endif
         </div>
     @endforeach

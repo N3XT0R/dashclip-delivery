@@ -1,5 +1,6 @@
 @php
-    $columns = ['filename', 'start', 'end', 'note', 'bundle', 'role', 'submitted_by', 'preferred_channel'];
+    $columns = App\Services\InfoCsvValidationService::COLUMNS;
+    $categories = implode(', ', app(App\Repository\EventCategoryRepository::class)->options());
 @endphp
 
 <x-filament::section
@@ -36,7 +37,7 @@
                             <tr class="border-b border-gray-100 align-top dark:border-white/5">
                                 <td class="py-2 pe-4"><code>{{ $column }}</code></td>
                                 <td class="py-2 pe-4">{{ $column === 'filename' ? __('webdav.guide.csv.yes') : __('webdav.guide.csv.no') }}</td>
-                                <td class="py-2 pe-4">{{ __('webdav.guide.csv.fields.'.$column) }}</td>
+                                <td class="py-2 pe-4">{{ __('webdav.guide.csv.fields.'.$column, ['categories' => $categories]) }}</td>
                                 <td class="py-2">
                                     @if (filled(__('webdav.guide.csv.examples.'.$column)))
                                         <code>{{ __('webdav.guide.csv.examples.'.$column) }}</code>

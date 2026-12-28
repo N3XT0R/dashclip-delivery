@@ -109,6 +109,13 @@ class VideoResource extends Resource
                                     ->state(fn (Video $record) => self::preferredChannelName($record))
                                     ->visible(fn (Video $record) => filled(self::preferredChannelName($record))),
 
+                                TextEntry::make('categories')
+                                    ->label(__('event_categories.plural'))
+                                    ->badge()
+                                    ->color('gray')
+                                    ->state(fn (Video $record): array => $record->shownCategories()->pluck('name')->all())
+                                    ->visible(fn (Video $record): bool => $record->shownCategories()->isNotEmpty()),
+
                                 TextEntry::make('created_at')
                                     ->label(__('filament.video_resource.view.fields.created_at'))
                                     ->translateLabel()
@@ -357,7 +364,7 @@ class VideoResource extends Resource
         return parent::getEloquentQuery()
             // videos whose distribution is finished are deleted; the submitter still sees them as such
             ->withTrashed()
-            ->with(['clips', 'clipsWithTrashed.preferredChannel'])
+            ->with(['clips', 'clipsWithTrashed.preferredChannel', 'clipsWithTrashed.categories'])
             ->whereHas('clipsWithTrashed', function (Builder $query) {
                 $query->where('clips.user_id', Filament::auth()->id());
             })

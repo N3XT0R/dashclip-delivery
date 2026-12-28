@@ -12,6 +12,7 @@ use App\Filament\Standard\Pages\MyOffers;
 use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Clip;
+use App\Models\EventCategory;
 use App\Models\OfferWatchlistEntry;
 use App\Models\User;
 use App\Models\Video;
@@ -63,6 +64,31 @@ final class OfferFiltersTest extends DatabaseTestCase
             ->assertSee(
                 __('my_offers.table.filters.duration_min') . ': 60 ' . __('my_offers.table.filters.units.seconds')
             );
+    }
+
+    public function testCategoryFilterCombinesWithTheOtherFilters(): void
+    {
+        $this->app->setLocale('de');
+        $wildlife = EventCategory::query()->where('slug', 'wildlife')->sole();
+        $weather = EventCategory::query()->where('slug', 'severe-weather')->sole();
+        $deer = $this->offer(clip: ['start_sec' => 0, 'end_sec' => 20]);
+        $boar = $this->offer(clip: ['start_sec' => 0, 'end_sec' => 90]);
+        $hail = $this->offer(clip: ['start_sec' => 0, 'end_sec' => 90]);
+        $plain = $this->offer(clip: ['start_sec' => 0, 'end_sec' => 90]);
+        $deer->video->clips->first()?->categories()->attach($wildlife);
+        $boar->video->clips->first()?->categories()->attach($wildlife);
+        $hail->video->clips->first()?->categories()->attach($weather);
+
+        $this->page()
+            ->assertCanSeeTableRecords([$deer, $boar, $hail, $plain])
+            ->assertSee(['Wildwechsel', 'Unwetter'])
+            ->filterTable('categories', [$wildlife->getKey(), $weather->getKey()])
+            ->assertCanSeeTableRecords([$deer, $boar, $hail])
+            ->assertCanNotSeeTableRecords([$plain])
+            ->filterTable('duration', ['min' => 60])
+            ->filterTable('categories', [$wildlife->getKey()])
+            ->assertCanSeeTableRecords([$boar])
+            ->assertCanNotSeeTableRecords([$deer, $hail, $plain]);
     }
 
     public function testSizeFilterComparesMegabytes(): void

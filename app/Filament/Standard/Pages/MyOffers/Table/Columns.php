@@ -23,6 +23,7 @@ final class Columns
             $this->videoPreview($page),
             $this->videoTitle(),
             $this->uploaders($page),
+            $this->categories(),
             $this->expiresAt($page),
             $this->status($page),
             $this->createdAt($page),
@@ -97,6 +98,21 @@ final class Columns
                 fn (Assignment $record): string => $this->resolveUploaders($record, $page)
             )
             ->limit(30);
+    }
+
+    /** What the video shows, empty when the uploader chose no category. */
+    public function categories(): TextColumn
+    {
+        return TextColumn::make('categories')
+            ->label(__('event_categories.plural'))
+            ->state(
+                static fn (Assignment $record): array => $record->videoWithTrashed
+                    ?->shownCategories()->pluck('name')->all() ?? []
+            )
+            ->badge()
+            ->color('gray')
+            ->placeholder('-')
+            ->toggleable();
     }
 
     public function expiresAt(MyOffers $page): TextColumn

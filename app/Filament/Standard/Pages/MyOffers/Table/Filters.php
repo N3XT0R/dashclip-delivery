@@ -9,6 +9,7 @@ use App\Models\Assignment;
 use App\Models\Channel;
 use App\Models\Clip;
 use App\Models\User;
+use App\Repository\EventCategoryRepository;
 use Closure;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\TextInput;
@@ -22,6 +23,10 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class Filters
 {
+    public function __construct(private readonly EventCategoryRepository $eventCategories)
+    {
+    }
+
     /**
      * @return array<int, Filter|SelectFilter>
      */
@@ -29,6 +34,7 @@ final class Filters
     {
         return [
             $this->watchlist(),
+            $this->categories(),
             $this->duration(),
             $this->size(),
             $this->uploader($channel),
@@ -44,6 +50,19 @@ final class Filters
             ->label(__('my_offers.table.filters.watchlist'))
             ->toggle()
             ->query(static fn (AssignmentBuilder $query): Builder => $query->onWatchlist());
+    }
+
+    /** Offers with at least one of the chosen categories. */
+    public function categories(): SelectFilter
+    {
+        return SelectFilter::make('categories')
+            ->label(__('event_categories.plural'))
+            ->multiple()
+            ->options(fn (): array => $this->eventCategories->options())
+            ->query(static fn (AssignmentBuilder $query, array $data): Builder => $query->when(
+                $data['values'] ?? [],
+                static fn (AssignmentBuilder $query, array $ids): Builder => $query->hasCategories($ids)
+            ));
     }
 
     /** Clip duration in seconds, as cut by the uploader. */

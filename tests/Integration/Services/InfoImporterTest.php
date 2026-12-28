@@ -38,6 +38,31 @@ class InfoImporterTest extends DatabaseTestCase
         return $path;
     }
 
+    public function testImportStoresKnownCategoriesAndWarnsAboutUnknownOnes(): void
+    {
+        $video = Video::factory()->create(['original_name' => 'deer.mp4']);
+        $row = ['deer.mp4', '0', '10', '', '', '', '', ''];
+        $warnings = [];
+
+        $created = $this->infoImporter->import($this->writeCsv([[...$row, 'Wildwechsel, Blumen']]), [], function (
+            string $warning
+        ) use (&$warnings): void {
+            $warnings[] = $warning;
+        });
+        $unchanged = $this->infoImporter->import($this->writeCsv([$row, [...$row, 'wildlife']]));
+        self::assertSame(['wildlife'], $video->shownCategories()->pluck('slug')->all());
+        $updated = $this->infoImporter->import($this->writeCsv([[...$row, 'near-miss,accident']]));
+
+        self::assertSame(["Kategorie 'Blumen' nicht gefunden für filename='deer.mp4'"], $warnings);
+        self::assertSame(1, $created->toArray()['stats']['created']);
+        self::assertSame(0, $unchanged->toArray()['stats']['updated']);
+        self::assertSame(1, $updated->toArray()['stats']['updated']);
+        self::assertSame(
+            ['near-miss', 'accident'],
+            $video->fresh()?->shownCategories()->pluck('slug')->all(),
+        );
+    }
+
     public function testImportCreatesClipsForExistingVideos(): void
     {
         // Arrange: two videos; importer matches by original_name == basename(filename)
