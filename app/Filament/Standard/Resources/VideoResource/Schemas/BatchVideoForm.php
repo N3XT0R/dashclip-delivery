@@ -151,7 +151,9 @@ final readonly class BatchVideoForm
                 ->label(__('scene_suggestions.action'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->color('gray')
-                ->action(static fn (Get $get, CreateVideos $livewire) => $livewire->suggestScenes((string) $get('key'))),
+                ->action(
+                    static fn (Get $get, CreateVideos $livewire) => $livewire->suggestScenes((string) $get('key')),
+                ),
             Action::make('applyScene')
                 ->label(__('scene_suggestions.apply'))
                 ->color('gray')
