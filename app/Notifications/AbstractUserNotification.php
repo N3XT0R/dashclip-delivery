@@ -47,6 +47,14 @@ abstract class AbstractUserNotification extends Notification implements ShouldQu
     }
 
     /**
+     * Whether the notification is delivered on the channel as long as the user made no choice.
+     */
+    public static function isEnabledByDefault(string $channel): bool
+    {
+        return true;
+    }
+
+    /**
      * @return list<string> the supported channels the user did not switch off
      */
     public function via(mixed $notifiable): array
