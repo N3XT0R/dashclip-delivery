@@ -19,6 +19,8 @@ use App\Repository\TeamRepository;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
+use App\Exceptions\Team\TeamMembershipNotAllowedException;
+use App\Services\Team\TeamMembershipService;
 use Tests\DatabaseTestCase;
 
 final class TeamPagesTest extends DatabaseTestCase
@@ -86,6 +88,25 @@ final class TeamPagesTest extends DatabaseTestCase
             ->assertNotified(__('teams.notifications.removed', ['name' => 'Mama']));
 
         $this->assertFalse($this->team->users()->whereKey($member->getKey())->exists());
+    }
+
+    public function testOwnerHandsTheTeamOverToAMemberOnly(): void
+    {
+        $member = User::factory()->create(['submitted_name' => 'Mama']);
+        $this->team->users()->attach($member);
+
+        Livewire::test(TeamMembers::class)
+            ->assertTableActionHidden('transfer', $this->owner)
+            ->callTableAction('transfer', $member)
+            ->assertNotified(__('teams.notifications.transferred', ['name' => 'Mama']))
+            ->assertTableActionHidden('transfer', $member);
+
+        $this->assertSame($member->getKey(), $this->team->refresh()->owner_id);
+        $this->assertTrue($this->team->users()->whereKey($this->owner->getKey())->exists());
+
+        $this->expectExceptionObject(new TeamMembershipNotAllowedException('teams.errors.transfer_to_member'));
+        $this->app->make(TeamMembershipService::class)
+            ->transferOwnership($this->team, $member, User::factory()->create());
     }
 
     public function testMemberLeavesAndCannotManageTheTeam(): void

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Notifications\AccountExportReadyNotification;
 use App\Notifications\ChannelAccessApprovedNotification;
 use App\Notifications\OfferDownloadReadyNotification;
 use App\Notifications\UserInactivityReminderNotification;
@@ -24,6 +25,7 @@ return [
             UserUploadProceedNotification::class => 'Notify when user upload is processed',
             ChannelAccessApprovedNotification::class => 'Notify when channel access is approved',
             UserInactivityReminderNotification::class => 'Remind me when I haven\'t logged in for a while',
+            AccountExportReadyNotification::class => 'Tell me when my data export is ready',
             OfferDownloadReadyNotification::class => 'Email me the download link once it is ready',
         ],
     ],

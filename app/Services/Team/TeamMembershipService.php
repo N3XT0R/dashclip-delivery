@@ -133,6 +133,28 @@ readonly class TeamMembershipService
     }
 
     /**
+     * Makes another member the owner; the former owner stays as a member.
+     *
+     * @param Team $team the shared team
+     * @param User $owner who hands over; must own the team
+     * @param User $member the future owner; must already be a member
+     * @return void
+     * @throws TeamMembershipNotAllowedException
+     */
+    public function transferOwnership(Team $team, User $owner, User $member): void
+    {
+        $this->assertOwner($team, $owner);
+        if ($team->is_personal || !$this->teams->isMemberOfTeam($member, $team)) {
+            throw new TeamMembershipNotAllowedException('teams.errors.transfer_to_member');
+        }
+
+        $team->update(['owner_id' => $member->getKey()]);
+        activity('teams')->causedBy($owner)->performedOn($team)
+            ->withProperties(['user_id' => $member->getKey()])
+            ->log('Team handed over');
+    }
+
+    /**
      * Deletes a team that holds no videos. The owner's personal team stays.
      *
      * @param Team $team the team

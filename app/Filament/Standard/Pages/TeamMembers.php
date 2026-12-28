@@ -105,6 +105,7 @@ class TeamMembers extends Page implements HasTable
                 $this->leaveAction(),
             ])
             ->recordActions([
+                $this->transferAction(),
                 $this->removeAction(),
             ])
             ->paginated(false);
@@ -143,6 +144,23 @@ class TeamMembers extends Page implements HasTable
                     $this->redirect(Filament::getUrl(app(TeamRepository::class)->getWorkingTeamForUser(auth()->user())));
                 }
             });
+    }
+
+    public function transferAction(): Action
+    {
+        return Action::make('transfer')
+            ->label(__('teams.actions.transfer'))
+            ->requiresConfirmation()
+            ->modalDescription(__('teams.actions.transfer_description'))
+            ->visible(fn (User $record): bool => $this->isOwner() && $record->getKey() !== $this->team()->owner_id)
+            ->action(fn (User $record): bool => $this->run(
+                fn (TeamMembershipService $memberships) => $memberships->transferOwnership(
+                    $this->team(),
+                    auth()->user(),
+                    $record,
+                ),
+                __('teams.notifications.transferred', ['name' => $record->display_name]),
+            ));
     }
 
     public function removeAction(): Action

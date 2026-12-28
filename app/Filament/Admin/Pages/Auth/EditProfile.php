@@ -43,11 +43,23 @@ class EditProfile extends BaseEditProfile
             $components[] = $multiFactorSection;
         }
 
+        array_push($components, ...$this->additionalSections());
+
         return $schema
             ->columns(static::isSimple() ? 1 : ['xl' => 3])
             ->components($components);
     }
 
+
+    /**
+     * Sections below the account details that only one of the panels offers.
+     *
+     * @return list<Component>
+     */
+    protected function additionalSections(): array
+    {
+        return [];
+    }
 
     /**
      * Group account preferences and sensitive changes using the shared panel components.

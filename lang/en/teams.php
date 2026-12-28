@@ -36,6 +36,8 @@ return [
     'actions' => [
         'invite' => 'Invite member',
         'leave' => 'Leave team',
+        'transfer' => 'Hand over ownership',
+        'transfer_description' => 'This person will manage the team, its members and channels from then on. You stay a member and cannot undo this yourself.',
         'remove' => 'Remove',
         'revoke' => 'Revoke',
         'delete' => 'Delete team',
@@ -45,6 +47,7 @@ return [
         'invited' => 'Invitation sent to :email',
         'joined' => 'You joined the team :team',
         'left' => 'You left the team :team',
+        'transferred' => ':name now owns the team',
         'removed' => ':name was removed from the team',
         'deleted' => 'Team deleted',
     ],
@@ -56,6 +59,7 @@ return [
         'invitation_other_account' => 'This invitation was sent to another e-mail address. Sign in with that address to accept it.',
         'personal_team' => 'Your personal team cannot be deleted.',
         'personal_team_invite' => 'Nobody can be invited into your personal area. Create a team for that.',
+        'transfer_to_member' => 'Ownership can only go to a member of a shared team.',
         'has_videos' => 'The team still has videos and cannot be deleted.',
     ],
     'mail' => [

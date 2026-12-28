@@ -48,6 +48,17 @@
             </p>
         </section>
 
+        {{-- EXPORT UND LÖSCHUNG --}}
+        <section class="mb-6">
+            <h2 class="text-xl font-semibold mb-2">Datenexport und Kontolöschung</h2>
+            <p>Im Profil können Sie unter „Meine Daten“ Ihre gespeicherten Daten als JSON und CSV herunterladen
+                und Ihr Konto selbst löschen. Der Export wird nach 48 Stunden entfernt.
+                Bei der Löschung werden Name, E-Mail-Adresse, Anmeldedaten und Einstellungen sofort entfernt.
+                Videos ohne laufendes Angebot werden gelöscht, Videos mit laufendem Angebot nach dessen Ende.
+                Angaben zu Angeboten und Downloads bleiben ohne Ihren Namen erhalten.
+            </p>
+        </section>
+
         {{-- VIDEO-UPLOAD --}}
         <section class="mb-6">
             <h2 class="text-xl font-semibold mb-2">Video-Uploads und Metadaten</h2>
