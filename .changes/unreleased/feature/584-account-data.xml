@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="added">**My data**: The profile lets everyone export their account details, videos, offers and downloads as JSON and CSV. The export is prepared in the background, and its link is valid for 48 hours.</change>
+  <change type="added">**My data**: People can delete their own account after confirming with their password or a passkey. Personal details are removed, while offers and downloads stay traceable for channels without a name.</change>
+  <change type="added">**Teams**: Owners can hand a shared team over to another member.</change>
+</feature>

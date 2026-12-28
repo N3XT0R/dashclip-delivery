@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Notifications\AccountExportReadyNotification;
 use App\Notifications\ChannelAccessApprovedNotification;
 use App\Notifications\OfferDownloadReadyNotification;
 use App\Notifications\UserInactivityReminderNotification;
@@ -25,6 +26,7 @@ return [
             UserUploadProceedNotification::class => 'Benachrichtigen nach erfolgreicher Verarbeitung',
             ChannelAccessApprovedNotification::class => 'Benachrichtigen wenn der Kanalzugriff genehmigt wurde',
             UserInactivityReminderNotification::class => 'Erinnern, wenn ich länger nicht eingeloggt war',
+            AccountExportReadyNotification::class => 'Hinweis senden, wenn mein Datenexport bereit ist',
             OfferDownloadReadyNotification::class => 'Download-Link per E-Mail schicken, sobald er bereit ist',
             VideoDownloadedNotification::class => 'Benachrichtigen, wenn ein Kanal mein Video herunterlädt',
         ],

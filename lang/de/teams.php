@@ -36,6 +36,8 @@ return [
     'actions' => [
         'invite' => 'Mitglied einladen',
         'leave' => 'Team verlassen',
+        'transfer' => 'Inhaberschaft übergeben',
+        'transfer_description' => 'Diese Person verwaltet danach das Team, seine Mitglieder und Kanäle. Du bleibst Mitglied und kannst das nicht selbst rückgängig machen.',
         'remove' => 'Entfernen',
         'revoke' => 'Zurückziehen',
         'delete' => 'Team löschen',
@@ -45,6 +47,7 @@ return [
         'invited' => 'Einladung an :email gesendet',
         'joined' => 'Du bist dem Team :team beigetreten',
         'left' => 'Du hast das Team :team verlassen',
+        'transferred' => ':name ist jetzt Inhaber des Teams',
         'removed' => ':name wurde aus dem Team entfernt',
         'deleted' => 'Team gelöscht',
     ],
@@ -56,6 +59,7 @@ return [
         'invitation_other_account' => 'Diese Einladung ging an eine andere E-Mail-Adresse. Melde dich mit dieser Adresse an, um sie anzunehmen.',
         'personal_team' => 'Dein persönliches Team kann nicht gelöscht werden.',
         'personal_team_invite' => 'In deinen persönlichen Bereich kann niemand eingeladen werden. Lege dafür ein Team an.',
+        'transfer_to_member' => 'Die Inhaberschaft kann nur an ein Mitglied eines gemeinsamen Teams übergehen.',
         'has_videos' => 'Das Team hat noch Videos und kann nicht gelöscht werden.',
     ],
     'mail' => [

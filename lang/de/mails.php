@@ -134,6 +134,14 @@ return [
         ],
         'signature' => 'Viele Grüße<br>Dein :app-System',
     ],
+    'account_export_ready' => [
+        'subject' => 'Dein Datenexport ist bereit',
+        'greeting' => 'Hallo :name,',
+        'intro' => 'du kannst deine Daten jetzt herunterladen. Der Link gilt :hours Stunden und nur, solange du angemeldet bist.',
+        'button' => 'Daten herunterladen',
+        'not_requested' => 'Du hast keinen Export angefordert? Dann ändere bitte dein Passwort, denn jemand anderes war in deinem Konto.',
+        'signature' => 'Viele Grüße<br>Dein :app-Team',
+    ],
     'video_downloaded' => [
         'subject' => '{1} Dein Video wurde heruntergeladen|[2,*] :count Downloads deiner Videos',
         'greeting' => 'Hallo :name,',

@@ -120,6 +120,7 @@ class User extends Authenticatable implements
             'last_login_at' => 'datetime',
             'last_activity_at' => 'datetime',
             'last_login_reminder_sent_at' => 'datetime',
+            'anonymized_at' => 'datetime',
             'current_team_id' => 'integer',
         ];
     }

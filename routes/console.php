@@ -52,6 +52,9 @@ Schedule::command(Commands\CleanFfmpegTmpCommand::class)->hourly();
 Schedule::command(Commands\CleanExpiredZipsCommand::class)->hourly()->withoutOverlapping();
 Schedule::command(Commands\PurgeDeletedVideosCommand::class)->dailyAt('04:00')->withoutOverlapping();
 
+# Accounts: after assign:expire, before the weekly distribution
+Schedule::command(Commands\FinishAccountDeletionsCommand::class, $isolated)->dailyAt('03:15');
+
 # WebDAV ingest
 Schedule::command(Commands\IngestWebDavCommand::class, $isolated)->everyFifteenMinutes();
 Schedule::command(Commands\CleanWebDavNonZipCommand::class)->hourly();
