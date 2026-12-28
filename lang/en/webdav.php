@@ -28,7 +28,7 @@ return [
                 'note' => 'Free note about the situation for the channel to read.',
                 'bundle' => 'Shared identifier for videos that belong together, for example front and rear camera of the same situation.',
                 'role' => 'Camera position within a bundle: F for front, R for rear.',
-                'submitted_by' => 'Name you want to be credited with as the submitter.',
+                'submitted_by' => 'Name you want to be credited with as the submitter. Leave empty to use the submitter name from your profile.',
                 'preferred_channel' => 'Optionally the name of a channel that should preferably receive the video.',
             ],
             'examples' => [

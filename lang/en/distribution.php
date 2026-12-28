@@ -25,7 +25,7 @@ return [
     'unlimited' => 'Effectively unlimited',
     'assigned' => 'Assigned',
     'preferred' => 'Preferred',
-    'rotation' => 'Rotation',
+    'rotation' => 'Draw',
     'usage' => 'Utilization',
     'timing' => 'Figures above each table cover the entire run. For processed videos with no offer, we measure from video creation to the end of the run. This includes processing time.',
     'limits' => 'Available places reflect remaining quota when a pool was first used. Team and channel quotas share prior assignments and cannot be added together. Per-uploader overrides count each allowance separately. Utilization is omitted when no places were available.',
@@ -49,6 +49,6 @@ return [
             'waiting' => 'Waiting (all places taken)',
             'failed' => 'Failed',
         ],
-        'deviation' => 'Offers already made this week are subtracted from the quota, as in a real run. A later real run can differ if the stock changes until then. Teams with their own channel quotas keep them.',
+        'deviation' => 'Offers already made this week are subtracted from the quota, as in a real run. Both calculations use the same draw of the channels. A later real run draws anew and can therefore differ. Teams with their own channel quotas keep them.',
     ],
 ];

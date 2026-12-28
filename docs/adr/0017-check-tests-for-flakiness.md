@@ -103,6 +103,7 @@ For K3 a counter-check helps: force the colliding condition in the test (for exa
 | Issue / PR | Test | Category | Mechanism | Fix |
 |------------|------|----------|-----------|-----|
 | - (2026-12) | `PreviewServiceTest` (all preview tests) | K9 | The container's `vendor/` still had `pbmedia/laravel-ffmpeg` 8.10 while `composer.lock` required 9.1 (`MediaOpenerFactory::disk()` missing). After `composer install`, laravel-ffmpeg 9 rejected the container's Debian FFmpeg 7.1 (`FFmpeg 9.0 or later is required`) | `composer install` in the container; `FFMPEG_VERIFY_VERSION=false` locally as described in `docs/setup.md` |
+| #601 (2026-12) | `ToggleOfferWatchlistTest::testMarksAndUnmarksWithoutTouchingStatusOrDeadline` | K1 | The expected deadline was a second `now()->addDays(5)->startOfSecond()` computed at the end of the test without a fixed clock. Crossing a second boundary during the test made it one second later than the stored `expires_at` | Compute the deadline once and compare against that value |
 
 ## Consequences
 

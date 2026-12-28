@@ -12,11 +12,13 @@ use App\Models\Channel;
 use App\Models\ChannelApplication;
 use App\Models\User;
 use App\Models\Video;
+use App\ValueObjects\VideoAssignmentContext;
 use App\Repository\AssignmentRepository;
 use App\Repository\ChannelRepository;
 use App\Repository\TeamRepository;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
+use Random\Randomizer;
 
 class ChannelService
 {
@@ -25,16 +27,19 @@ class ChannelService
     }
 
     /**
-     * Prepare active channels, rotation pool, and remaining weekly quota mapping.
+     * Prepare the channels a pool of videos can go to and their remaining weekly quota.
+     *
      * @param int|null $quotaOverride
      * @param string $uploaderType
      * @param string|int $uploaderId
+     * @param Randomizer $randomizer source of the channel draws
      * @return ChannelPoolDto
      */
     public function prepareChannelsAndPool(
         ?int $quotaOverride,
         string $uploaderType,
         string|int $uploaderId,
+        Randomizer $randomizer = new Randomizer(),
     ): ChannelPoolDto {
         $teamRepository = app(TeamRepository::class);
         $weeklyAssignmentCounts = $quotaOverride === null
@@ -69,45 +74,12 @@ class ChannelService
             }
         }
 
-        $channels = $this->orderChannelsForDistribution($channels, $weeklyAssignmentCounts);
-
-        $rotationPool = collect();
-        foreach ($channels as $channel) {
-            $rotationPool = $rotationPool->merge(
-                array_fill(0, max(1, (int)$channel->weight), $channel)
-            );
-        }
-
         return new ChannelPoolDto(
-            channels: $channels,
-            rotationPool: $rotationPool,
+            channels: $channels->values(),
             quota: $quota,
+            offers: $weeklyAssignmentCounts->all(),
+            randomizer: $randomizer,
         );
-    }
-
-    private function orderChannelsForDistribution(Collection $channels, Collection $weeklyAssignmentCounts): Collection
-    {
-        return $channels
-            ->sort(function (Channel $left, Channel $right) use ($weeklyAssignmentCounts): int {
-                $leftWeight = max(1, (int)$left->weight);
-                $rightWeight = max(1, (int)$right->weight);
-                $leftUsageScore = (int)$weeklyAssignmentCounts->get($left->getKey(), 0) / $leftWeight;
-                $rightUsageScore = (int)$weeklyAssignmentCounts->get($right->getKey(), 0) / $rightWeight;
-                $usageComparison = $leftUsageScore <=> $rightUsageScore;
-
-                if ($usageComparison !== 0) {
-                    return $usageComparison;
-                }
-
-                $weightComparison = $rightWeight <=> $leftWeight;
-
-                if ($weightComparison !== 0) {
-                    return $weightComparison;
-                }
-
-                return $left->getKey() <=> $right->getKey();
-            })
-            ->values();
     }
 
     /**
@@ -168,37 +140,75 @@ class ChannelService
 
 
     /**
-     * Wählt einen Zielkanal im Round-Robin über den gewichteten Rotationspool.
+     * Draw the target channel of a group.
+     *
+     * The channels are drawn anew for every group, see drawOrder(). Channels that never had any
+     * video of the group come first. Only when none of them can take the group in this run, a
+     * channel whose expired offer may be repeated gets it again.
      *
      * @param Collection<int,Video> $group
-     * @param Collection<int,Channel> $rotationPool
-     * @param array<int,int> $quota (by reference, wird nicht verändert – nur gelesen)
+     * @param ChannelPoolDto $pool channels with their remaining places
      * @param array<int,int> $blockedChannelIds
-     * @param array<int, Collection<int,int>> $assignedChannelsByVideo
+     * @param VideoAssignmentContext $videoContext channels each video already had or may get again
      */
     public function pickTargetChannel(
         Collection $group,
-        Collection $rotationPool,
-        array $quota,
+        ChannelPoolDto $pool,
         array $blockedChannelIds,
-        array $assignedChannelsByVideo
+        VideoAssignmentContext $videoContext,
     ): ?Channel {
-        $rotations = 0;
-        $poolCount = $rotationPool->count();
+        [$repeats, $fresh] = $this->drawOrder($pool)->partition(
+            fn (Channel $channel): bool => $this->isRepeatFor(
+                $group,
+                $channel,
+                $videoContext->repeatableChannelsByVideo,
+            )
+        );
 
-        while ($rotations < $poolCount) {
-            /** @var Channel $candidate */
-            $candidate = $rotationPool->first();
-            // rotate
-            $rotationPool->push($rotationPool->shift());
-            $rotations++;
+        return $fresh->concat($repeats)->first(fn (Channel $channel): bool => $this->channelAcceptsGroup(
+            $channel,
+            $group,
+            $pool->quota,
+            $blockedChannelIds,
+            $videoContext->assignedChannelsByVideo,
+        ));
+    }
 
-            if ($this->channelAcceptsGroup($candidate, $group, $quota, $blockedChannelIds, $assignedChannelsByVideo)) {
-                return $candidate;
-            }
-        }
+    /**
+     * Put the channels in a random order that respects their offers of this week and their weight.
+     *
+     * Each channel gets the value (offers + random number below 1) * weight, the lowest comes first.
+     * Among channels of the same weight the one with fewer offers is always first and only a tie is
+     * drawn. A higher weight puts a channel back: with weight 3 it gets about a third of the offers
+     * of a channel with weight 1, with 999 practically only what no other channel can take. The
+     * number of draws does not depend on quotas, so two runs from the same seed stay comparable.
+     *
+     * @return Collection<int, Channel>
+     */
+    private function drawOrder(ChannelPoolDto $pool): Collection
+    {
+        return $pool->channels
+            ->map(static fn (Channel $channel): array => [
+                'channel' => $channel,
+                'position' => (($pool->offers[$channel->getKey()] ?? 0) + $pool->randomizer->nextFloat())
+                    * max(1, (int)$channel->weight),
+            ])
+            ->sortBy('position')
+            ->pluck('channel');
+    }
 
-        return null;
+    /**
+     * Whether the channel already had a video of the group and could only get it again as a repeat.
+     *
+     * @param Collection<int,Video> $group
+     * @param array<int, Collection<int,int>> $repeatableChannelsByVideo
+     */
+    public function isRepeatFor(Collection $group, Channel $channel, array $repeatableChannelsByVideo): bool
+    {
+        return $group->some(
+            fn (Video $video): bool => ($repeatableChannelsByVideo[$video->getKey()] ?? collect())
+                ->contains($channel->getKey())
+        );
     }
 
     /**
@@ -235,15 +245,15 @@ class ChannelService
     }
 
     /**
-     * Return the channel instance from the rotation pool matching $channelId,
+     * Return the channel instance from the pool matching $channelId,
      * or null when that channel is not part of the (uploader-/team-specific)
      * pool (paused, out of team scope, deleted).
      *
-     * @param  Collection<int,Channel>  $rotationPool
+     * @param  Collection<int,Channel>  $channels
      */
-    public function findPooledChannel(Collection $rotationPool, int $channelId): ?Channel
+    public function findPooledChannel(Collection $channels, int $channelId): ?Channel
     {
-        return $rotationPool->first(fn (Channel $channel) => (int) $channel->getKey() === $channelId);
+        return $channels->first(fn (Channel $channel) => (int) $channel->getKey() === $channelId);
     }
 
     /**

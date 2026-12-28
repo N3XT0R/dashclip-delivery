@@ -15,9 +15,10 @@ final class ToggleOfferWatchlistTest extends DatabaseTestCase
 {
     public function testMarksAndUnmarksWithoutTouchingStatusOrDeadline(): void
     {
+        $deadline = now()->addDays(5)->startOfSecond();
         $assignment = Assignment::factory()->create([
             'status' => StatusEnum::NOTIFIED->value,
-            'expires_at' => now()->addDays(5)->startOfSecond(),
+            'expires_at' => $deadline,
         ]);
         $user = User::factory()->create();
         $toggle = $this->app->make(ToggleOfferWatchlist::class);
@@ -36,7 +37,7 @@ final class ToggleOfferWatchlistTest extends DatabaseTestCase
 
         $fresh = $assignment->fresh();
         self::assertSame(StatusEnum::NOTIFIED->value, $fresh->status);
-        self::assertTrue($fresh->expires_at->eq(now()->addDays(5)->startOfSecond()));
+        self::assertTrue($fresh->expires_at->eq($deadline));
     }
 
     public function testTheMarkIsSharedByTheChannelTeam(): void

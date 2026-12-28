@@ -26,6 +26,7 @@ class AssignmentRun
     public function decrementQuota(int $channelId): void
     {
         $this->channelPool->quota[$channelId]--;
+        $this->channelPool->offers[$channelId] = ($this->channelPool->offers[$channelId] ?? 0) + 1;
     }
 
     public function quotasUsedUp(): bool

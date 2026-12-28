@@ -527,7 +527,6 @@ class AssignmentServiceTest extends DatabaseTestCase
             groups: collect([collect([$video])]),
             channelPool: new ChannelPoolDto(
                 channels: collect([$channel]),
-                rotationPool: collect([$channel]),
                 quota: [$channel->getKey() => 5],
             ),
             videoContext: new VideoAssignmentContext(
@@ -558,7 +557,6 @@ class AssignmentServiceTest extends DatabaseTestCase
             groups: collect([collect([$kept, $deleted])]),
             channelPool: new ChannelPoolDto(
                 channels: collect([$channel]),
-                rotationPool: collect([$channel]),
                 quota: [$channel->getKey() => 5],
             ),
             videoContext: new VideoAssignmentContext(

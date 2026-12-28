@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature>
+  <change type="fixed">**WebDAV uploads**: Videos without a CSV line, without a submitter name or with a name that matches no account now belong to the person who uploaded them. Before, they appeared in nobody's video overview. The submitter name in the CSV is optional now; left empty, the name from the profile is used.</change>
+  <change type="fixed">**WebDAV uploads**: The uploader is also told about a rejected archive when the regular scan picks it up instead of the upload itself.</change>
+  <change type="fixed">**Video upload**: The hint for the preferred channel now says that the video waits for a later run when the channel has reached its weekly limit.</change>
+  <change type="fixed">**Teams**: Creating a team and the invitation email no longer claim that members see each other's videos.</change>
+  <change type="fixed">**API documentation**: It no longer refers to personal access tokens from the portal, which cannot be created there, and names the place where OAuth clients are managed.</change>
+</feature>

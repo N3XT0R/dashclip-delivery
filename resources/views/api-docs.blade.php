@@ -12,8 +12,8 @@
         <p class="mb-4">
             Interaktive OpenAPI-Dokumentation der REST-API. Zum Ausprobieren im Swagger-UI
             authentifizierst du dich über den „Authorize"-Button. Dafür stehen OAuth2
-            (<code>authorization_code</code>) und ein Personal Access Token zur Auswahl, den du
-            im Standard-Panel unter „OAuth" erstellst.
+            (<code>authorization_code</code>) und das direkte Einfügen eines Access Tokens zur Auswahl.
+            Den OAuth-Client dafür legst du im Portal unter „API Management" an.
         </p>
 
         @if ($authentication)

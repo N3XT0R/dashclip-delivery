@@ -11,6 +11,7 @@ return [
     'featured_channels' => 'Diese Kanäle sind unter anderem dabei',
     'offers' => 'Angebote',
     'help' => 'Hilfe',
+    'help_center' => 'Hilfe-Center',
     'login' => 'Anmelden',
     'register' => 'Registrieren',
     'menu' => 'Menü',

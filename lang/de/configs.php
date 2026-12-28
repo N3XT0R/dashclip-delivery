@@ -7,6 +7,7 @@ use App\Constants\Config\DefaultConfigEntry;
 use App\Constants\Config\EmailConfigEntry;
 use App\Constants\Config\FFMPEGConfigEntry;
 use App\Constants\Config\PrivacyConfigEntry;
+use App\Constants\Config\PublicWebsiteConfigEntry;
 
 return [
     'labels' => [
@@ -14,6 +15,7 @@ return [
     ],
     'keys' => [
         PrivacyConfigEntry::STORAGE_PROVIDER_NAME => 'Datenschutz: Name des Speicher-Anbieters (Auftragsverarbeiter), z. B. mit Serverstandort',
+        PublicWebsiteConfigEntry::HELP_CENTER_URL => 'Website: Adresse des Hilfe-Centers (leer lassen, um den Link auszublenden)',
         EmailConfigEntry::ADMIN_EMAIL => 'Admin-Mail-Adresse',
         EmailConfigEntry::YOUR_NAME => 'Dein angezeigter Name',
         EmailConfigEntry::GET_BCC_NOTIFICATIONS => 'Channel-Notification Emails als BCC empfangen',

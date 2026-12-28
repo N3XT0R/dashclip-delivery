@@ -10,6 +10,7 @@ use App\Services\AssignmentDistributor;
 use App\ValueObjects\AssignmentRun;
 use App\ValueObjects\DistributionRunResult;
 use Illuminate\Support\Collection;
+use Random\Randomizer;
 
 readonly class InstrumentedAssignmentDistributor extends AssignmentDistributor
 {
@@ -35,7 +36,8 @@ readonly class InstrumentedAssignmentDistributor extends AssignmentDistributor
         ?int $quotaOverride,
         Batch $batch,
         string $uploaderType,
-        string|int $uploaderId
+        string|int $uploaderId,
+        Randomizer $randomizer = new Randomizer(),
     ): ChannelPoolDto {
         $this->prepareChannelCalls->push(compact('quotaOverride', 'batch', 'uploaderType', 'uploaderId'));
 

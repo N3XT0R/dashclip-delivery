@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Tests\Integration\Services;
 
 use App\Models\Clip;
+use App\Models\User;
 use App\Models\Video;
 use App\Services\InfoImporter;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\DatabaseTestCase;
 
 class InfoImporterTest extends DatabaseTestCase
@@ -345,5 +348,120 @@ class InfoImporterTest extends DatabaseTestCase
         ]);
 
         @unlink($csv);
+    }
+
+    public function testRowsReachOnlyTheGivenVideosWithAnExactNameFirst(): void
+    {
+        $stored = Video::factory()->create(['original_name' => 'stored.mp4']);
+        $lower = Video::factory()->create(['original_name' => 'drive.mp4']);
+        $upper = Video::factory()->create(['original_name' => 'DRIVE.mp4']);
+        $mixed = Video::factory()->create(['original_name' => 'Crossing.MP4']);
+        $csv = $this->writeCsv([
+            ['DRIVE.mp4', '', '', 'exact'],
+            ['crossing.mp4', '', '', 'other case'],
+            ['stored.mp4', '', '', 'not uploaded'],
+        ]);
+        $warnings = [];
+
+        $result = $this->infoImporter->importFromStream(
+            fopen($csv, 'rb'),
+            [],
+            static function (string $message) use (&$warnings): void {
+                $warnings[] = $message;
+            },
+            collect([$lower, $upper, $mixed]),
+        );
+
+        $this->assertSame(2, $result->stats->created);
+        $this->assertSame("Kein Video gefunden für filename='stored.mp4'", implode('', $warnings));
+        $this->assertSame('exact', $upper->clips()->sole()->note);
+        $this->assertSame('other case', $mixed->clips()->sole()->note);
+        $this->assertSame(0, $lower->clips()->count());
+        $this->assertSame(0, $stored->clips()->count());
+    }
+
+    public function testEmptyFilesImportNothing(): void
+    {
+        Storage::fake('import');
+        Storage::disk('import')->put('empty.csv', '');
+        $path = Storage::disk('import')->path('empty.csv');
+
+        $this->assertSame(0, $this->infoImporter->import($path)->stats->created);
+        $this->assertSame(
+            0,
+            $this->infoImporter->importInfoFromDisk(Storage::disk('import'), 'empty.csv')->stats->created
+        );
+    }
+
+    public function testRowsWithoutFileNameAreSkippedSilently(): void
+    {
+        $result = $this->infoImporter->import($this->writeCsv([['', '00:05', '00:20', 'note']]));
+
+        $this->assertSame(0, $result->stats->created);
+        $this->assertSame(0, $result->stats->warnings);
+    }
+
+    public function testRoleStaysEmptyWhenTheFileNameTellsNone(): void
+    {
+        $video = Video::factory()->create(['original_name' => 'drive.mp4']);
+
+        $this->infoImporter->import($this->writeCsv([['drive.mp4']]), ['infer-role' => true]);
+
+        $this->assertNull($video->clips()->sole()->role);
+    }
+
+    public function testMissingFileOnTheDiskIsReported(): void
+    {
+        Storage::fake('import');
+        $this->expectExceptionObject(new RuntimeException('Kann CSV nicht lesen: missing.csv'));
+
+        $this->infoImporter->importInfoFromDisk(Storage::disk('import'), 'missing.csv');
+    }
+
+    public function testMissingLocalFileIsReported(): void
+    {
+        $this->expectExceptionObject(new RuntimeException('Kann CSV nicht öffnen: /missing/info.csv'));
+
+        $this->infoImporter->import('/missing/info.csv');
+    }
+
+    public function testLaterCsvDescribesThePlaceholderClipOfTheUploader(): void
+    {
+        $uploader = User::factory()->create();
+        $video = Video::factory()->create(['original_name' => 'late.mp4']);
+        $placeholder = Clip::query()->create([
+            'video_id' => $video->getKey(),
+            'user_id' => $uploader->getKey(),
+            'submitted_by' => 'Mara',
+        ]);
+
+        $result = $this->infoImporter->import($this->writeCsv([
+            ['late.mp4', '00:10', '00:25', 'Front', 'B1', 'F'],
+            ['late.mp4', '00:30', '00:40', 'Later'],
+        ]));
+
+        $this->assertSame(1, $result->stats->updated);
+        $this->assertSame(1, $result->stats->created);
+        $placeholder->refresh();
+        $this->assertSame([10, 25, 'F', 'Front', 'B1', 'Mara'], array_values($placeholder->only([
+            'start_sec', 'end_sec', 'role', 'note', 'bundle_key', 'submitted_by',
+        ])));
+        $this->assertTrue($placeholder->user->is($uploader));
+        $this->assertSame(2, $video->clips()->count());
+    }
+
+    public function testClipThatIsAlreadyDescribedIsNotTakenAsPlaceholder(): void
+    {
+        $video = Video::factory()->create(['original_name' => 'late.mp4']);
+        $described = Clip::query()->create([
+            'video_id' => $video->getKey(),
+            'user_id' => User::factory()->create()->getKey(),
+            'note' => 'Whole video',
+        ]);
+
+        $this->infoImporter->import($this->writeCsv([['late.mp4', '00:10', '00:25']]));
+
+        $this->assertNull($described->refresh()->start_sec);
+        $this->assertSame(2, $video->clips()->count());
     }
 }

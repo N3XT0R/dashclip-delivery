@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Application\Video\AssignWebDavUploaderUseCase;
 use App\DTO\FileInfoDto;
 use App\Events\Video\VideoQueuedForIngest;
 use App\Models\User;
+use App\Models\Video;
 use App\Notifications\WebDavUploadRejectedNotification;
 use App\Services\Contracts\UnzipServiceInterface;
 use App\Services\CsvService;
@@ -40,33 +42,40 @@ final class ProcessWebDavZipJob implements ShouldQueue
 
     /**
      * Extract the uploaded ZIP archive, queue each extracted video file for ingest,
-     * and import any accompanying CSV metadata file (same format as info.csv).
+     * and import any accompanying CSV metadata file (same format as info.csv). The metadata only
+     * reaches the videos of this upload folder, never a stored video that has the same name.
      *
      * An archive whose CSV cannot be imported completely is rejected before extraction:
      * it is deleted and the uploader is told what is wrong.
+     *
+     * Every video is assigned to a submitter right away: the account named in the CSV, otherwise the
+     * uploader. The archive is gone once it was extracted, so a retry carries on with the files that
+     * the failed attempt left in the folder.
      *
      * @param UnzipServiceInterface $unzip
      * @param VideoService $videoService
      * @param CsvService $csvService
      * @param InfoCsvValidationService $csvValidation
+     * @param AssignWebDavUploaderUseCase $assignUploader
      */
     public function handle(
         UnzipServiceInterface $unzip,
         VideoService $videoService,
         CsvService $csvService,
         InfoCsvValidationService $csvValidation,
+        AssignWebDavUploaderUseCase $assignUploader,
     ): void {
         $storage = Storage::disk($this->disk);
         $absoluteZip = $storage->path($this->path);
         $absoluteDir = dirname($absoluteZip);
 
-        if ($this->rejectsInvalidCsv($unzip, $csvValidation, $storage, $absoluteZip)) {
+        $alreadyExtracted = $this->attempts() > 1 && !$storage->exists($this->path);
+
+        if (!$alreadyExtracted && $this->rejectsInvalidCsv($unzip, $csvValidation, $storage, $absoluteZip)) {
             return;
         }
 
-        $ok = $unzip->extractSingle($absoluteZip, $absoluteDir);
-
-        if (!$ok) {
+        if (!$alreadyExtracted && !$unzip->extractSingle($absoluteZip, $absoluteDir)) {
             Log::warning('WebDAV ZIP extraction failed', ['path' => $this->path, 'disk' => $this->disk]);
             $this->fail();
             return;
@@ -77,6 +86,7 @@ final class ProcessWebDavZipJob implements ShouldQueue
 
         $expectedCount = 0;
         $processedCount = 0;
+        $uploadedVideos = collect();
         $newVideos = [];
 
         foreach ($storage->files($userDir) as $relativePath) {
@@ -92,13 +102,18 @@ final class ProcessWebDavZipJob implements ShouldQueue
             $fileInfo = FileInfoDto::fromPath($relativePath);
             $video = $videoService->createVideoBydDiskAndFileInfoDto($this->disk, $storage, $fileInfo);
             $processedCount++;
+            $uploadedVideos->push($video);
 
             if ($video->wasRecentlyCreated) {
                 $newVideos[] = $video;
             }
         }
 
-        $csvService->importCsvForDisk($storage, $userDir, deleteAfterSuccess: true);
+        $csvService->importCsvForDisk($storage, $userDir, deleteAfterSuccess: true, videos: $uploadedVideos);
+
+        if ($user !== null) {
+            $uploadedVideos->each(static fn (Video $video) => $assignUploader->handle($video, $user));
+        }
 
         foreach ($newVideos as $video) {
             VideoQueuedForIngest::dispatch($video, $user);

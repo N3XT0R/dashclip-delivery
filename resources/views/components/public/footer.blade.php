@@ -33,6 +33,9 @@
                 @foreach (['impressum' => __('public.imprint'), 'datenschutz' => __('public.privacy'), 'tos' => __('public.terms'), 'license' => __('public.license'), 'api-docs' => 'API-Docs', 'changelog' => 'Changelog'] as $name => $label)
                     <a class="underline-offset-4 hover:underline" href="{{ route($name) }}">{{ $label }}</a>
                 @endforeach
+                @if ($helpCenterUrl !== null)
+                    <a class="underline-offset-4 hover:underline" href="{{ $helpCenterUrl }}">{{ __('public.help_center') }}</a>
+                @endif
                 <a href="{{ url(config('app.footer.roadmap')) }}">Roadmap</a>
                 <a href="{{ url(config('app.footer.issues')) }}">{{ __('public.issues') }}</a>
                 <a href="https://github.com/N3XT0R/dashclip-delivery">GitHub</a>
